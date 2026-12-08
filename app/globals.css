@@ -1,0 +1,336 @@
+@import "tailwindcss";
+@import "../design-system/tailwind.theme.css";
+
+/*
+  MatruSetu UI layer — "Plum & Cream".
+  Calm, official, uncluttered: soft cream canvas, white rounded cards, one
+  plum accent. The legacy token names below are kept (900+ usages) but now
+  all resolve to the pc-* design tokens defined once further down.
+  Unlayered :root beats @theme. Light mode only.
+*/
+:root {
+  /* Installed fonts only; no build-time Google Fonts downloads. */
+  --font-body: "IBM Plex Sans";
+  --font-devanagari: "Noto Sans Devanagari", Mangal;
+  --font-mono-face: "IBM Plex Mono", ui-monospace, monospace;
+  --mobile-nav-height: calc(4rem + env(safe-area-inset-bottom));
+  --color-canvas: var(--color-pc-canvas);
+  --color-background: var(--color-pc-card);
+  --color-foreground: var(--color-pc-ink);
+  --color-charcoal: var(--color-pc-muted); /* secondary text — 7.1:1 on white */
+  --color-surface-1: #f8f4ee; /* muted text 6.5:1 */
+  --color-surface-2: #f2ece4; /* muted text 6.0:1 */
+  --color-surface-3: #eae2d8;
+  --color-surface-4: #ded4c8;
+  --color-border: var(--color-pc-line);
+  --color-border-strong: #958aa0; /* form-control boundary — 3.3:1 on white */
+  --color-primary: var(--color-pc-plum);
+  --color-primary-hover: var(--color-pc-plum-hover);
+  --color-primary-foreground: #ffffff;
+  --color-primary-surface: var(--color-pc-lilac);
+
+  --color-rail: var(--color-pc-plum);
+  --color-rail-hover: var(--color-pc-plum-hover);
+  --color-rail-text: #e6ddef;
+  --color-rail-accent: var(--color-pc-lilac);
+
+  /* Status — never color alone; always paired with a text label */
+  --color-due: var(--color-pc-risk);
+  --color-due-surface: var(--color-pc-risk-soft);
+  --color-overdue: var(--color-pc-overdue);
+  --color-overdue-surface: var(--color-pc-overdue-soft);
+  --color-on-track: var(--color-pc-active);
+  --color-on-track-surface: var(--color-pc-active-soft);
+  --color-info: var(--color-pc-delivered);
+  --color-info-surface: var(--color-pc-delivered-soft);
+
+  --text-heading: 24px;
+  --text-heading-sm: 20px;
+  --text-subheading: 15px;
+
+  --space-42: 24px;
+  --space-28: 16px;
+  --space-21: 14px;
+
+  --radius-nav: 10px;
+  --radius-cards: 18px;
+  --radius-buttons: 12px;
+  --radius-badges: 999px;
+  --radius-sections: 22px;
+}
+
+@theme inline {
+  --color-background: var(--color-background);
+  --color-foreground: var(--color-foreground);
+  --font-sans: var(--font-body), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face);
+  --font-heading: var(--font-body), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+}
+
+body {
+  background:
+    radial-gradient(60rem 30rem at 100% -10%, color-mix(in srgb, var(--color-pc-lilac-strong) 50%, transparent), transparent 70%),
+    radial-gradient(40rem 24rem at -10% 110%, color-mix(in srgb, var(--color-pc-brass) 12%, transparent), transparent 70%),
+    linear-gradient(170deg, var(--color-pc-canvas) 0%, var(--color-pc-canvas-to) 100%);
+  background-attachment: fixed;
+  color: var(--color-foreground);
+  font-family: var(--font-body), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/*
+  Faint dot-grid texture behind all content. Fixed to the viewport, fades
+  out toward the bottom; cards and tables sit on solid surfaces above it.
+*/
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgb(62 42 92 / 0.13) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 90%);
+  mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 90%);
+}
+
+@media print {
+  body::before { display: none; }
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-body), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+/*
+  Devanagari (Hindi, Marathi): matras and headline strokes sit above/below the
+  Latin line box, so tight leading clips them, and negative tracking collides
+  conjuncts. Unlayered rules beat the Tailwind leading and tracking utilities.
+*/
+:lang(hi) body, :lang(mr) body { line-height: 1.65; }
+:lang(hi) h1, :lang(hi) h2, :lang(hi) h3, :lang(hi) h4,
+:lang(mr) h1, :lang(mr) h2, :lang(mr) h3, :lang(mr) h4 { line-height: 1.5; }
+:lang(hi) [class*="leading-"], :lang(mr) [class*="leading-"] { line-height: 1.6; }
+:lang(hi) body, :lang(mr) body,
+:lang(hi) h1, :lang(hi) h2, :lang(hi) h3, :lang(hi) h4,
+:lang(mr) h1, :lang(mr) h2, :lang(mr) h3, :lang(mr) h4,
+:lang(hi) [class*="tracking-"], :lang(mr) [class*="tracking-"] { letter-spacing: 0; }
+
+/* Figures: same face as body text, aligned digits. Mono only for codes. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Soft corners by default; in the base layer so rounded-* utilities still win. */
+@layer base {
+  /* Hide the browser's page caret while keeping it available in editable fields. */
+  body {
+    caret-color: transparent;
+  }
+  :where(input, textarea, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]) {
+    caret-color: auto;
+  }
+  button:enabled, select:enabled, input[type="checkbox"]:enabled, input[type="radio"]:enabled {
+    cursor: pointer;
+  }
+  button, input, select, textarea {
+    border-radius: var(--radius-buttons);
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea {
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, select:focus, textarea:focus {
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-pc-lilac-strong) 70%, transparent);
+    outline: none;
+  }
+  input[type="checkbox"], input[type="radio"] {
+    accent-color: var(--color-primary);
+  }
+}
+
+@keyframes pulse-bar {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.skeleton {
+  background: var(--color-surface-2);
+  border-radius: 8px;
+  animation: pulse-bar 1.2s ease-in-out infinite;
+}
+
+/* =========================================================================
+   "Plum & Cream" — Today page design tokens.
+   Scoped by name (pc-*) so the rest of the app keeps its current look until
+   it is migrated. Every text/background pair below meets WCAG AA (≥ 4.5:1).
+   ========================================================================= */
+@theme {
+  --color-pc-canvas: #faf6ec;
+  --color-pc-canvas-to: #f0e8f0;
+  --color-pc-card: #ffffff;
+  --color-pc-line: #e8dfcd;
+  --color-pc-ink: #221b2b; /* 16.7:1 on card */
+  --color-pc-muted: #5d5567; /* 7.1:1 on card */
+  --color-pc-plum: #3e2a5c; /* 12.4:1 with white */
+  --color-pc-plum-hover: #2e1f46;
+  --color-pc-plum-mid: #8c78b3; /* decorative / chart only */
+  --color-pc-lilac: #ebe1f1; /* plum text on lilac 9.8:1 */
+  --color-pc-lilac-strong: #d9c9e6; /* decorative / chart only */
+  --color-pc-brass: #c9a46a; /* decorative only */
+
+  /* Chart series — validated categorical pair (CVD ΔE 24, both ≥3:1 on white) */
+  --color-pc-chart-1: #5b4a8b;
+  --color-pc-chart-2: #b8752a;
+
+  --color-pc-risk: #874900;
+  --color-pc-risk-soft: #fae8cc;
+  --color-pc-overdue: #9e211b;
+  --color-pc-overdue-soft: #f9e1de;
+  --color-pc-active: #2a644a;
+  --color-pc-active-soft: #dfeee5;
+  --color-pc-delivered: #30528a;
+  --color-pc-delivered-soft: #e1e8f5;
+}
+
+@utility pc-glass {
+  /* Near-opaque instead of backdrop-filter blur: re-blurring the content under the
+     sticky top/bottom bars on every scroll frame was a major source of jank on
+     mid-range phones, and over the flat cream canvas the look is almost identical. */
+  background-color: color-mix(in srgb, var(--color-pc-card) 94%, transparent);
+  border: 1px solid color-mix(in srgb, var(--color-pc-line) 65%, white);
+  box-shadow:
+    0 1px 2px rgb(34 27 43 / 0.04),
+    0 14px 36px -18px rgb(62 42 92 / 0.22);
+}
+
+.pc-scope {
+  color: var(--color-pc-ink);
+}
+
+@keyframes pc-rise {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.pc-rise {
+  animation: pc-rise 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes pc-shimmer {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+.pc-skeleton {
+  background: #f3ecf1;
+  animation: pc-shimmer 1.4s ease-in-out infinite;
+  border-radius: 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pc-rise, .pc-skeleton { animation: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+  .skeleton { animation: none; }
+}
+
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 10mm;
+  }
+  /* The "Page X of Y" footer belongs to the multi-page A4 report only, not the single-card health card print. */
+  @page rpt {
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-size: 9pt; color: #475569; }
+  }
+  .rpt-doc { page: rpt; }
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+  }
+  .print\:hidden {
+    display: none !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+}
+
+/* Skip layout/paint of off-screen list rows (perf). Not for table rows or overflowing popovers. */
+.row-cv {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 96px;
+}
+
+/* Desktop sidebar width follows the AppShell data attribute (no layout shift on first paint). */
+.app-shell { --sb-w: 16rem; }
+.app-shell[data-sidebar="collapsed"] { --sb-w: 4rem; }
+.app-sidebar { width: var(--sb-w); transition: width 200ms ease; }
+@media (min-width: 768px) {
+  .app-shell { padding-left: var(--sb-w); transition: padding-left 200ms ease; }
+}
+@media print {
+  .app-shell { padding-left: 0 !important; }
+  /* Safety net: only <main> prints. Top bar, bottom tab bar, toasts, sync banner, palette, dev badge never do. */
+  .app-shell > :not(main),
+  nextjs-portal,
+  [data-nextjs-toast],
+  [data-nextjs-dev-tools-button] { display: none !important; }
+  .app-shell main { padding-bottom: 0 !important; }
+
+  /* Clinical A4 document: flat, white, dark text, no app chrome. */
+  .rpt-doc, .rpt-doc * { box-shadow: none !important; text-shadow: none !important; backdrop-filter: none !important; }
+  .rpt-doc { color: #111827; font-size: 11.5px; }
+  .rpt-doc .rpt-card { break-inside: avoid; page-break-inside: avoid; }
+  .rpt-doc h1, .rpt-doc h2, .rpt-doc h3 { break-after: avoid; }
+  .rpt-doc tr { break-inside: avoid; }
+  .rpt-doc thead { display: table-header-group; }
+  .rpt-doc .rpt-card [class*="mb-2.5"], .rpt-doc .rpt-card [class*="mb-3"] { margin-bottom: 5px !important; }
+  .rpt-doc .rpt-card [class*="gap-2"] { gap: 4px !important; }
+  .rpt-doc footer { padding-top: 5px !important; }
+  .rpt-doc th { white-space: nowrap; padding-top: 3px !important; padding-bottom: 3px !important; }
+  .rpt-doc td { padding-top: 3px !important; padding-bottom: 3px !important; }
+  .rpt-doc .line-clamp-1 { -webkit-line-clamp: unset !important; display: block !important; }
+  .rpt-doc [class*="text-[9px]"], .rpt-doc [class*="text-[10px]"] { font-size: 10.5px !important; }
+  .rpt-doc [class*="text-[11px]"] { font-size: 11.5px !important; }
+  .rpt-doc .rpt-card { padding: 7px 9px !important; }
+  .rpt-doc .rpt-flow { border: 0 !important; padding: 0 !important; }
+  .rpt-doc .rpt-card [class*="p-2"], .rpt-doc .rpt-card [class*="p-1.5"], .rpt-doc .rpt-flow [class*="p-1.5"] { padding: 4px 6px !important; }
+  .rpt-doc .leading-relaxed { line-height: 1.3 !important; }
+  .rpt-doc .rpt-card .pb-2 { padding-bottom: 4px !important; margin-bottom: 5px !important; }
+  .rpt-doc header.rpt-card { padding: 0 0 6px !important; margin-bottom: 8px !important; }
+  .rpt-doc [class*="bg-[var(--color-surface-1)]"] { background: #f8fafc !important; }
+  .rpt-doc .rounded-xl, .rpt-doc .rounded-lg, .rpt-doc .rounded-full { border-radius: 3px !important; }
+  .rpt-doc a, .rpt-doc button { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-shell, .app-sidebar { transition: none; }
+}
+
+@media print {
+  html, body, .app-shell, .app-shell main { min-height: 0 !important; height: auto !important; overflow: visible !important; }
+  body, .app-shell, .app-shell main { display: block !important; margin: 0 !important; padding: 0 !important; }
+  .clinical-print-summary { display: block !important; width: 190mm; max-width: 100%; color: #111; font-size: 10pt; line-height: 1.25; overflow-wrap: anywhere; background: white; }
+  [data-print-mode="full"] .clinical-print-summary { display: none !important; }
+  [data-print-mode="full"] .rpt-doc { display: block !important; overflow-wrap: anywhere; }
+  [data-print-mode="full"] .rpt-doc [class*="line-clamp-"] { display: block !important; -webkit-line-clamp: unset !important; }
+  [data-print-mode="full"] .rpt-doc input, [data-print-mode="full"] .rpt-doc textarea { display: none !important; }
+  .clinical-print-summary header { border-bottom: 1px solid #333; padding-bottom: 3mm; margin-bottom: 2mm; }
+  .clinical-print-summary h1 { font-size: 15pt; font-weight: 700; }
+  .clinical-print-summary h2 { font-size: 11pt; font-weight: 700; margin-bottom: 1mm; }
+  .clinical-print-summary section { border-bottom: 1px solid #bbb; padding: 2mm 0; break-inside: avoid; }
+  .clinical-print-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1mm 4mm; }
+  .clinical-print-grid dt { color: #444; font-size: 9pt; }
+  .clinical-print-grid dd { font-weight: 600; margin: 0; }
+  .clinical-print-summary p { margin: 1mm 0; }
+  .clinical-print-summary a, .clinical-print-summary button { display: none !important; }
+}
