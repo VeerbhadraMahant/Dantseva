@@ -1,6 +1,7 @@
 // Read-only smoke test for the API keys and secrets MatruSetu depends on.
 // Usage: npm run smoke:keys   (loads .env, prints names and statuses only, never values)
 
+import { keyFormatError } from "./keyFormat.mjs";
 
 try {
   process.loadEnvFile(".env");
@@ -42,15 +43,6 @@ const expectOk = (res, what) => {
   return { code: res.status };
 };
 
-// JWT role claim of a Supabase key (payload is not secret, but only the role is read).
-const jwtRole = (key) => {
-  try {
-    return JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString()).role;
-  } catch {
-    return null;
-  }
-};
-
 const sbUrl = env("NEXT_PUBLIC_SUPABASE_URL").replace(/\/+$/, "");
 
 await check("NEXT_PUBLIC_SUPABASE_URL", true, () => {
@@ -61,16 +53,16 @@ await check("NEXT_PUBLIC_SUPABASE_URL", true, () => {
 await check("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", true, async () => {
   const key = env("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
   if (!key || !sbUrl) return "skip";
-  const role = jwtRole(key);
-  if (role && role !== "anon") throw fail(`JWT role is ${role}, expected anon`);
+  const bad = keyFormatError("publishable", key);
+  if (bad) throw fail(bad);
   return expectOk(await get(`${sbUrl}/auth/v1/settings`, { headers: { apikey: key } }), "auth settings");
 });
 
 await check("SUPABASE_SECRET_KEY", true, async () => {
   const key = env("SUPABASE_SECRET_KEY");
   if (!key || !sbUrl) return "skip";
-  const role = jwtRole(key);
-  if (role && role !== "service_role") throw fail(`JWT role is ${role}, expected service_role`);
+  const bad = keyFormatError("secret", key);
+  if (bad) throw fail(bad);
   const h = { apikey: key, Authorization: `Bearer ${key}` };
   const res = await get(`${sbUrl}/rest/v1/clinics?select=id&limit=1`, { headers: h });
   return expectOk(res, "clinics select");
