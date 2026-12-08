@@ -103,7 +103,7 @@ export async function requestPasswordReset(_prev: ActionResult, formData: FormDa
   const email = z.email().safeParse(formData.get("email"));
   if (!email.success) return { error: t("auth.error.email") };
   if (isDemoModeEnabled()) return { error: null, resetDemo: true };
-  if (!isSupabaseConfigured() || !process.env.SUPABASE_SERVICE_ROLE_KEY) return { error: t("auth.reset.unavailable") };
+  if (!isSupabaseConfigured() || !process.env.SUPABASE_SECRET_KEY) return { error: t("auth.reset.unavailable") };
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || (await headers()).get("origin");
   if (!siteUrl) return { error: t("auth.reset.unavailable") };

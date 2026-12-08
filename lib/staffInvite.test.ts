@@ -112,7 +112,7 @@ describe("staff invitation delivery", () => {
 
 describe("staff invitation acceptance", () => {
   it("sets a session-bound password proof after verifying an invite and staff profile", async () => {
-    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "unit-test-key");
+    vi.stubEnv("SUPABASE_SECRET_KEY", "unit-test-key");
     try {
       await expect(acceptInvite()).rejects.toThrow("/reset-password");
       expect(verifyOtp).toHaveBeenCalledWith({ type: "invite", token_hash: "example-token-hash" });

@@ -14,7 +14,7 @@ const req = () =>
 describe("updateSession with an unverifiable session cookie", () => {
   beforeEach(() => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "http://localhost";
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = "k";
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "k";
     getClaimsBounded.mockReset();
   });
 

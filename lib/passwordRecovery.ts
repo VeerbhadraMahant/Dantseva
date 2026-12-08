@@ -4,7 +4,7 @@ export const RECOVERY_COOKIE = "matrusetu_recovery";
 export const RECOVERY_MAX_AGE = 10 * 60;
 
 function signature(sessionId: string, expires: string): Buffer | null {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const key = process.env.SUPABASE_SECRET_KEY;
   return key ? createHmac("sha256", key).update(`password-recovery:${sessionId}:${expires}`).digest() : null;
 }
 

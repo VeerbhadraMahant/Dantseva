@@ -58,16 +58,16 @@ await check("NEXT_PUBLIC_SUPABASE_URL", true, () => {
   if (!/^https:\/\/[^/]+$/.test(sbUrl) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(sbUrl)) throw fail("not a bare https URL");
 });
 
-await check("SUPABASE_ANON_KEY", true, async () => {
-  const key = env("NEXT_PUBLIC_SUPABASE_ANON_KEY");
+await check("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", true, async () => {
+  const key = env("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
   if (!key || !sbUrl) return "skip";
   const role = jwtRole(key);
   if (role && role !== "anon") throw fail(`JWT role is ${role}, expected anon`);
   return expectOk(await get(`${sbUrl}/auth/v1/settings`, { headers: { apikey: key } }), "auth settings");
 });
 
-await check("SUPABASE_SERVICE_ROLE_KEY", true, async () => {
-  const key = env("SUPABASE_SERVICE_ROLE_KEY");
+await check("SUPABASE_SECRET_KEY", true, async () => {
+  const key = env("SUPABASE_SECRET_KEY");
   if (!key || !sbUrl) return "skip";
   const role = jwtRole(key);
   if (role && role !== "service_role") throw fail(`JWT role is ${role}, expected service_role`);

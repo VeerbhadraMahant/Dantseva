@@ -43,7 +43,7 @@ npx supabase db push
 | `npm run typecheck` | `next typegen` then `tsc --noEmit` |
 | `npm test` / `npm run test:watch` | Unit tests (Vitest; 14 files, 95 tests) |
 | `npm run db:validate` | Offline SQL syntax check for migrations |
-| `npm run db:seed` | Seed a demo clinic with synthetic patients (needs `SUPABASE_SERVICE_ROLE_KEY`) |
+| `npm run db:seed` | Seed a demo clinic with synthetic patients (needs `SUPABASE_SECRET_KEY`) |
 | `npm run smoke:keys` | Read-only check that Supabase (anon, service role), local loopback inference and optional WhatsApp Graph credentials work, and that `LISTEN_LINK_SECRET`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` and `NEXT_PUBLIC_SITE_URL` are set sensibly. Prints names and statuses only; exits 1 if a required check fails |
 | `npm run test:e2e` | Browser tests against a running synthetic environment. The golden path uses disposable local Supabase. See [the browser test guide](e2e/README.md) |
 
@@ -55,9 +55,9 @@ Copy `.env.example` to `.env.local`. Nothing below has an insecure default: if a
 
 | Variable | Required | Scope | Purpose |
 |---|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Public | Supabase project URL. If this or the anon key is missing, the app returns 503 (except `/`, `/offline`, `/listen/*`, `/api/whatsapp`) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Public | Supabase anon key (all access is gated by RLS) |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | **Server-only** | Bypasses RLS. Used only by the WhatsApp bot/webhook, the public listen page and staff invites. Never prefix with `NEXT_PUBLIC_` |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Public | Supabase project URL. If this or the publishable key is missing, the app returns 503 (except `/`, `/offline`, `/listen/*`, `/api/whatsapp`) |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | Public | Supabase publishable key (all access is gated by RLS) |
+| `SUPABASE_SECRET_KEY` | Yes | **Server-only** | Bypasses RLS. Used only by the WhatsApp bot/webhook, the public listen page and staff invites. Never prefix with `NEXT_PUBLIC_` |
 | `NEXT_PUBLIC_SITE_URL` | Yes | Public | Deployed origin; used for auth redirects and the links sent to mothers |
 | `LISTEN_LINK_SECRET` | Yes (production) | **Server-only** | HMAC key for the signed `/listen/<token>` links. No default; link creation and verification fail closed without it. Generate with `openssl rand -base64 32`. Rotating it invalidates every link already sent |
 | `WHATSAPP_VERIFY_TOKEN` | For the webhook | **Server-only** | Any long random string; must match what you enter in Meta's webhook setup. No default |
@@ -78,8 +78,8 @@ The app deploys to [Vercel](https://vercel.com) with no extra config — it auto
 1. Import the GitHub repo at vercel.com/new.
 2. Set these environment variables in the Vercel project (Settings → Environment Variables), same values as `.env.local`:
    - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY` (server-only — never prefix with `NEXT_PUBLIC_`)
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
+   - `SUPABASE_SECRET_KEY` (server-only — never prefix with `NEXT_PUBLIC_`)
    - `NEXT_PUBLIC_SITE_URL` — set to the deployed URL (e.g. `https://your-app.vercel.app`)
    - `LISTEN_LINK_SECRET` — `openssl rand -base64 32`
    - `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_APP_SECRET` if you enable the webhook (optionally `WHATSAPP_API_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID`)

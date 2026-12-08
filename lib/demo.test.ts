@@ -9,7 +9,7 @@ describe("isDemoSession", () => {
   it("ignores the demo cookie unless DEMO_MODE=1", () => {
     vi.stubEnv("DEMO_MODE", "0");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "k");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "k");
     expect(isDemoSession(cookie("1"))).toBe(false);
   });
 
@@ -22,7 +22,7 @@ describe("isDemoSession", () => {
   it("honours the cookie when DEMO_MODE=1", () => {
     vi.stubEnv("DEMO_MODE", "1");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "k");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "k");
     expect(isDemoSession(cookie("1"))).toBe(true);
     expect(isDemoSession(cookie())).toBe(false);
   });

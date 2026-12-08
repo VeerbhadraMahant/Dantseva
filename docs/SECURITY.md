@@ -5,7 +5,7 @@ Current as of 4 Nov 2026. Verified against the code, not older docs.
 ## Authentication and fail-closed config
 - `proxy.ts` -> `lib/supabase/middleware.ts` refreshes the Supabase session on each request (`getClaims()`, local JWT verification) and redirects signed-out users to `/login`.
 - Public paths: `/`, `/login`, `/signup`, `/auth`, `/offline`, `/api/whatsapp`, `/listen/*`.
-- If `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` are missing, every path except `/`, `/offline`, `/api/whatsapp` and `/listen/*` returns 503. It never serves the app unauthenticated.
+- If `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are missing, every path except `/`, `/offline`, `/api/whatsapp` and `/listen/*` returns 503. It never serves the app unauthenticated.
 
 ## Demo mode
 - Opt-in only via server env `DEMO_MODE=1` (`lib/demo.ts`). The `matrusetu_demo` cookie is honoured only when `DEMO_MODE=1`; otherwise it is ignored.

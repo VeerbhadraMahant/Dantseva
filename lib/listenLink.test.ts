@@ -54,7 +54,7 @@ describe("listen link tokens", () => {
     vi.stubEnv("LISTEN_LINK_SECRET", "");
     vi.stubEnv("DEMO_MODE", "1");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "");
     expect(verifyListenToken(createListenToken(PID, "hi"))?.patientId).toBe(PID);
   });
 
@@ -62,7 +62,7 @@ describe("listen link tokens", () => {
     vi.stubEnv("LISTEN_LINK_SECRET", "");
     vi.stubEnv("DEMO_MODE", "1");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");
-    vi.stubEnv("NEXT_PUBLIC_SUPABASE_ANON_KEY", "k");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "k");
     expect(() => createListenToken(PID, "hi")).toThrow();
   });
 });

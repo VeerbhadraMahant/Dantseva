@@ -21,10 +21,10 @@ test.beforeAll(() => {
   const loopbackHosts = ["localhost", "127.0.0.1", "[::1]"];
   if (url.protocol !== "http:" || !loopbackHosts.includes(url.hostname)
     || applicationUrl.protocol !== "http:" || !loopbackHosts.includes(applicationUrl.hostname)
-    || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    || !process.env.SUPABASE_SECRET_KEY) {
     throw new Error("Golden-path tests require a loopback-only application and disposable Supabase project.");
   }
-  admin = createClient(url.origin, process.env.SUPABASE_SERVICE_ROLE_KEY, {
+  admin = createClient(url.origin, process.env.SUPABASE_SECRET_KEY, {
     auth: { autoRefreshToken: false, persistSession: false },
   });
 });
