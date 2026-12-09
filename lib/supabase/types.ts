@@ -10,37 +10,13 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
-  }
-  graphql_public: {
-    Tables: {
-      [_ in never]: never
-    }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      graphql: {
-        Args: {
-          extensions?: Json
-          operationName?: string
-          query?: string
-          variables?: Json
-        }
-        Returns: Json
-      }
-    }
-    Enums: {
-      [_ in never]: never
-    }
-    CompositeTypes: {
-      [_ in never]: never
-    }
+    PostgrestVersion: "17.1"
   }
   public: {
     Tables: {
       care_events: {
         Row: {
+          case_id: string
           clinic_id: string
           completed_at: string | null
           created_at: string
@@ -54,7 +30,9 @@ export type Database = {
           skipped_reason: string | null
           template_item_id: string | null
         }
+        ComputedFields: never
         Insert: {
+          case_id: string
           clinic_id: string
           completed_at?: string | null
           created_at?: string
@@ -69,6 +47,7 @@ export type Database = {
           template_item_id?: string | null
         }
         Update: {
+          case_id?: string
           clinic_id?: string
           completed_at?: string | null
           created_at?: string
@@ -83,6 +62,13 @@ export type Database = {
           template_item_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "care_events_case_id_patient_id_fkey"
+            columns: ["case_id", "patient_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id", "patient_id"]
+          },
           {
             foreignKeyName: "care_events_clinic_id_fkey"
             columns: ["clinic_id"]
@@ -120,38 +106,247 @@ export type Database = {
           },
         ]
       }
+      cases: {
+        Row: {
+          aligner_brand: string | null
+          aligner_total_trays: number | null
+          angle_class: string | null
+          appliance_type: string
+          clinic_id: string
+          closed_date: string | null
+          consultation_date: string | null
+          created_at: string
+          created_by: string | null
+          debond_date: string | null
+          discontinued_reason: string | null
+          estimated_months: number | null
+          extractions: string[]
+          id: string
+          overbite_mm: number | null
+          overjet_mm: number | null
+          patient_id: string
+          phase: string
+          plan_notes: string | null
+          problem_notes: string | null
+          problems: string[]
+          recall_weeks: number
+          retainer_lower: string | null
+          retainer_upper: string | null
+          retention_instructions: string | null
+          start_date: string | null
+          tray_change_days: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          aligner_brand?: string | null
+          aligner_total_trays?: number | null
+          angle_class?: string | null
+          appliance_type: string
+          clinic_id: string
+          closed_date?: string | null
+          consultation_date?: string | null
+          created_at?: string
+          created_by?: string | null
+          debond_date?: string | null
+          discontinued_reason?: string | null
+          estimated_months?: number | null
+          extractions?: string[]
+          id?: string
+          overbite_mm?: number | null
+          overjet_mm?: number | null
+          patient_id: string
+          phase?: string
+          plan_notes?: string | null
+          problem_notes?: string | null
+          problems?: string[]
+          recall_weeks?: number
+          retainer_lower?: string | null
+          retainer_upper?: string | null
+          retention_instructions?: string | null
+          start_date?: string | null
+          tray_change_days?: number
+          updated_at?: string
+        }
+        Update: {
+          aligner_brand?: string | null
+          aligner_total_trays?: number | null
+          angle_class?: string | null
+          appliance_type?: string
+          clinic_id?: string
+          closed_date?: string | null
+          consultation_date?: string | null
+          created_at?: string
+          created_by?: string | null
+          debond_date?: string | null
+          discontinued_reason?: string | null
+          estimated_months?: number | null
+          extractions?: string[]
+          id?: string
+          overbite_mm?: number | null
+          overjet_mm?: number | null
+          patient_id?: string
+          phase?: string
+          plan_notes?: string | null
+          problem_notes?: string | null
+          problems?: string[]
+          recall_weeks?: number
+          retainer_lower?: string | null
+          retainer_upper?: string | null
+          retention_instructions?: string | null
+          start_date?: string | null
+          tray_change_days?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cases_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cases_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "cases_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patient_followup_risk"
+            referencedColumns: ["patient_id"]
+          },
+          {
+            foreignKeyName: "cases_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       clinics: {
         Row: {
+          appliance_options: string[]
           city: string | null
           created_at: string
           id: string
-          message_templates: Json
+          message_templates: NonNullable<Json>
           name: string
           phone: string | null
           risk_at_risk_days: number
           risk_lost_days: number
+          waiting_start_days: number
+          wire_options: string[]
         }
+        ComputedFields: never
         Insert: {
+          appliance_options?: string[]
           city?: string | null
           created_at?: string
           id?: string
-          message_templates?: Json
+          message_templates?: NonNullable<Json>
           name: string
           phone?: string | null
           risk_at_risk_days?: number
           risk_lost_days?: number
+          waiting_start_days?: number
+          wire_options?: string[]
         }
         Update: {
+          appliance_options?: string[]
           city?: string | null
           created_at?: string
           id?: string
-          message_templates?: Json
+          message_templates?: NonNullable<Json>
           name?: string
           phone?: string | null
           risk_at_risk_days?: number
           risk_lost_days?: number
+          waiting_start_days?: number
+          wire_options?: string[]
         }
         Relationships: []
+      }
+      consents: {
+        Row: {
+          clinic_id: string
+          created_at: string
+          document_id: string | null
+          given_by: string
+          given_by_name: string | null
+          given_on: string
+          id: string
+          patient_id: string
+          purpose: string
+          recorded_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          clinic_id: string
+          created_at?: string
+          document_id?: string | null
+          given_by: string
+          given_by_name?: string | null
+          given_on: string
+          id?: string
+          patient_id: string
+          purpose: string
+          recorded_by?: string | null
+        }
+        Update: {
+          clinic_id?: string
+          created_at?: string
+          document_id?: string | null
+          given_by?: string
+          given_by_name?: string | null
+          given_on?: string
+          id?: string
+          patient_id?: string
+          purpose?: string
+          recorded_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "consents_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consents_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consents_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patient_followup_risk"
+            referencedColumns: ["patient_id"]
+          },
+          {
+            foreignKeyName: "consents_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "consents_recorded_by_fkey"
+            columns: ["recorded_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       contact_log: {
         Row: {
@@ -167,6 +362,7 @@ export type Database = {
           patient_id: string
           reason: string | null
         }
+        ComputedFields: never
         Insert: {
           channel: string
           client_request_id?: string | null
@@ -224,17 +420,32 @@ export type Database = {
           },
         ]
       }
-      nutrition_plans: {
-        Row: { id: string; clinic_id: string; patient_id: string; hb: number | null; trimester: number | null; plan: string; source: string; reviewed_by: string; created_at: string }
-        Insert: { id?: string; clinic_id: string; patient_id: string; hb: number | null; trimester: number | null; plan: string; source: string; reviewed_by: string; created_at?: string }
-        Update: { plan?: string }
-        Relationships: []
-      }
       document_cleanup: {
-        Row: { clinic_id: string; storage_path: string; created_at: string }
-        Insert: { clinic_id: string; storage_path: string; created_at?: string }
-        Update: { clinic_id?: string; storage_path?: string; created_at?: string }
-        Relationships: []
+        Row: {
+          clinic_id: string
+          created_at: string
+          storage_path: string
+        }
+        ComputedFields: never
+        Insert: {
+          clinic_id: string
+          created_at?: string
+          storage_path: string
+        }
+        Update: {
+          clinic_id?: string
+          created_at?: string
+          storage_path?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "document_cleanup_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       documents: {
         Row: {
@@ -255,6 +466,7 @@ export type Database = {
           source: string
           storage_path: string
         }
+        ComputedFields: never
         Insert: {
           care_event_id?: string | null
           clinic_id: string
@@ -269,7 +481,7 @@ export type Database = {
           ocr_status?: string
           ocr_text?: string | null
           patient_id?: string | null
-          search?: unknown
+          search?: never
           source: string
           storage_path: string
         }
@@ -287,7 +499,7 @@ export type Database = {
           ocr_status?: string
           ocr_text?: string | null
           patient_id?: string | null
-          search?: unknown
+          search?: never
           source?: string
           storage_path?: string
         }
@@ -321,159 +533,21 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "documents_patient_id_fkey"
-            columns: ["patient_id"]
-            isOneToOne: false
-            referencedRelation: "patient_followup_risk"
-            referencedColumns: ["patient_id"]
-          },
-          {
-            foreignKeyName: "documents_patient_id_fkey"
-            columns: ["patient_id"]
-            isOneToOne: false
-            referencedRelation: "patients"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      newborn_vaccinations: {
-        Row: {
-          batch_no: string | null
-          clinic_id: string
-          created_at: string
-          given_elsewhere: boolean
-          given_on: string | null
-          id: string
-          newborn_id: string
-          patient_id: string
-          recorded_by: string | null
-          updated_at: string
-          vaccine: string
-        }
-        Insert: {
-          batch_no?: string | null
-          clinic_id: string
-          created_at?: string
-          given_elsewhere?: boolean
-          given_on?: string | null
-          id?: string
-          newborn_id: string
-          patient_id: string
-          recorded_by?: string | null
-          updated_at?: string
-          vaccine: string
-        }
-        Update: {
-          batch_no?: string | null
-          clinic_id?: string
-          created_at?: string
-          given_elsewhere?: boolean
-          given_on?: string | null
-          id?: string
-          newborn_id?: string
-          patient_id?: string
-          recorded_by?: string | null
-          updated_at?: string
-          vaccine?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "newborn_vaccinations_clinic_id_fkey"
-            columns: ["clinic_id"]
-            isOneToOne: false
-            referencedRelation: "clinics"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "newborn_vaccinations_newborn_id_fkey"
-            columns: ["newborn_id", "patient_id", "clinic_id"]
-            isOneToOne: false
-            referencedRelation: "newborns"
-            referencedColumns: ["id", "patient_id", "clinic_id"]
-          },
-          {
-            foreignKeyName: "newborn_vaccinations_patient_id_fkey"
-            columns: ["patient_id"]
-            isOneToOne: false
-            referencedRelation: "patient_followup_risk"
-            referencedColumns: ["patient_id"]
-          },
-          {
-            foreignKeyName: "newborn_vaccinations_patient_id_fkey"
-            columns: ["patient_id"]
-            isOneToOne: false
-            referencedRelation: "patients"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "newborn_vaccinations_recorded_by_fkey"
-            columns: ["recorded_by"]
+            foreignKeyName: "documents_ocr_reviewed_by_fkey"
+            columns: ["ocr_reviewed_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
-        ]
-      }
-      newborns: {
-        Row: {
-          birth_date: string
-          birth_order: number
-          birth_weight_kg: number
-          clinic_id: string
-          created_at: string
-          gestational_age_weeks: number | null
-          id: string
-          name: string | null
-          nicu_admission: boolean
-          patient_id: string
-          sex: string | null
-          updated_at: string
-        }
-        Insert: {
-          birth_date: string
-          birth_order?: number
-          birth_weight_kg: number
-          clinic_id: string
-          created_at?: string
-          gestational_age_weeks?: number | null
-          id?: string
-          name?: string | null
-          nicu_admission?: boolean
-          patient_id: string
-          sex?: string | null
-          updated_at?: string
-        }
-        Update: {
-          birth_date?: string
-          birth_order?: number
-          birth_weight_kg?: number
-          clinic_id?: string
-          created_at?: string
-          gestational_age_weeks?: number | null
-          id?: string
-          name?: string | null
-          nicu_admission?: boolean
-          patient_id?: string
-          sex?: string | null
-          updated_at?: string
-        }
-        Relationships: [
           {
-            foreignKeyName: "newborns_clinic_id_fkey"
-            columns: ["clinic_id"]
-            isOneToOne: false
-            referencedRelation: "clinics"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "newborns_patient_id_fkey"
+            foreignKeyName: "documents_patient_id_fkey"
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patient_followup_risk"
             referencedColumns: ["patient_id"]
           },
           {
-            foreignKeyName: "newborns_patient_id_fkey"
+            foreignKeyName: "documents_patient_id_fkey"
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patients"
@@ -483,99 +557,69 @@ export type Database = {
       }
       patients: {
         Row: {
-          asha_name: string | null
-          asha_phone: string | null
           address: string | null
-          age: number | null
           alt_phone: string | null
-          birth_weight_kg: number | null
-          blood_group: string | null
           clinic_id: string
           clinic_patient_no: string | null
-          closed_at: string | null
-          closed_by: string | null
           created_at: string
           created_by: string | null
-          delivery_date: string | null
-          delivery_mode: string | null
-          edd: string | null
-          edd_source: string
-          gravida: number | null
+          date_of_birth: string | null
+          guardian_name: string | null
+          guardian_phone: string | null
+          guardian_phone_digits: string | null
+          guardian_relation: string | null
           id: string
-          lmp: string | null
           name: string
-          obstetric_questionnaire: Json | null
-          para: number | null
           person_id: string
           phone: string | null
           phone_digits: string | null
-          pregnancy_status: string
-          rh_negative: boolean
-          risk_flags: string[]
+          referred_by: string | null
+          sex: string | null
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          asha_name?: string | null
-          asha_phone?: string | null
           address?: string | null
-          age?: number | null
           alt_phone?: string | null
-          birth_weight_kg?: number | null
-          blood_group?: string | null
           clinic_id: string
           clinic_patient_no?: string | null
-          closed_at?: string | null
-          closed_by?: string | null
           created_at?: string
           created_by?: string | null
-          delivery_date?: string | null
-          delivery_mode?: string | null
-          edd?: string | null
-          edd_source?: string
-          gravida?: number | null
+          date_of_birth?: string | null
+          guardian_name?: string | null
+          guardian_phone?: string | null
+          guardian_phone_digits?: never
+          guardian_relation?: string | null
           id?: string
-          lmp?: string | null
           name: string
-          obstetric_questionnaire?: Json | null
-          para?: number | null
           person_id?: string
           phone?: string | null
-          pregnancy_status?: string
-          rh_negative?: boolean
-          risk_flags?: string[]
+          phone_digits?: never
+          referred_by?: string | null
+          sex?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
-          asha_name?: string | null
-          asha_phone?: string | null
           address?: string | null
-          age?: number | null
           alt_phone?: string | null
-          birth_weight_kg?: number | null
-          blood_group?: string | null
           clinic_id?: string
           clinic_patient_no?: string | null
-          closed_at?: string | null
-          closed_by?: string | null
           created_at?: string
           created_by?: string | null
-          delivery_date?: string | null
-          delivery_mode?: string | null
-          edd?: string | null
-          edd_source?: string
-          gravida?: number | null
+          date_of_birth?: string | null
+          guardian_name?: string | null
+          guardian_phone?: string | null
+          guardian_phone_digits?: never
+          guardian_relation?: string | null
           id?: string
-          lmp?: string | null
           name?: string
-          obstetric_questionnaire?: Json | null
-          para?: number | null
           person_id?: string
           phone?: string | null
-          pregnancy_status?: string
-          rh_negative?: boolean
-          risk_flags?: string[]
+          phone_digits?: never
+          referred_by?: string | null
+          sex?: string | null
           status?: string
           updated_at?: string
         }
@@ -596,83 +640,6 @@ export type Database = {
           },
         ]
       }
-      postnatal_visits: {
-        Row: {
-          baby_findings: Json
-          clinic_id: string
-          code: string
-          completed_at: string | null
-          completed_by: string | null
-          created_at: string
-          due_from: string
-          due_to: string
-          id: string
-          mother_findings: Json
-          notes: string | null
-          patient_id: string
-          updated_at: string
-        }
-        Insert: {
-          baby_findings?: Json
-          clinic_id: string
-          code: string
-          completed_at?: string | null
-          completed_by?: string | null
-          created_at?: string
-          due_from: string
-          due_to: string
-          id?: string
-          mother_findings?: Json
-          notes?: string | null
-          patient_id: string
-          updated_at?: string
-        }
-        Update: {
-          baby_findings?: Json
-          clinic_id?: string
-          code?: string
-          completed_at?: string | null
-          completed_by?: string | null
-          created_at?: string
-          due_from?: string
-          due_to?: string
-          id?: string
-          mother_findings?: Json
-          notes?: string | null
-          patient_id?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "postnatal_visits_clinic_id_fkey"
-            columns: ["clinic_id"]
-            isOneToOne: false
-            referencedRelation: "clinics"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "postnatal_visits_completed_by_fkey"
-            columns: ["completed_by"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "postnatal_visits_patient_id_fkey"
-            columns: ["patient_id"]
-            isOneToOne: false
-            referencedRelation: "patient_followup_risk"
-            referencedColumns: ["patient_id"]
-          },
-          {
-            foreignKeyName: "postnatal_visits_patient_id_fkey"
-            columns: ["patient_id"]
-            isOneToOne: false
-            referencedRelation: "patients"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       profiles: {
         Row: {
           clinic_id: string
@@ -683,6 +650,7 @@ export type Database = {
           role: string
           years_of_experience: number | null
         }
+        ComputedFields: never
         Insert: {
           clinic_id: string
           created_at?: string
@@ -713,40 +681,41 @@ export type Database = {
       }
       schedule_template_items: {
         Row: {
+          anchor: string
           code: string
-          condition: string | null
           id: string
           is_critical: boolean
           kind: string
           name: string
+          offset_end_days: number
+          offset_start_days: number
           sort_order: number
           template_id: string
-          window_end_week: number
-          window_start_week: number
         }
+        ComputedFields: never
         Insert: {
+          anchor: string
           code: string
-          condition?: string | null
           id?: string
           is_critical?: boolean
           kind: string
           name: string
+          offset_end_days: number
+          offset_start_days: number
           sort_order?: number
           template_id: string
-          window_end_week: number
-          window_start_week: number
         }
         Update: {
+          anchor?: string
           code?: string
-          condition?: string | null
           id?: string
           is_critical?: boolean
           kind?: string
           name?: string
+          offset_end_days?: number
+          offset_start_days?: number
           sort_order?: number
           template_id?: string
-          window_end_week?: number
-          window_start_week?: number
         }
         Relationships: [
           {
@@ -766,6 +735,7 @@ export type Database = {
           is_default: boolean
           name: string
         }
+        ComputedFields: never
         Insert: {
           clinic_id: string
           created_at?: string
@@ -792,60 +762,77 @@ export type Database = {
       }
       visits: {
         Row: {
-          bp_dia: number | null
-          bp_sys: number | null
+          aligner_tray: number | null
+          brackets_rebonded: string[]
+          case_id: string
           client_request_id: string | null
           clinic_id: string
+          compliance: string | null
           created_at: string
           created_by: string | null
-          fhr: number | null
-          fundal_height: number | null
-          ga_weeks: number | null
-          hb: number | null
+          elastics: string | null
           id: string
+          lower_wire: string | null
           next_visit_date: string | null
           notes: string | null
+          oral_hygiene: string | null
           patient_id: string
+          trays_given_through: number | null
+          upper_wire: string | null
           visit_date: string
-          weight: number | null
+          visit_type: string
         }
+        ComputedFields: never
         Insert: {
-          bp_dia?: number | null
-          bp_sys?: number | null
+          aligner_tray?: number | null
+          brackets_rebonded?: string[]
+          case_id: string
           client_request_id?: string | null
           clinic_id: string
+          compliance?: string | null
           created_at?: string
           created_by?: string | null
-          fhr?: number | null
-          fundal_height?: number | null
-          ga_weeks?: number | null
-          hb?: number | null
+          elastics?: string | null
           id?: string
+          lower_wire?: string | null
           next_visit_date?: string | null
           notes?: string | null
+          oral_hygiene?: string | null
           patient_id: string
+          trays_given_through?: number | null
+          upper_wire?: string | null
           visit_date?: string
-          weight?: number | null
+          visit_type: string
         }
         Update: {
-          bp_dia?: number | null
-          bp_sys?: number | null
+          aligner_tray?: number | null
+          brackets_rebonded?: string[]
+          case_id?: string
           client_request_id?: string | null
           clinic_id?: string
+          compliance?: string | null
           created_at?: string
           created_by?: string | null
-          fhr?: number | null
-          fundal_height?: number | null
-          ga_weeks?: number | null
-          hb?: number | null
+          elastics?: string | null
           id?: string
+          lower_wire?: string | null
           next_visit_date?: string | null
           notes?: string | null
+          oral_hygiene?: string | null
           patient_id?: string
+          trays_given_through?: number | null
+          upper_wire?: string | null
           visit_date?: string
-          weight?: number | null
+          visit_type?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "visits_case_id_patient_id_fkey"
+            columns: ["case_id", "patient_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id", "patient_id"]
+          },
           {
             foreignKeyName: "visits_clinic_id_fkey"
             columns: ["clinic_id"]
@@ -880,6 +867,7 @@ export type Database = {
     Views: {
       care_event_status: {
         Row: {
+          case_id: string | null
           clinic_id: string | null
           completed_at: string | null
           created_at: string | null
@@ -894,7 +882,9 @@ export type Database = {
           status: string | null
           template_item_id: string | null
         }
+        ComputedFields: never
         Insert: {
+          case_id?: string | null
           clinic_id?: string | null
           completed_at?: string | null
           created_at?: string | null
@@ -910,6 +900,7 @@ export type Database = {
           template_item_id?: string | null
         }
         Update: {
+          case_id?: string | null
           clinic_id?: string | null
           completed_at?: string | null
           created_at?: string | null
@@ -925,6 +916,13 @@ export type Database = {
           template_item_id?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "care_events_case_id_patient_id_fkey"
+            columns: ["case_id", "patient_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id", "patient_id"]
+          },
           {
             foreignKeyName: "care_events_clinic_id_fkey"
             columns: ["clinic_id"]
@@ -964,23 +962,34 @@ export type Database = {
       }
       latest_visits: {
         Row: {
-          bp_dia: number | null
-          bp_sys: number | null
+          aligner_tray: number | null
+          brackets_rebonded: string[] | null
+          case_id: string | null
           clinic_id: string | null
+          compliance: string | null
           created_at: string | null
           created_by: string | null
-          fhr: number | null
-          fundal_height: number | null
-          ga_weeks: number | null
-          hb: number | null
+          elastics: string | null
           id: string | null
+          lower_wire: string | null
           next_visit_date: string | null
           notes: string | null
+          oral_hygiene: string | null
           patient_id: string | null
+          trays_given_through: number | null
+          upper_wire: string | null
           visit_date: string | null
-          weight: number | null
+          visit_type: string | null
         }
+        ComputedFields: never
         Relationships: [
+          {
+            foreignKeyName: "visits_case_id_patient_id_fkey"
+            columns: ["case_id", "patient_id"]
+            isOneToOne: false
+            referencedRelation: "cases"
+            referencedColumns: ["id", "patient_id"]
+          },
           {
             foreignKeyName: "visits_clinic_id_fkey"
             columns: ["clinic_id"]
@@ -1020,17 +1029,43 @@ export type Database = {
           last_outcome: string | null
           patient_id: string | null
         }
-        Relationships: []
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "contact_log_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_log_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patient_followup_risk"
+            referencedColumns: ["patient_id"]
+          },
+          {
+            foreignKeyName: "contact_log_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       patient_followup_risk: {
         Row: {
+          case_id: string | null
           clinic_id: string | null
           next_visit_date: string | null
           no_answer_streak: number | null
           patient_id: string | null
           patient_status: string | null
+          phase: string | null
           risk: string | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "patients_clinic_id_fkey"
@@ -1044,18 +1079,51 @@ export type Database = {
     }
     Functions: {
       assign_document_atomic: {
-        Args: { p_document_id: string; p_patient_id: string; p_doc_type: string; p_doc_date: string | null; p_care_event_id: string | null }
+        Args: {
+          p_care_event_id: string
+          p_doc_date: string
+          p_doc_type: string
+          p_document_id: string
+          p_patient_id: string
+        }
         Returns: undefined
       }
-      update_patient_and_schedule: { Args: { p_patient_id: string; p_expected_updated_at: string; p_changes: Json }; Returns: undefined }
-      delete_document_queued: { Args: { p_document_id: string }; Returns: string }
       create_clinic_and_profile: {
         Args: { clinic_name: string; doctor_full_name: string }
         Returns: string
       }
-      create_patient_with_schedule: {
-        Args: { p_patient: Json; p_care_events: Json }
+      create_patient_with_case: {
+        Args: { p_care_events: Json; p_case: Json; p_patient: Json }
         Returns: string
+      }
+      delete_document_queued: {
+        Args: { p_document_id: string }
+        Returns: string
+      }
+      open_case: {
+        Args: { p_care_events: Json; p_case: Json; p_patient_id: string }
+        Returns: string
+      }
+      record_visit: {
+        Args: { p_care_events: Json; p_visit: Json }
+        Returns: string
+      }
+      save_case: {
+        Args: {
+          p_care_events: Json
+          p_case_id: string
+          p_changes: Json
+          p_expected_updated_at: string
+        }
+        Returns: undefined
+      }
+      update_patient: {
+        Args: {
+          p_changes: Json
+          p_expected_updated_at: string
+          p_patient_id: string
+        }
+        Returns: undefined
       }
     }
     Enums: {
@@ -1185,9 +1253,6 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
-  graphql_public: {
-    Enums: {},
-  },
   public: {
     Enums: {},
   },
