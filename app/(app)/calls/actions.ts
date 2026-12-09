@@ -163,10 +163,10 @@ export async function logBatchContacts(
   try {
     const supabase = await createClient();
 
-    // Query patient records to verify clinic match and filter out delivered/closed pregnancies
+    // Query patient records to verify clinic match and skip patients who are no longer active
     const { data: patients, error: fetchErr } = await supabase
       .from("patients")
-      .select("id, status, pregnancy_status")
+      .select("id, status")
       .in("id", valid.patientIds);
 
     if (fetchErr) {
@@ -187,13 +187,7 @@ export async function logBatchContacts(
 
     for (const pid of valid.patientIds) {
       const p = patientMap.get(pid);
-      if (
-        !p ||
-        p.status === "delivered" ||
-        p.status === "closed" ||
-        p.pregnancy_status === "delivered" ||
-        p.pregnancy_status === "closed"
-      ) {
+      if (!p || p.status !== "active") {
         skippedCount++;
         continue;
       }

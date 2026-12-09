@@ -1,52 +1,78 @@
-import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, expect, it, vi } from "vitest";
-import TodayPage from "./page";
+import { describe, expect, it } from "vitest";
+import type { CaseRow, LatestVisit, OpenEvent, PatientRow } from "@/lib/snapshot";
+import { buildToday } from "./view-model";
 
-const sources = vi.hoisted(() => ({
-  activityError: null as Error | null,
-}));
-vi.mock("next/headers", () => ({ cookies: async () => ({}) }));
-vi.mock("@/lib/auth", () => ({
-  getCurrentUser: async () => ({ fullName: "Synthetic doctor" }),
-  isDemoActive: () => false,
-}));
-vi.mock("@/lib/snapshot", () => ({
-  getClinicSnapshot: async () => ({ rows: [], today: new Date(2026, 11, 7) }),
-}));
-vi.mock("@/lib/i18n/server", () => ({ getT: async () => ({ t: (key: string) => key, locale: "en" }) }));
-vi.mock("@/lib/supabase/server", () => ({
-  createClient: async () => ({
-    from: () => {
-      const result = Promise.resolve({ count: 0, error: sources.activityError });
-      const query = Object.assign(result, { select: () => query, gte: () => query, neq: () => query, in: () => query });
-      return query;
-    },
-  }),
-}));
-vi.mock("@/components/today/TodayWorklist", () => ({ TodayWorklist: () => "Synthetic worklist" }));
-vi.mock("@/components/today/QuickActions", () => ({ QuickActions: () => null }));
-vi.mock("@/components/today/UpcomingDeliveries", () => ({ UpcomingDeliveries: () => null }));
-vi.mock("@/components/ClinicAnalyticsSummary", () => ({ ClinicAnalyticsSummary: () => "Synthetic counts" }));
+const today = new Date(2026, 11, 9);
+const clinic = { waitingStartDays: 30 };
 
-beforeEach(() => {
-  sources.activityError = null;
-});
+const baseCase: CaseRow = {
+  id: "c", phase: "active", applianceType: "metal_braces", alignerTotalTrays: null, trayChangeDays: 14, recallWeeks: 6,
+  consultationDate: "2026-06-01", startDate: "2026-06-15", debondDate: null, createdAt: "2026-06-01",
+};
 
-it("reports failed clinic activity reads while keeping the worklist available", async () => {
-  sources.activityError = new Error("Synthetic activity failure");
-  const log = vi.spyOn(console, "error").mockImplementation(() => {});
-  try {
-    const html = renderToStaticMarkup(await TodayPage());
-    expect(html).toContain("Synthetic worklist");
-    expect(html).toContain("today.activityUnavailable");
-    expect(html).not.toContain("Synthetic counts");
-  } finally {
-    log.mockRestore();
-  }
-});
+function row(id: string, over: Partial<PatientRow> & { c?: Partial<CaseRow> | null; v?: Partial<LatestVisit> | null } = {}): PatientRow {
+  const { c, v, ...rest } = over;
+  const openCase = c === null ? null : { ...baseCase, id: `${id}-c`, ...c };
+  const latestVisit = v === null ? null : {
+    id: `${id}-v`, caseId: `${id}-c`, visitDate: "2026-11-20", visitType: "adjustment" as const, upperWire: "16x22 NiTi", lowerWire: null,
+    alignerTray: null, traysGivenThrough: null, nextVisitDate: rest.nextVisitDate ?? null, ...v,
+  };
+  return {
+    id, name: id, clinicPatientNo: null, dateOfBirth: "2000-01-01", sex: null, phone: "9000000000", guardianName: null,
+    guardianPhone: null, contactPhone: "9000000000", status: "active", openCase, latestVisit, risk: "on_track",
+    nextVisitDate: null, noAnswerStreak: 0, lastContact: null, openEvents: [], ...rest,
+  };
+}
 
-it("renders the clinic activity section after successful reads", async () => {
-  const html = renderToStaticMarkup(await TodayPage());
-  expect(html).toContain("Synthetic counts");
-  expect(html).not.toContain("today.activityUnavailable");
+const retention: OpenEvent = { id: "e", name: "Retainer check, 3 months", kind: "visit", dueFrom: "2026-12-01", dueTo: "2026-12-20", status: "due" };
+const ids = (rows: { id: string }[]) => rows.map((r) => r.id);
+
+describe("buildToday", () => {
+  const rows = [
+    row("due", { nextVisitDate: "2026-12-09" }),
+    row("lost", { risk: "lost", nextVisitDate: "2026-10-01" }),
+    row("risk-old", { risk: "at_risk", nextVisitDate: "2026-11-20" }),
+    row("risk-new", { risk: "at_risk", nextVisitDate: "2026-12-01" }),
+    row("no-visit", { risk: "at_risk", nextVisitDate: null }),
+    row("ret", { c: { phase: "retention", debondDate: "2026-09-10" }, openEvents: [retention] }),
+    row("aligner", {
+      c: { applianceType: "clear_aligners", alignerTotalTrays: 30, trayChangeDays: 14 },
+      v: { visitDate: "2026-11-25", alignerTray: 10, traysGivenThrough: 11 }, nextVisitDate: "2026-12-30",
+    }),
+    row("wait", { c: { phase: "records", startDate: null, consultationDate: "2026-10-20" } }),
+  ];
+  const s = buildToday(rows, today, clinic);
+
+  it("fills each of the five sections", () => {
+    expect(ids(s.dueToday)).toEqual(["due"]);
+    expect(ids(s.retentionDue)).toEqual(["ret"]);
+    expect(ids(s.alignersOut)).toEqual(["aligner"]);
+    expect(ids(s.waiting)).toEqual(["wait"]);
+  });
+
+  it("orders overdue at risk before lost, oldest visit first, no visit last in its tier", () => {
+    expect(ids(s.overdue)).toEqual(["risk-old", "risk-new", "no-visit", "lost"]);
+  });
+
+  it("shows an active case with no booked visit as at risk in overdue", () => {
+    const r = s.overdue.find((x) => x.id === "no-visit")!;
+    expect(r.status).toBe("atRisk");
+    expect(r.reason).toEqual({ code: "noVisitBooked" });
+  });
+
+  it("shows a patient once, in the first section that claims them", () => {
+    const both = row("both", { nextVisitDate: "2026-12-09", risk: "at_risk", openEvents: [retention] });
+    const r = buildToday([both], today, clinic);
+    expect(Object.values(r).flat()).toHaveLength(1);
+    expect(ids(r.dueToday)).toEqual(["both"]);
+  });
+
+  it("skips patients without an open case or who are not active", () => {
+    const r = buildToday([row("closed", { c: null }), row("paused", { status: "transferred", nextVisitDate: "2026-12-09" })], today, clinic);
+    expect(Object.values(r).flat()).toHaveLength(0);
+  });
+
+  it("uses the contact number and age on the row", () => {
+    expect(s.dueToday[0]).toMatchObject({ phone: "9000000000", age: 26 });
+  });
 });

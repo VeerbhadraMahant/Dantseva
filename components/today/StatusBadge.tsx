@@ -1,31 +1,26 @@
 import type { MessageKey } from "@/lib/i18n/messages";
 import type { RowStatus } from "./types";
 
-export type BadgeTone = "overdue" | "risk" | "active" | "delivered" | "plum";
+type BadgeTone = "overdue" | "risk" | "delivered";
 
 const TONE: Record<BadgeTone, string> = {
   overdue: "bg-pc-overdue-soft text-pc-overdue",
   risk: "bg-pc-risk-soft text-pc-risk",
-  active: "bg-pc-active-soft text-pc-active",
   delivered: "bg-pc-delivered-soft text-pc-delivered",
-  plum: "bg-[var(--color-ds-mist)] text-pc-ink",
 };
 
 const DOT: Record<BadgeTone, string> = {
   overdue: "bg-pc-overdue",
   risk: "bg-pc-risk",
-  active: "bg-pc-active",
   delivered: "bg-pc-delivered",
-  plum: "bg-[var(--color-ds-ocean)]",
 };
 
 /** `label` is a message key: translate with t(label) in the consuming component. */
 export const STATUS_BADGE: Record<RowStatus, { tone: BadgeTone; label: MessageKey }> = {
-  overdue: { tone: "overdue", label: "today.status.overdue" },
-  lost: { tone: "overdue", label: "today.status.lost" },
+  due: { tone: "delivered", label: "today.status.due" },
   atRisk: { tone: "risk", label: "today.status.atRisk" },
-  due: { tone: "plum", label: "today.status.due" },
-  onTrack: { tone: "active", label: "today.status.onTrack" },
+  lost: { tone: "overdue", label: "today.status.lost" },
+  waiting: { tone: "delivered", label: "today.status.waiting" },
 };
 
 /** Colour is never the only signal: every badge carries a text label. */

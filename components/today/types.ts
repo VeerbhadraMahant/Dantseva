@@ -1,53 +1,39 @@
 // Serializable view model passed from the Today server page to its client widgets.
+import type { CasePhase } from "@/lib/ortho";
 
-export type RowStatus = "overdue" | "lost" | "atRisk" | "due" | "onTrack";
+export type SectionId = "dueToday" | "overdue" | "retentionDue" | "alignersOut" | "waiting";
+export const SECTION_IDS: readonly SectionId[] = ["dueToday", "overdue", "retentionDue", "alignersOut", "waiting"];
 
-export interface WorklistAlert {
-  label: string;
-  critical: boolean;
-}
+export type RowStatus = "due" | "atRisk" | "lost" | "waiting";
 
-export interface WorklistItem {
-  name: string;
-  status: "overdue" | "due";
-  closes: string;
-}
+/** Why the patient is on the list; rendered with t() in the client. */
+export type RowReason =
+  | { code: "dueToday" }
+  | { code: "daysLate"; days: number }
+  | { code: "noVisitBooked" }
+  | { code: "unreachable"; count: number }
+  | { code: "retention"; name: string }
+  | { code: "lastTray" }
+  | { code: "waiting"; weeks: number };
 
 export interface WorklistRow {
   id: string;
   name: string;
-  initials: string;
-  meta: string;
+  age: number | null;
+  /** The number to call: guardian for minors (lib/ortho contactPhone). */
   phone: string | null;
-  telHref: string | null;
   status: RowStatus;
-  summary: string;
-  isAtRisk: boolean;
-  isOverdue: boolean;
-  alerts: WorklistAlert[];
-  lastVisit: string;
-  lastVisitRelative: string | null;
-  nextAnc: string;
-  nextAncDetail: string | null;
-  edd: string | null;
-  eddRelative: string | null;
-  openItems: WorklistItem[];
+  phase: CasePhase | null;
+  appliance: string | null;
+  wire: string | null;
+  tray: { reached: number; total: number | null } | null;
+  reason: RowReason;
 }
 
-export interface DayEntry {
-  rowId: string;
-  /** Booked visit or schedule window closing on this exact day. */
-  scheduled: boolean;
-  /** Booked visit and schedule items for the selected day. */
-  reasons: string[];
-  items: WorklistItem[];
-}
+export type TodaySections = Record<SectionId, WorklistRow[]>;
 
-export interface WorklistDay {
-  iso: string;
-  weekday: string;
-  dayOfMonth: number;
-  monthLabel: string;
-  isToday: boolean;
-  entries: DayEntry[];
+/** Links built on the server from the clinic's message templates. */
+export interface RowLinks {
+  tel: string | null;
+  whatsapp: string | null;
 }

@@ -2,9 +2,9 @@ import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getClinicSnapshot, daysOverdue, followUpPriority } from "@/lib/snapshot";
 import { isManualContact, needsFollowUp } from "@/lib/followUp";
-import { formatGALocalized } from "@/lib/pregnancy";
-import { daysBetween } from "@/lib/format";
-import { todayInClinicTimezone, toISODate } from "@/lib/today";
+import { daysBetween, parseLocalDate } from "@/lib/format";
+import { caseLine } from "@/components/today/labels";
+import { todayInClinicTimezone } from "@/lib/today";
 import {
   telLink,
   patientWhatsAppLink,
@@ -25,7 +25,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const me = await getCurrentUser();
   const supabase = me.isDemo ? null : await createClient();
 
-  const [{ f }, { rows, today }, { data: clinic }] = await Promise.all([
+  const [{ f }, { rows, today: todayIso }, { data: clinic }] = await Promise.all([
     searchParams,
     getClinicSnapshot(),
     supabase
@@ -33,12 +33,13 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
       : { data: null },
   ]);
 
+  const today = parseLocalDate(todayIso);
   // Only the queued patients' summaries, chunked: PostgREST caps responses
   // (max-rows) and long .in() lists overflow the URL.
   const followUpIds = rows.filter(needsFollowUp).map((r) => r.id);
   // Today's rows (IST) are fetched separately so "contacted today" sees every
   // contact, not just the latest one the summary keeps.
-  const todayStart = `${toISODate(today)}T00:00:00+05:30`;
+  const todayStart = `${todayIso}T00:00:00+05:30`;
   const contacts = [];
   const todaysContacts: { patient_id: string; outcome: string }[] = [];
   if (supabase) {
@@ -97,15 +98,17 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
 
   const queue: CallRow[] = rows
     .filter(needsFollowUp)
-    .sort((a, b) => followUpPriority(a, today) - followUpPriority(b, today))
+    .sort((a, b) => followUpPriority(a) - followUpPriority(b))
     .map((r) => {
-      const reason: ReminderReason = r.risk === "lost" ? "lost" : r.overdue.length > 0 ? "overdue" : "at_risk";
-      const item = r.overdue[0]?.name;
+      const overdue = r.openEvents.filter((e) => e.status === "overdue");
+      const reason: ReminderReason = r.risk === "lost" ? "lost" : overdue.length > 0 ? "overdue" : "at_risk";
+      const item = overdue[0]?.name;
+      const phone = r.contactPhone;
       const messagesByLang = allLanguageMessages(r.name, reason, item, templates, clinic?.name);
       const whatsappByLang = {
-        en: r.phone ? patientWhatsAppLink(r.phone, messagesByLang.en) : null,
-        hi: r.phone ? patientWhatsAppLink(r.phone, messagesByLang.hi) : null,
-        mr: r.phone ? patientWhatsAppLink(r.phone, messagesByLang.mr) : null,
+        en: phone ? patientWhatsAppLink(phone, messagesByLang.en) : null,
+        hi: phone ? patientWhatsAppLink(phone, messagesByLang.hi) : null,
+        mr: phone ? patientWhatsAppLink(phone, messagesByLang.mr) : null,
       };
       const summary = summaryBy.get(r.id);
       const last = summary?.lastContact;
@@ -116,20 +119,28 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
       return {
         id: r.id,
         name: r.name,
-        phone: r.phone,
-        gaLabel: r.ga ? formatGALocalized(r.ga, t) : null,
+        phone,
+        caseLine: r.openCase
+          ? caseLine({
+              appliance: r.openCase.applianceType,
+              phase: r.openCase.phase,
+              wire: r.latestVisit?.upperWire ?? r.latestVisit?.lowerWire ?? null,
+              tray: r.openCase.applianceType === "clear_aligners" && r.latestVisit?.alignerTray != null
+                ? { reached: r.latestVisit.alignerTray, total: r.openCase.alignerTotalTrays }
+                : null,
+            }, t)
+          : null,
         reason,
         risk: r.risk,
-        overdueItems: r.overdue.map((e) => e.name),
-        overdueDays: daysOverdue(r, today),
-        flags: r.flags.filter((fl) => fl.severity !== "info"),
+        overdueItems: overdue.map((e) => e.name),
+        overdueDays: daysOverdue(r, today) ?? 0,
         noAnswerStreak: r.noAnswerStreak,
         attempts30d: summary?.attempts30d ?? 0,
         contactedToday: summary?.contactedToday ?? false,
         lastContact: last
           ? { outcome: last.outcome as ContactOutcome, channel: last.channel, daysAgo: lastDaysAgo ?? 0 }
           : null,
-        tel: r.phone ? telLink(r.phone) : null,
+        tel: phone ? telLink(phone) : null,
         whatsapp: whatsappByLang[defaultLang],
         whatsappByLang,
         messagesByLang,
