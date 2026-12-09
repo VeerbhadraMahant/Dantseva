@@ -23,13 +23,13 @@ export default async function LandingPage() {
         <LanguageSwitcher variant="pill" placement="bottom" align="end" />
       </header>
 
-      <section className="grid flex-1 items-center gap-8 py-8 lg:grid-cols-[1.15fr_1fr] lg:gap-12">
+      <section className="grid flex-1 items-center gap-8 py-6 lg:grid-cols-[1.55fr_1fr] lg:gap-12">
         <div>
           <h1
             className={`text-[var(--color-pc-ink)] ${
               devanagari
                 ? "text-[clamp(48px,7.5vw,104px)]"
-                : "text-[clamp(60px,10vw,148px)]"
+                : "text-[clamp(60px,8.3vw,124px)]"
             }`}
             style={{ lineHeight: devanagari ? 1.25 : 0.95 }}
           >
@@ -72,21 +72,16 @@ export default async function LandingPage() {
       </section>
 
       <section className="rounded-[var(--radius-sections)] bg-white px-6 py-10 sm:px-12 sm:py-14">
-        <ol className="grid gap-10 lg:grid-cols-3 lg:gap-12">
+        <ul className="grid gap-8 lg:grid-cols-3 lg:gap-0">
           {(["1", "2", "3"] as const).map((n) => (
-            <li key={n} className="flex gap-5">
-              <span
-                aria-hidden
-                className="font-[family-name:var(--font-display)] text-[56px] font-semibold leading-none text-[var(--color-ds-ocean)]"
-              >
-                0{n}
-              </span>
-              <p className="text-[22px] font-medium leading-snug text-[var(--color-pc-ink)] sm:text-[26px]">
-                {t(`landing.band.${n}`)}
-              </p>
+            <li
+              key={n}
+              className="text-[22px] font-medium leading-snug text-[var(--color-pc-ink)] sm:text-[24px] lg:border-l lg:border-[var(--color-border-strong)] lg:px-10 lg:first:border-l-0 lg:first:pl-0 lg:last:pr-0"
+            >
+              {t(`landing.band.${n}`)}
             </li>
           ))}
-        </ol>
+        </ul>
       </section>
 
       <footer className="flex items-center justify-between px-2 pt-8">

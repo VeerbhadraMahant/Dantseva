@@ -4,23 +4,26 @@
  * transform only and is skipped under prefers-reduced-motion.
  */
 
-const W = 400;
-const H = 340;
-const CX = 200;
-const BASE = 372;
-const RX = 150;
-const RY = 300;
-const STEP = 6.5;
-// Tooth width and depth (viewBox units), midline outward: central, lateral, canine, 2 premolars, 2 molars.
-const WIDTHS = [39, 31, 35, 36, 36, 52, 49];
-const DEPTHS = [31, 26, 34, 39, 39, 49, 47];
+const W = 440;
+const H = 330;
+const CX = 220;
+const BASE = 288;
+const RX = 163;
+const RY = 212;
+const STEP = 6.4;
+const N = 2.8; // superellipse exponent: rounded crown, not an oval
+// Tooth width (along the arch) and depth (across it), midline outward:
+// central incisor, lateral incisor, canine, 2 premolars, 2 molars.
+const WIDTHS = [44, 34, 39, 36, 34, 52, 47];
+const DEPTHS = [28, 24, 34, 37, 37, 49, 46];
 const GAP = 4;
 
-type Tooth = { x: number; y: number; dots: { x: number; y: number; r: number }[]; side: -1 | 1; ordinal: number };
+type Dot = { x: number; y: number; r: number };
+type Tooth = { x: number; y: number; ix: number; iy: number; dots: Dot[]; side: -1 | 1; ordinal: number };
 
 const point = (phi: number) => ({ x: CX + RX * Math.sin(phi), y: BASE - RY * Math.cos(phi) });
 
-// Arc-length table along the half-ellipse so teeth are spaced by real width.
+// Arc-length table along the quarter-ellipse so teeth are spaced by real width.
 const table: { phi: number; s: number }[] = [{ phi: 0, s: 0 }];
 for (let i = 1; i <= 2000; i++) {
   const phi = (i / 2000) * (Math.PI / 2);
@@ -38,27 +41,41 @@ function buildTeeth(): Tooth[] {
   WIDTHS.forEach((w, ordinal) => {
     const phi = phiAt(s + w / 2);
     const c = point(phi);
-    // Tangent angle of the ellipse at phi (derivative of the parametrisation).
+    // Tangent angle of the ellipse at phi; the tooth is rotated to follow the curve.
     const angle = Math.atan2(RY * Math.sin(phi), RX * Math.cos(phi));
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
     const a = w / 2;
     const b = DEPTHS[ordinal] / 2;
-    const dots: Tooth["dots"] = [];
+    const place = (u: number, v: number) => ({ x: c.x + u * cos - v * sin, y: c.y + u * sin + v * cos });
+    const dots: Dot[] = [];
+    // Crown outline: dots along a superellipse, evenly spaced by angle.
+    const ring = Math.max(14, Math.round((2 * Math.PI * Math.sqrt((a * a + b * b) / 2)) / 5.2));
+    for (let k = 0; k < ring; k++) {
+      const th = (k / ring) * 2 * Math.PI;
+      const ct = Math.cos(th);
+      const st = Math.sin(th);
+      const p = place(a * Math.sign(ct) * Math.abs(ct) ** (2 / N), b * Math.sign(st) * Math.abs(st) ** (2 / N));
+      dots.push({ x: r1(p.x), y: r1(p.y), r: 1.15 });
+    }
+    // Halftone fill: dots grow toward the centre of the crown.
     for (let u = -a; u <= a; u += STEP) {
       for (let v = -b; v <= b; v += STEP) {
-        const rho2 = (u / a) ** 2 + (v / b) ** 2;
-        if (rho2 > 1) continue;
-        // Rotate local (u along the tangent, v along the normal) into screen space.
-        const x = c.x + u * Math.cos(angle) - v * Math.sin(angle);
-        const y = c.y + u * Math.sin(angle) + v * Math.cos(angle);
-        dots.push({ x: r1(x), y: r1(y), r: r1(0.8 + 1.8 * Math.sqrt(rho2)) });
+        const m = (Math.abs(u / a) ** N + Math.abs(v / b) ** N) ** (1 / N);
+        if (m > 0.78) continue;
+        const p = place(u, v);
+        dots.push({ x: r1(p.x), y: r1(p.y), r: r1(0.7 + 1.7 * (1 - m)) });
       }
     }
+    const inner = place(0, b); // inner (palate-side) edge of the crown
     for (const side of [-1, 1] as const) {
       teeth.push({
         side,
         ordinal,
         x: r1(CX + side * (c.x - CX)),
         y: r1(c.y),
+        ix: r1(CX + side * (inner.x - CX)),
+        iy: r1(inner.y),
         dots: dots.map((d) => ({ ...d, x: r1(CX + side * (d.x - CX)) })),
       });
     }
@@ -69,13 +86,16 @@ function buildTeeth(): Tooth[] {
 
 const TEETH = buildTeeth();
 
-// Which teeth carry a synthetic next-visit label: side, ordinal, label key suffix.
+// Synthetic next-visit labels sit in the open palate, each joined to its tooth
+// by a leader line. y is the pill centre in viewBox units; the pills never cover teeth.
+const PILL_W = 140;
 const LABELS = [
-  { side: -1, ordinal: 3, key: "l1", overdue: false, dy: 2 },
-  { side: 1, ordinal: 1, key: "l2", overdue: false, dy: 12 },
-  { side: 1, ordinal: 4, key: "l3", overdue: false, dy: 10 },
-  { side: -1, ordinal: 5, key: "overdue", overdue: true, dy: -2 },
+  { side: -1, ordinal: 2, key: "l1", overdue: false, y: 150 },
+  { side: 1, ordinal: 3, key: "l2", overdue: false, y: 190 },
+  { side: -1, ordinal: 5, key: "overdue", overdue: true, y: 230 },
+  { side: 1, ordinal: 5, key: "l3", overdue: false, y: 270 },
 ] as const;
+const labelTooth = (l: (typeof LABELS)[number]) => TEETH.find((t) => t.side === l.side && t.ordinal === l.ordinal)!;
 
 const css = `
 @media (prefers-reduced-motion: no-preference) {
@@ -104,7 +124,7 @@ export function DotArch({
   return (
     <div
       className={`relative ${animate ? "dot-arch-animate" : ""} ${className}`}
-      style={{ aspectRatio: `${W} / ${H}` }}
+      style={{ aspectRatio: `${W} / ${H}`, containerType: "inline-size" }}
       role={alt ? "img" : undefined}
       aria-label={alt}
       aria-hidden={alt ? undefined : true}
@@ -118,28 +138,38 @@ export function DotArch({
             ))}
           </g>
         ))}
+        {labels &&
+          LABELS.map((l) => {
+            const t = labelTooth(l);
+            const ex = CX + l.side * (PILL_W / 2);
+            return (
+              <g key={l.key} stroke="white" strokeOpacity={0.7} strokeWidth={1}>
+                <line x1={ex} y1={l.y} x2={t.ix} y2={t.iy} />
+                <circle cx={t.ix} cy={t.iy} r={3} fill="white" stroke="none" />
+              </g>
+            );
+          })}
       </svg>
       {labels &&
-        LABELS.map((l) => {
-          const tooth = TEETH.find((t) => t.side === l.side && t.ordinal === l.ordinal)!;
-          // Pull the pill toward the hollow of the arch so it sits beside its tooth, not on it.
-          const px = tooth.x + (CX - tooth.x) * 0.5;
-          const py = tooth.y + l.dy;
-          return (
-            <span
-              key={l.key}
-              aria-hidden
-              className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-semibold leading-none sm:text-[13px] ${
-                l.overdue
-                  ? "bg-[var(--color-overdue-surface)] text-[var(--color-overdue)]"
-                  : "bg-ds-mist text-[var(--color-pc-ink)]"
-              }`}
-              style={{ left: `${(px / W) * 100}%`, top: `${(py / H) * 100}%` }}
-            >
-              {labels[l.key]}
-            </span>
-          );
-        })}
+        LABELS.map((l) => (
+          <span
+            key={l.key}
+            aria-hidden
+            className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full py-1 text-center font-semibold leading-none ${
+              l.overdue
+                ? "bg-[var(--color-overdue-surface)] text-[var(--color-overdue)]"
+                : "bg-ds-mist text-[var(--color-pc-ink)]"
+            }`}
+            style={{
+              left: `${(CX / W) * 100}%`,
+              top: `${(l.y / H) * 100}%`,
+              width: `${(PILL_W / W) * 100}%`,
+              fontSize: "min(13px, 3cqw)",
+            }}
+          >
+            {labels[l.key]}
+          </span>
+        ))}
     </div>
   );
 }
