@@ -25,7 +25,7 @@ export const viewport: Viewport = {
   themeColor: "#3e2a5c",
 };
 
-// Client components on public pages (auth forms, LanguageSwitcher, listen player) only need these;
+// Client components on public pages (auth forms, LanguageSwitcher) only need these;
 // the signed-in (app) layout supplies the full dictionary.
 const PUBLIC_AREAS = ["common", "auth", "shell"] as const;
 

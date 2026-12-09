@@ -12,7 +12,6 @@ import { documents } from "./documents";
 import { opd } from "./opd";
 import { settings } from "./settings";
 import { clinical } from "./clinical";
-import { consult } from "./consult";
 import { delivery } from "./delivery";
 import { postnatal } from "./postnatal";
 import { postnatalSummary } from "./postnatal-summary";
@@ -32,7 +31,6 @@ import * as documentsMod from "./documents";
 import * as opdMod from "./opd";
 import * as settingsMod from "./settings";
 import * as clinicalMod from "./clinical";
-import * as consultMod from "./consult";
 import * as deliveryMod from "./delivery";
 import * as postnatalMod from "./postnatal";
 import * as postnatalSummaryMod from "./postnatal-summary";
@@ -53,7 +51,6 @@ export const AREAS = {
   opd,
   settings,
   clinical,
-  consult,
   delivery,
   postnatal,
   postnatalSummary,
@@ -75,7 +72,6 @@ export const AREA_UNTRANSLATED: Record<keyof typeof AREAS, readonly string[]> = 
   opd: opdMod.untranslated,
   settings: settingsMod.untranslated,
   clinical: clinicalMod.untranslated,
-  consult: consultMod.untranslated,
   delivery: deliveryMod.untranslated,
   postnatal: postnatalMod.untranslated,
   postnatalSummary: postnatalSummaryMod.untranslated,

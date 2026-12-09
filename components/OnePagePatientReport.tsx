@@ -20,7 +20,6 @@ import {
   FirstAid,
 } from "@phosphor-icons/react";
 import type { PastObstetricHistory, FamilyPregnancyHistory, DiagnosticScanReport } from "@/lib/obstetricReportData";
-import { VoiceCounselorButton } from "@/components/VoiceCounselorModal";
 import { useLocale, useT } from "@/lib/i18n/provider";
 import { formatDate } from "@/lib/format";
 import { ClinicalPrintSummary } from "@/components/ClinicalPrintSummary";
@@ -145,24 +144,6 @@ export function OnePagePatientReport({
         </div>
 
         <div className="flex items-center gap-2">
-          <VoiceCounselorButton
-            variant="subtle"
-            label={t("reports.dossier.audioCounselling")}
-            data={{
-              patientId: patient.id,
-              patientName: patient.name,
-              phone: patient.phone,
-              age: patient.age,
-              gaWeeks: patient.gaWeeks,
-              trimester: (patient.trimester as 1 | 2 | 3 | null),
-              bpSys: latestVisit?.bpSys ?? null,
-              bpDia: latestVisit?.bpDia ?? null,
-              hb: latestVisit?.hb ?? null,
-              fhr: latestVisit?.fhr ?? null,
-              riskFlags: riskFlags,
-              clinicName: patient.clinicName,
-            }}
-          />
 
           <button
             type="button"

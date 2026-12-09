@@ -3,7 +3,7 @@ import { ClinicalUnavailable } from "@/components/ClinicalUnavailable";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { Phone, FilePdf, Baby, FileText, Microphone, DotsThree } from "@phosphor-icons/react/dist/ssr";
+import { Phone, FilePdf, Baby, FileText, DotsThree } from "@phosphor-icons/react/dist/ssr";
 import { createClient } from "@/lib/supabase/server";
 import { gestationalAge, formatGALocalized, trimester } from "@/lib/pregnancy";
 import { getT } from "@/lib/i18n/server";
@@ -24,7 +24,6 @@ import { VisitForm } from "@/components/VisitForm";
 import { PregnancyTimeline } from "@/components/PregnancyTimeline";
 import { MotherHealthCardButton } from "@/components/MotherHealthCard";
 import { NutritionDietButton } from "@/components/NutritionDietModal";
-import { VoiceCounselorButton } from "@/components/VoiceCounselorModal";
 import { ClosePregnancyForm } from "@/components/ClosePregnancyForm";
 import { EditPatientButton } from "@/components/EditPatientModal";
 import { VitalsTrendCharts } from "@/components/VitalsTrendCharts";
@@ -40,7 +39,6 @@ import { demoVisitsToRecords } from "@/lib/obstetricReportData";
 import { getPatientPostnatal } from "@/lib/postnatalData";
 import { PostnatalPanel } from "@/components/postnatal/PostnatalPanel";
 import { readPatientHistory } from "@/lib/patientHistory";
-import { isConsultationRecordingEnabled } from "@/lib/consultationConfig";
 
 const STATUS_TONE: Record<CareEventStatus, Tone> = {
   done: "ok",
@@ -311,29 +309,6 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
                   <FileText size={16} weight="bold" className="text-[var(--color-primary)]" aria-hidden />
                   <span>{t("patientDetail.header.report")}</span>
                 </Link>
-                {me.isDemo && isConsultationRecordingEnabled() && (
-                  <Link href={`/patients/${patient.id}/consult`} className={buttonSecondary} title={t("consult.openTitle")}>
-                    <Microphone size={16} weight="bold" className="text-[var(--color-primary)]" aria-hidden />
-                    <span>{t("consult.open")}</span>
-                  </Link>
-                )}
-                <VoiceCounselorButton
-                  data={{
-                    patientId: patient.id,
-                    patientName: patient.name,
-                    phone: patient.phone,
-                    age: patient.age,
-                    gaWeeks: ga?.weeks ?? null,
-                    trimester: ga ? trimester(ga) : null,
-                    bpSys: latest?.bp_sys ?? null,
-                    bpDia: latest?.bp_dia ?? null,
-                    hb: latest?.hb ?? null,
-                    fhr: latest?.fhr ?? null,
-                    riskFlags: flags.map((f) => f.label),
-                    nextVisitDate: nextVisit,
-                    clinicName: me.clinicName,
-                  }}
-                />
                 <EditPatientButton
                   patient={{
                     id: patient.id,

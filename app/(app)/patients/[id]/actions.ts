@@ -17,9 +17,6 @@ import { eddFromLmp, invalidVisitDateFields, lmpField, lmpTooOld } from "@/lib/p
 import { parseQuestionnaireForm } from "@/lib/obstetricQuestionnaire";
 import { getT } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
-import { createListenToken, ListenLinkConfigError } from "@/lib/listenLink";
-import { isPatientSharingEnabled } from "@/lib/whatsapp";
-import { COUNSELING_LANGUAGES, type CounselingLanguage } from "@/lib/voiceCounselor";
 
 export interface ActionResult {
   error: string | null;
@@ -459,51 +456,4 @@ export async function updatePatient(
 
   revalidatePatientViews(patientId);
   return { error: null };
-}
-
-export interface ListenLinkResult {
-  url: string | null;
-  error: string | null;
-}
-
-/**
- * Builds the signed, expiring public link a mother opens from WhatsApp.
- * Staff only: the caller must be signed in and the patient must be visible to
- * them through RLS (i.e. belong to their clinic). Demo mode skips the DB check.
- */
-export async function createListenLink(patientId: string, lang: CounselingLanguage): Promise<ListenLinkResult> {
-  const { t } = await getT();
-  if (!isPatientSharingEnabled()) return { url: null, error: t("patientDetail.listen.notConfigured") };
-  if (!COUNSELING_LANGUAGES.some((l) => l.code === lang)) return { url: null, error: t("patientDetail.listen.unsupportedLanguage") };
-  const me = await getCurrentUser(); // redirects to /login when signed out
-
-  if (me.isDemo) {
-    // Only sign ids that exist in the demo data.
-    if (!getDemoPatientDetail(patientId)) return { url: null, error: t("patientDetail.listen.patientNotFound") };
-  } else {
-    if (!z.string().uuid().safeParse(patientId).success) return { url: null, error: t("patientDetail.listen.patientNotFound") };
-    const supabase = await createClient();
-    const { data: patient } = await supabase
-      .from("patients")
-      .select("id")
-      .eq("id", patientId)
-      .eq("clinic_id", me.clinicId)
-      .maybeSingle();
-    if (!patient) return { url: null, error: t("patientDetail.listen.patientNotFound") };
-  }
-
-  try {
-    const token = createListenToken(patientId, lang);
-    const configuredSite = process.env.NEXT_PUBLIC_SITE_URL;
-    if (!configuredSite) return { url: null, error: t("patientDetail.listen.notConfigured") };
-    const site = new URL(configuredSite);
-    const local = ["localhost", "127.0.0.1", "[::1]"].includes(site.hostname);
-    if ((site.protocol !== "https:" && !(local && site.protocol === "http:")) || site.username || site.password) {
-      return { url: null, error: t("patientDetail.listen.notConfigured") };
-    }
-    return { url: new URL("/listen/" + token, site.origin).toString(), error: null };
-  } catch (err) {
-    if (err instanceof ListenLinkConfigError) return { url: null, error: t("patientDetail.listen.notConfigured") };
-    return { url: null, error: t("patientDetail.listen.createFailed") };
-  }
 }

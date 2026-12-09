@@ -5,7 +5,6 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 
 const save = vi.fn();
 vi.mock("@/components/offlineActions", () => ({ saveVisitAction: () => save }));
-vi.mock("@/components/VoiceScribeModal", () => ({ VoiceScribeModal: () => null }));
 vi.mock("@/lib/i18n/provider", () => ({ useT: () => (key: string) => key, useLocale: () => "en" }));
 
 import { VisitForm } from "@/components/VisitForm";

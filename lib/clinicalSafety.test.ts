@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { getPatientObstetricData, DEMO_OBSTETRIC_RECORDS } from "./obstetricReportData";
 import { nutritionInput } from "./nutritionInput";
 import { clinicalReadUnavailable, CLINICAL_UNAVAILABLE } from "./clinicalRead";
-import { generateCounseling, COUNSELING_LANGUAGES } from "./voiceCounselor";
 import { obstetricQuestionnaireSchema, questionnaireToObstetricReport } from "./obstetricQuestionnaire";
 
 describe("P0 clinical safety", () => {
@@ -25,18 +24,12 @@ describe("P0 clinical safety", () => {
     expect(data.derivedRiskFlags).toEqual([]);
   });
 
-  it("preserves missing Hb and trimester and blocks invented measurements in every counseling language", () => {
+  it("preserves missing Hb and trimester and blocks invented measurements", () => {
     for (const value of [null, undefined, NaN, 0, -1]) {
       expect(nutritionInput(value, 2)).toEqual({ hb: null, trimester: 2, missingHemoglobin: true, missingTrimester: false });
     }
     expect(nutritionInput(10.5, 2)).toMatchObject({ hb: 10.5, missingHemoglobin: false }); // actual entered value remains valid
     expect(nutritionInput(11, null)).toMatchObject({ trimester: null, missingTrimester: true });
-    for (const { code } of COUNSELING_LANGUAGES) {
-      const result = generateCounseling({ patientId: "real", patientName: "Test", gaWeeks: 20, bpSys: 120, bpDia: 80, hb: null }, code);
-      expect(result.speechText).not.toContain("10.5");
-      expect(result.whatsappMessage).not.toContain("10.5");
-      expect(result.sections).toHaveLength(1);
-    }
   });
 
   it("fails closed for any failed clinical query, even when the risk row says on track", () => {

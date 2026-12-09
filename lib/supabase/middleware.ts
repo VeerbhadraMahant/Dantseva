@@ -8,13 +8,7 @@ import { isDemoSession, isSupabaseConfigured } from "@/lib/demo";
 // /offline must stay reachable with no session and no network round-trip —
 // it's the PWA's offline fallback, so redirecting it anywhere defeats its purpose.
 // /api/whatsapp must be public for external Meta WhatsApp Cloud API webhooks.
-// /listen/<signed-token> is the mother's counselling link; the page verifies the HMAC token itself.
 const PUBLIC_PATHS = ["/login", "/signup", "/auth", "/offline", "/api/whatsapp"];
-
-/** Exact "/listen" or "/listen/..." only — never "/listening-anything". */
-function isListenPath(pathname: string): boolean {
-  return pathname === "/listen" || pathname.startsWith("/listen/");
-}
 
 // "/" (the marketing landing page) is also public, but it must be matched
 // exactly — "/" is a prefix of every path in the app, so treating it like
@@ -34,7 +28,7 @@ export async function updateSession(request: NextRequest) {
   // Public pages never read the session here (auth actions/callback set their own
   // cookies), so skip the Supabase round trip — and any refresh stall — on them.
   const { pathname } = request.nextUrl;
-  if (pathname === "/" || pathname === "/forgot-password" || pathname === "/reset-password" || isListenPath(pathname) || PUBLIC_PATHS.some((path) => pathname.startsWith(path))) {
+  if (pathname === "/" || pathname === "/forgot-password" || pathname === "/reset-password" || PUBLIC_PATHS.some((path) => pathname.startsWith(path))) {
     return response;
   }
 
@@ -47,7 +41,7 @@ export async function updateSession(request: NextRequest) {
   if (!isSupabaseConfigured()) {
     const { pathname } = request.nextUrl;
     // Static landing page and PWA offline fallback need no auth; the webhook enforces its own checks.
-    if (pathname === "/" || pathname.startsWith("/offline") || pathname.startsWith("/api/whatsapp") || isListenPath(pathname)) {
+    if (pathname === "/" || pathname.startsWith("/offline") || pathname.startsWith("/api/whatsapp")) {
       return response;
     }
     if (pathname.startsWith("/api/")) return NextResponse.json({ code: "auth_unavailable" }, { status: 503 });

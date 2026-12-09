@@ -4,10 +4,7 @@ import { useState, useActionState, useTransition } from "react";
 import type { ActionResult } from "@/app/(app)/patients/[id]/actions";
 import { saveVisitAction } from "@/components/offlineActions";
 import { SubmitButton } from "@/components/SubmitButton";
-import { VoiceScribeModal } from "@/components/VoiceScribeModal";
-import type { ParsedVitals } from "@/lib/voiceScribe";
-import { Microphone, Warning } from "@phosphor-icons/react";
-import { buttonSecondary } from "@/components/ui";
+import { Warning } from "@phosphor-icons/react";
 import { useT } from "@/lib/i18n/provider";
 import { bpFlag, hbFlag, fhrFlag, flagLabel } from "@/lib/clinical";
 import { toISODate, todayInClinicTimezone } from "@/lib/today";
@@ -21,9 +18,8 @@ export function VisitForm({ patientId }: { patientId: string }) {
   const t = useT();
   const [state, formAction, isPending] = useActionState(saveVisitAction(patientId), initialState);
   const [, startSubmit] = useTransition();
-  const [isVoiceOpen, setIsVoiceOpen] = useState(false);
 
-  // Controlled values for live CDSS protocol evaluation and voice auto-fill
+  // Controlled values for live CDSS protocol evaluation
   const [visitDate, setVisitDate] = useState(() => toISODate(todayInClinicTimezone()));
   const [bpSys, setBpSys] = useState<string>("");
   const [bpDia, setBpDia] = useState<string>("");
@@ -58,58 +54,12 @@ export function VisitForm({ patientId }: { patientId: string }) {
     startSubmit(() => formAction(fd));
   };
 
-  const handleApplyVoiceVitals = (v: ParsedVitals) => {
-    if (v.bpSys) setBpSys(String(v.bpSys));
-    if (v.bpDia) setBpDia(String(v.bpDia));
-    if (v.weight) setWeight(String(v.weight));
-    if (v.hb) setHb(String(v.hb));
-    if (v.fhr) setFhr(String(v.fhr));
-    if (v.fundalHeight) setFundalHeight(String(v.fundalHeight));
-
-    if (v.symptoms.length > 0) {
-      const symptomNote = t("visits.form.voiceNote", { symptoms: v.symptoms.join(", ") });
-      setNotes((prev) => (prev ? `${prev}\n${symptomNote}` : symptomNote));
-    }
-  };
-
   const bpAlert = bpFlag(bpSys ? parseInt(bpSys, 10) : null, bpDia ? parseInt(bpDia, 10) : null);
   const hbAlert = hbFlag(hb ? parseFloat(hb) : null);
   const fhrAlert = fhrFlag(fhr ? parseInt(fhr, 10) : null);
 
   return (
     <div className="space-y-3">
-      {/* Voice Scribe Bar */}
-      <div className="flex items-center justify-between rounded-[var(--radius-cards)] border border-[var(--color-border)] bg-[var(--color-surface-1)] p-2.5">
-        <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--color-primary-surface)] text-[var(--color-primary)]">
-            <Microphone size={15} weight="bold" />
-          </div>
-          <div>
-            <div className="text-[12px] font-semibold text-[var(--color-foreground)]">
-              {t("visits.scribe.barTitle")}
-            </div>
-            <div className="text-[10px] text-[var(--color-charcoal)]">
-              {t("visits.scribe.barHint")}
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => setIsVoiceOpen(true)}
-          className={`${buttonSecondary} min-h-8 px-3 text-[12px] gap-1.5`}
-        >
-          <Microphone size={14} weight="bold" className="text-[var(--color-primary)]" />
-          <span>{t("visits.scribe.dictate")}</span>
-        </button>
-      </div>
-
-      <VoiceScribeModal
-        isOpen={isVoiceOpen}
-        onClose={() => setIsVoiceOpen(false)}
-        onApplyVitals={handleApplyVoiceVitals}
-      />
-
       {/* Clinical alerts: same rules and wording as the split-screen workspace */}
       {(bpAlert || hbAlert || fhrAlert) && (
         <div className="rounded-xl space-y-1 border border-[var(--color-overdue)] bg-[var(--color-overdue-surface)] p-2.5 text-[12px]">

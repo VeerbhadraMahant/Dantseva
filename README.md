@@ -44,7 +44,7 @@ npx supabase db push
 | `npm test` / `npm run test:watch` | Unit tests (Vitest; 14 files, 95 tests) |
 | `npm run db:validate` | Offline SQL syntax check for migrations |
 | `npm run db:seed` | Seed a demo clinic with synthetic patients (needs `SUPABASE_SECRET_KEY`) |
-| `npm run smoke:keys` | Read-only check that Supabase (publishable, secret), local loopback inference and optional WhatsApp Graph credentials work, and that `LISTEN_LINK_SECRET`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` and `NEXT_PUBLIC_SITE_URL` are set sensibly. Prints names and statuses only; exits 1 if a required check fails |
+| `npm run smoke:keys` | Read-only check that Supabase (publishable, secret), local loopback inference and optional WhatsApp Graph credentials work, and that `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` and `NEXT_PUBLIC_SITE_URL` are set sensibly. Prints names and statuses only; exits 1 if a required check fails |
 | `npm run test:e2e` | Browser tests against a running synthetic environment. The golden path uses disposable local Supabase. See [the browser test guide](e2e/README.md) |
 
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, unit tests, `db:validate`, `npm audit --omit=dev --audit-level=high` (fails on high/critical advisories) and a production build.
@@ -55,11 +55,10 @@ Copy `.env.example` to `.env.local`. Nothing below has an insecure default: if a
 
 | Variable | Required | Scope | Purpose |
 |---|---|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Public | Supabase project URL. If this or the publishable key is missing, the app returns 503 (except `/`, `/offline`, `/listen/*`, `/api/whatsapp`) |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Public | Supabase project URL. If this or the publishable key is missing, the app returns 503 (except `/`, `/offline`, `/api/whatsapp`) |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | Public | Supabase publishable key (all access is gated by RLS) |
-| `SUPABASE_SECRET_KEY` | Yes | **Server-only** | Bypasses RLS. Used only by the WhatsApp bot/webhook, the public listen page and staff invites. Never prefix with `NEXT_PUBLIC_` |
+| `SUPABASE_SECRET_KEY` | Yes | **Server-only** | Bypasses RLS. Used only by the WhatsApp bot/webhook and staff invites. Never prefix with `NEXT_PUBLIC_` |
 | `NEXT_PUBLIC_SITE_URL` | Yes | Public | Deployed origin; used for auth redirects and the links sent to mothers |
-| `LISTEN_LINK_SECRET` | Yes (production) | **Server-only** | HMAC key for the signed `/listen/<token>` links. No default; link creation and verification fail closed without it. Generate with `openssl rand -base64 32`. Rotating it invalidates every link already sent |
 | `WHATSAPP_VERIFY_TOKEN` | For the webhook | **Server-only** | Any long random string; must match what you enter in Meta's webhook setup. No default |
 | `WHATSAPP_APP_SECRET` | For the webhook | **Server-only** | Meta app secret; used to verify `X-Hub-Signature-256` on every POST. No default; POST returns 503 without it |
 | `WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` | Optional | **Server-only** | If both are set, bot replies are sent back through the Graph API; otherwise the webhook only records the outcome |
@@ -81,7 +80,6 @@ The app deploys to [Vercel](https://vercel.com) with no extra config — it auto
    - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
    - `SUPABASE_SECRET_KEY` (server-only — never prefix with `NEXT_PUBLIC_`)
    - `NEXT_PUBLIC_SITE_URL` — set to the deployed URL (e.g. `https://your-app.vercel.app`)
-   - `LISTEN_LINK_SECRET` — `openssl rand -base64 32`
    - `WHATSAPP_VERIFY_TOKEN` and `WHATSAPP_APP_SECRET` if you enable the webhook (optionally `WHATSAPP_API_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID`)
    - Do **not** set `DEMO_MODE` in production.
 3. In the Supabase dashboard, under Authentication → URL Configuration, add the deployed URL to both **Site URL** and **Redirect URLs** — otherwise auth callbacks (email confirmation, Google OAuth, staff invite links) resolve to `localhost`.
@@ -100,8 +98,6 @@ Also in the app:
 - **Hindi and Marathi staff UI**: the whole app (landing, auth, dashboard, patients, visits, call queue, documents, OPD, settings, reports) is available in English, हिन्दी and मराठी. Switch with the language control in the sidebar (stored in the `ms_locale` cookie). Catalogues live in `lib/i18n/messages/` with compile-time and test-time key parity; see `docs/I18N.md` and `lib/i18n/GLOSSARY.md`. **The Hindi/Marathi wording has not been clinician- or native-speaker-reviewed** and must be before clinical use.
 - **Offline write queue**: recording a visit or logging a contact while offline (or when the request can't reach the server) saves it in the browser's IndexedDB and replays it when the connection returns, with a status pill, retry/discard for failures, and an idempotency key (`client_request_id`) so replays never duplicate (`lib/offlineQueue.ts`, `components/OfflineSync.tsx`). See `docs/SECURITY.md` for what is stored.
 - **WhatsApp bot**: reminders and replies (confirm / reschedule / info; English, Hindi, Marathi) via the signed `/api/whatsapp/webhook`, plus an in-app simulator on the call queue that uses the authenticated `processBotReply` server action, not the webhook (`lib/whatsappBot.ts`).
-- **Voice counselling**: generates a counselling script in Hindi, Marathi, Gujarati or English from the patient's data (`lib/voiceCounselor.ts`); the doctor can create a signed public listen link for the mother.
-- **Voice-to-vitals**: parses dictated English/Hindi/Marathi/Hinglish vitals into the visit form (`lib/voiceScribe.ts`).
 - **QR Health Pass and reception scanner**: printable mother-and-child card and a `/scan` page (camera, image upload or manual ID).
 - **Clinical flags** (`lib/clinical.ts`) and FOGSI/MoHFW-based ANC protocol definitions (`lib/clinicalProtocols.ts`), shown as assistive prompts, not diagnoses; nutrition/diet guidance and a one-page patient report.
 - **Offline demo mode** (see above).
@@ -113,10 +109,9 @@ Not yet done: Hindi/Marathi wording for the per-clinic message templates (the fi
 ## Security model
 
 - **Row-level security** on every table, scoped to the user's clinic (`private.current_clinic_id()`); doctor-only operations also check `private.is_doctor()`. Views use `security_invoker`, and storage is scoped by clinic folder.
-- **Service-role client** (`lib/supabase/admin.ts`, server-only) is used in exactly three places: the WhatsApp bot/webhook, the public `/listen/<token>` page, and the staff-invite server action. The invite action checks the caller is a doctor first.
+- **Service-role client** (`lib/supabase/admin.ts`, server-only) is used in exactly two places: the WhatsApp bot/webhook and the staff-invite server action. The invite action checks the caller is a doctor first.
 - **Webhook**: GET requires `WHATSAPP_VERIFY_TOKEN`; POST requires a valid `X-Hub-Signature-256` HMAC (`WHATSAPP_APP_SECRET`), compared in constant time.
-- **Signed listen links**: `base64url(payload).HMAC-SHA256`, payload = patient id, language, expiry; valid 14 days. They are bearer links (anyone with the URL can open that one counselling page), served with `no-referrer`, `noindex` and `no-store` headers.
-- **Fail closed**: missing Supabase config returns 503; missing webhook or listen secrets reject requests; demo bypass requires `DEMO_MODE=1`.
+- **Fail closed**: missing Supabase config returns 503; missing webhook secrets reject requests; demo bypass requires `DEMO_MODE=1`.
 - Details and caveats: `docs/SECURITY.md`.
 
 ## Project structure
@@ -125,11 +120,10 @@ Not yet done: Hindi/Marathi wording for the per-clinic message templates (the fi
 |---|---|
 | `app/(app)/` | Authenticated staff app: `today`, `patients`, `calls`, `documents`, `opd`, `scan`, `settings` |
 | `app/(auth)/` | Login, signup, onboarding and their server actions |
-| `app/listen/[token]/` | Public, signed-link counselling page for mothers |
 | `app/api/whatsapp/webhook/` | Meta WhatsApp Cloud API webhook |
 | `app/offline/`, `app/sw.ts` | PWA offline fallback and Serwist service worker |
-| `components/` | UI; heavy modals (voice, QR, edit, nutrition, charts) are lazy-loaded with `next/dynamic`; `AppNav` provides a permanent desktop sidebar that collapses to icons (Ctrl/Cmd+B, remembered in the `ms_sidebar` cookie) with an overdue badge on Call queue |
-| `lib/` | Domain logic: pregnancy dating, ANC schedule, risk, clinical flags/protocols, WhatsApp bot, voice counsellor/scribe, listen links, `snapshot.ts` (clinic worklist), `paging.ts` (50-row "Show more" for long lists) |
+| `components/` | UI; heavy modals (QR, edit, nutrition, charts) are lazy-loaded with `next/dynamic`; `AppNav` provides a permanent desktop sidebar that collapses to icons (Ctrl/Cmd+B, remembered in the `ms_sidebar` cookie) with an overdue badge on Call queue |
+| `lib/` | Domain logic: pregnancy dating, ANC schedule, risk, clinical flags/protocols, WhatsApp bot, `snapshot.ts` (clinic worklist), `paging.ts` (50-row "Show more" for long lists) |
 | `lib/supabase/` | Browser/server/admin clients, session middleware, generated types |
 | `proxy.ts` | Next.js request proxy; runs session refresh and auth redirects |
 | `supabase/migrations/` | Schema, RLS, storage, pregnancy closure, `latest_visits` view |

@@ -90,7 +90,6 @@ const secretLen = (name, required, min) =>
     if (n < min) throw fail(`too short (length ${bucket}, need ${min}+)`);
     return { reason: `length ${bucket}` };
   });
-await secretLen("LISTEN_LINK_SECRET", true, 32);
 await secretLen("WHATSAPP_APP_SECRET", true, 16);
 await secretLen("WHATSAPP_VERIFY_TOKEN", true, 16);
 

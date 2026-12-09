@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { demoSignIn } from "./helpers/demo";
 
-/** /api/voice-vitals and /api/ocr must reject anonymous and malformed requests. Needs DEMO_MODE=1 for the signed-in half. */
+/** /api/ocr must reject anonymous and malformed requests. Needs DEMO_MODE=1 for the signed-in half. */
 
 // Chromium sends the secure loopback demo cookie on same-origin requests.
 function postFromBrowser(page: Page, route: string, upload?: { field: string; name: string; type: string; size: number }) {
@@ -16,7 +16,7 @@ function postFromBrowser(page: Page, route: string, upload?: { field: string; na
   }, { route, upload });
 }
 
-for (const route of ["/api/voice-vitals", "/api/ocr"]) {
+for (const route of ["/api/ocr"]) {
   test(`${route}: anonymous POST does not succeed`, async ({ playwright, baseURL }) => {
     const anon = await playwright.request.newContext({ baseURL });
     const res = await anon.post(route, {
@@ -35,7 +35,7 @@ for (const route of ["/api/voice-vitals", "/api/ocr"]) {
     await demoSignIn(page);
     expect(await postFromBrowser(page, route)).toBe(400);
     const bad = await postFromBrowser(page, route, {
-      field: route === "/api/ocr" ? "file" : "audio",
+      field: "file",
       name: "x.txt",
       type: "text/plain",
       size: 5,
@@ -48,12 +48,5 @@ test("/api/ocr: oversize upload gets a 4xx", async ({ page }) => {
   await demoSignIn(page);
   expect(await postFromBrowser(page, "/api/ocr", {
     field: "file", name: "big.png", type: "image/png", size: 4_400_001,
-  })).toBe(413);
-});
-
-test("/api/voice-vitals: oversize clip gets a 4xx", async ({ page }) => {
-  await demoSignIn(page);
-  expect(await postFromBrowser(page, "/api/voice-vitals", {
-    field: "audio", name: "big.webm", type: "audio/webm", size: 3_000_001,
   })).toBe(413);
 });
