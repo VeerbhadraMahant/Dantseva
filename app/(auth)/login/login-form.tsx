@@ -7,12 +7,13 @@ import { login, loginDemo, type ActionResult } from "../actions";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
 import { AuthShell } from "@/components/auth/AuthShell";
 import { AuthSubmit } from "@/components/auth/AuthSubmit";
+import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { inputClass, labelClass, linkClass, outlineButtonClass, titleClass } from "@/components/auth/authStyles";
 import { useT } from "@/lib/i18n/provider";
 
 const initialState: ActionResult = { error: null };
 
-export function LoginForm({ demo }: { demo: boolean }) {
+export function LoginForm({ demo, googleFailed }: { demo: boolean; googleFailed: boolean }) {
   const t = useT();
   const [showPassword, setShowPassword] = useState(false);
   const [state, formAction] = useActionState(login, initialState);
@@ -64,30 +65,29 @@ export function LoginForm({ demo }: { demo: boolean }) {
           </div>
         </div>
 
-        {state.error && (
+        {(state.error || googleFailed) && (
           <p role="alert" className="text-sm text-[var(--color-overdue)]">
-            {state.error}
+            {state.error ?? t("auth.error.googleSignIn")}
           </p>
         )}
 
         <AuthSubmit>{t("auth.login.submit")}</AuthSubmit>
       </form>
 
-      {demo && (
-        <>
-          <div className="my-4 flex items-center gap-3 text-xs text-[var(--color-charcoal)]">
-            <span className="h-px flex-1 bg-[var(--color-border)]" />
-            {t("auth.signup.or")}
-            <span className="h-px flex-1 bg-[var(--color-border)]" />
-          </div>
+      <div className="my-4 flex items-center gap-3 text-xs text-[var(--color-charcoal)]">
+        <span className="h-px flex-1 bg-[var(--color-border)]" />
+        {t("auth.signup.or")}
+        <span className="h-px flex-1 bg-[var(--color-border)]" />
+      </div>
+      <GoogleSignInButton />
 
-          <form action={loginDemo}>
-            <button type="submit" className={outlineButtonClass}>
-              <Sparkle size={18} weight="fill" className="text-[var(--color-ds-ocean)]" aria-hidden />
-              {t("auth.login.demoButton")}
-            </button>
-          </form>
-        </>
+      {demo && (
+        <form action={loginDemo} className="mt-3">
+          <button type="submit" className={outlineButtonClass}>
+            <Sparkle size={18} weight="fill" className="text-[var(--color-ds-ocean)]" aria-hidden />
+            {t("auth.login.demoButton")}
+          </button>
+        </form>
       )}
 
       <p className="mt-6 text-sm text-[var(--color-charcoal)]">
