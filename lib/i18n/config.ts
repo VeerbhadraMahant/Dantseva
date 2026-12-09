@@ -7,7 +7,7 @@ export const LOCALES = ["en", "hi", "mr"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = "en";
-export const LOCALE_COOKIE = "ms_locale";
+export const LOCALE_COOKIE = "dantseva_locale";
 export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365; // 1 year, seconds
 
 /** Names shown in the language switcher: always in the language's own script. */
