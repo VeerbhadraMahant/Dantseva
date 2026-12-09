@@ -14,22 +14,22 @@ describe("paging", () => {
 });
 
 describe("readAllPages", () => {
-  it("continues when the database returns less than the requested page size", async () => {
+  it("stops at the first page shorter than the page size", async () => {
     const cursors: (string | null)[] = [];
     const keys = ["a", "b", "c"];
     const result = await readAllPages(async (after) => {
       cursors.push(after);
       const start = after === null ? 0 : keys.indexOf(after) + 1;
       return { data: keys.slice(start, start + 2), error: null };
-    }, (row) => row);
+    }, (row) => row, 2);
     expect(result).toEqual(keys);
-    expect(cursors).toEqual([null, "b", "c"]);
+    expect(cursors).toEqual([null, "b"]);
   });
 
   it("propagates a later page error without returning an incomplete worklist", async () => {
     const failure = new Error("database unavailable");
     await expect(readAllPages(async (after) => after === null
       ? { data: ["a"], error: null }
-      : { data: null, error: failure }, (row) => row)).rejects.toBe(failure);
+      : { data: null, error: failure }, (row) => row, 1)).rejects.toBe(failure);
   });
 });

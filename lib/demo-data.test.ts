@@ -159,6 +159,7 @@ describe("store operations apply the database rules", () => {
     const c = getDemoPatientDetail(id)!.openCase!;
     expect(() => saveDemoCase(c.id, { phase: "discontinued" }, c.updated_at)).toThrow("discontinued_reason_required");
     expect(() => saveDemoCase(c.id, { phase: "completed" }, "2000-01-01T00:00:00.000Z")).toThrow("stale_case");
+    expect(() => saveDemoCase(c.id, { phase: "completed" }, null as unknown as string)).toThrow("stale_case");
     saveDemoCase(c.id, { phase: "discontinued", discontinuedReason: "Moved" }, c.updated_at);
     const detail = getDemoPatientDetail(id)!;
     expect(detail.openCase).toBeNull();
@@ -166,14 +167,42 @@ describe("store operations apply the database rules", () => {
     expect(detail.careEvents[0]).toMatchObject({ status: "skipped", skipped_reason: "case_closed" });
   });
 
+  it("rejects visits on a closed case and reopening beside an open case", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Reopen" }, { applianceType: "metal_braces", phase: "active", startDate: iso(-20) });
+    const first = getDemoPatientDetail(id)!.openCase!;
+    saveDemoCase(first.id, { phase: "completed" }, first.updated_at);
+    expect(() => recordDemoVisit(first.id, { visitType: "adjustment", nextVisitDate: iso(7) })).toThrow("case_closed");
+    openDemoCase(id, { applianceType: "clear_aligners" });
+    const closed = getDemoPatientDetail(id)!.cases.find((c) => c.id === first.id)!;
+    expect(() => saveDemoCase(first.id, { phase: "active" }, closed.updated_at)).toThrowError(expect.objectContaining({ code: "23505" }));
+  });
+
+  it("keeps the start date when a second start visit is recorded", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Twice" }, { applianceType: "metal_braces", phase: "awaiting_start" });
+    const caseId = getDemoPatientDetail(id)!.openCase!.id;
+    recordDemoVisit(caseId, { visitType: "start", visitDate: iso(-3), nextVisitDate: iso(30) });
+    recordDemoVisit(caseId, { visitType: "start", visitDate: iso(0), nextVisitDate: iso(30) });
+    expect(getDemoPatientDetail(id)!.openCase?.start_date).toBe(iso(-3));
+  });
+
+  it("applies the table constraints", () => {
+    expect(() => addDemoPatient({ ...adult, name: "Synthetic Recall" }, { applianceType: "metal_braces", recallWeeks: 27 })).toThrow();
+    expect(() => addDemoPatient({ ...adult, name: "Synthetic Tray" }, { applianceType: "clear_aligners", trayChangeDays: 61 })).toThrow();
+    expect(() => addDemoPatient({ ...adult, name: "Synthetic Total" }, { applianceType: "clear_aligners", alignerTotalTrays: 0 })).toThrow();
+    addDemoPatient({ ...adult, name: "Synthetic Number A", clinicPatientNo: "ZZ-1" }, { applianceType: "metal_braces" });
+    expect(() => addDemoPatient({ ...adult, name: "Synthetic Number B", clinicPatientNo: "zz-1" }, { applianceType: "metal_braces" }))
+      .toThrowError(expect.objectContaining({ code: "23505" }));
+  });
+
   it("updates a patient with the guardian rule and the optimistic lock", () => {
     const id = addDemoPatient({ ...adult, name: "Synthetic Edit" }, { applianceType: "metal_braces" });
     const p = getDemoPatientDetail(id)!.patient;
-    expect(() => updateDemoPatient(id, { dateOfBirth: iso(-365 * 8) })).toThrow("guardian_required");
+    expect(() => updateDemoPatient(id, { dateOfBirth: iso(-365 * 8) }, p.updated_at)).toThrow("guardian_required");
+    expect(() => updateDemoPatient(id, { phone: "9000099003" }, undefined as unknown as string)).toThrow("stale_patient");
     expect(() => updateDemoPatient(id, { phone: "9000099003" }, "2000-01-01T00:00:00.000Z")).toThrow("stale_patient");
     updateDemoPatient(id, { phone: "9000099003" }, p.updated_at);
     expect(getDemoPatientDetail(id)!.patient.phone).toBe("9000099003");
-    expect(() => updateDemoPatient("no-such", { phone: "1" })).toThrow("patient_not_found");
+    expect(() => updateDemoPatient("no-such", { phone: "1" }, "2000-01-01T00:00:00.000Z")).toThrow("patient_not_found");
   });
 
   it("marks a care event done and undoes it", () => {

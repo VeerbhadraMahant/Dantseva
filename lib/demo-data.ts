@@ -268,7 +268,7 @@ function buildSeedStore(today: Date): DemoStoreState {
       ...(s.debondAgo === null ? [] : newCareEvents({ ...c, startDate: null }, [], shift(today, -s.debondAgo))),
     ];
     for (const e of events) {
-      if (s.done.includes(e.templateItemId)) e.completedAt = e.dueFrom;
+      if (s.done.includes(e.templateItemId)) e.completedAt = `${e.dueFrom}T05:00:00.000Z`;
       else if (!isOpenPhase(s.phase)) e.skippedReason = "case_closed";
       store.careEvents.push(e);
     }
@@ -582,13 +582,32 @@ function contactDigits(p: { phone: string | null; guardianPhone: string | null; 
   return digits10(contactPhone(p, today)) || null;
 }
 
+const PATIENT_STATUSES = ["active", "transferred", "closed"];
+
+/** The CHECK constraints of the cases table. */
+function assertCaseChecks(c: Pick<DemoCaseRecord, "recallWeeks" | "trayChangeDays" | "alignerTotalTrays">): void {
+  const bad = (message: string) => Object.assign(new Error(message), { code: "23514" });
+  if (!Number.isInteger(c.recallWeeks) || c.recallWeeks < 1 || c.recallWeeks > 26) throw bad("cases_recall_weeks_check");
+  if (!Number.isInteger(c.trayChangeDays) || c.trayChangeDays < 1 || c.trayChangeDays > 60) throw bad("cases_tray_change_days_check");
+  if (c.alignerTotalTrays !== null && !(Number.isInteger(c.alignerTotalTrays) && c.alignerTotalTrays > 0)) throw bad("cases_aligner_total_trays_check");
+}
+
+/** Unique index on (clinic, lower(clinic_patient_no)) where not null. */
+function assertPatientChecks(store: DemoStoreState, p: DemoPatientRecord): void {
+  if (!PATIENT_STATUSES.includes(p.status)) throw Object.assign(new Error("patients_status_check"), { code: "23514" });
+  const no = p.clinicPatientNo?.toLowerCase();
+  if (no && store.patients.some((o) => o.id !== p.id && o.clinicPatientNo?.toLowerCase() === no)) {
+    throw Object.assign(new Error('duplicate key value violates unique constraint "patients_clinic_patient_no_key"'), { code: "23505" });
+  }
+}
+
 function buildCase(patientId: string, input: DemoCaseInput, today: Date): DemoCaseRecord {
   const appliance = input.applianceType.trim();
   if (!appliance) throw new Error("appliance_required");
   const phase = input.phase ?? "consultation";
   if (phase === "discontinued" && !clean(input.discontinuedReason)) throw new Error("discontinued_reason_required");
   const now = new Date().toISOString();
-  return {
+  const record: DemoCaseRecord = {
     id: nextId("c"), patientId, phase, applianceType: appliance,
     alignerBrand: clean(input.alignerBrand), alignerTotalTrays: input.alignerTotalTrays ?? null, trayChangeDays: input.trayChangeDays ?? 14,
     recallWeeks: input.recallWeeks ?? defaultRecallWeeks(appliance), angleClass: input.angleClass ?? null,
@@ -600,6 +619,8 @@ function buildCase(patientId: string, input: DemoCaseInput, today: Date): DemoCa
     retentionInstructions: clean(input.retentionInstructions), discontinuedReason: phase === "discontinued" ? clean(input.discontinuedReason) : null,
     createdAt: now, updatedAt: now,
   };
+  assertCaseChecks(record);
+  return record;
 }
 
 /** The partial unique index cases_one_open_per_patient raises 23505; the app maps it to case_already_open. */
@@ -625,6 +646,7 @@ export function addDemoPatient(input: DemoPatientInput, caseInput: DemoCaseInput
     o.name.trim().toLowerCase() === record.name.toLowerCase() && o.dateOfBirth === record.dateOfBirth && contactDigits(o, today) === contact);
   if (match) record.personId = match.personId;
 
+  assertPatientChecks(store, record);
   const c = buildCase(record.id, caseInput, today);
   store.patients.unshift(record);
   store.cases.push(c);
@@ -633,32 +655,34 @@ export function addDemoPatient(input: DemoPatientInput, caseInput: DemoCaseInput
   return record.id;
 }
 
-export function updateDemoPatient(patientId: string, changes: DemoPatientChanges, expectedUpdatedAt?: string): void {
+export function updateDemoPatient(patientId: string, changes: DemoPatientChanges, expectedUpdatedAt: string): void {
   const store = getDemoStore();
   const p = store.patients.find((x) => x.id === patientId);
   if (!p) throw new Error("patient_not_found");
-  if (expectedUpdatedAt !== undefined && p.updatedAt !== expectedUpdatedAt) throw new Error("stale_patient");
+  if (p.updatedAt !== expectedUpdatedAt) throw new Error("stale_patient");
 
   const next = { ...p };
   for (const [key, value] of Object.entries(changes)) {
     if (value !== undefined) (next as Record<string, unknown>)[key] = typeof value === "string" && key !== "status" && key !== "name" ? clean(value) : value;
   }
   assertPatientRules(next as PatientInput, todayInClinicTimezone());
+  assertPatientChecks(store, next);
   next.name = next.name.trim();
   Object.assign(p, next, { updatedAt: new Date().toISOString() });
   commit(store);
 }
 
-export function saveDemoCase(caseId: string, changes: Partial<DemoCaseInput>, expectedUpdatedAt?: string): void {
+export function saveDemoCase(caseId: string, changes: Partial<DemoCaseInput>, expectedUpdatedAt: string): void {
   const store = getDemoStore();
   const c = store.cases.find((x) => x.id === caseId);
   if (!c) throw new Error("case_not_found");
-  if (expectedUpdatedAt !== undefined && c.updatedAt !== expectedUpdatedAt) throw new Error("stale_case");
+  if (c.updatedAt !== expectedUpdatedAt) throw new Error("stale_case");
   const today = todayInClinicTimezone();
 
   const merged: DemoCaseRecord = { ...c };
   for (const [key, value] of Object.entries(changes)) if (value !== undefined) (merged as unknown as Record<string, unknown>)[key] = value;
   if (!merged.applianceType.trim()) throw new Error("appliance_required");
+  assertCaseChecks(merged);
   const closed = !isOpenPhase(merged.phase);
   if (merged.phase === "discontinued" && !clean(merged.discontinuedReason)) throw new Error("discontinued_reason_required");
   if (!closed && store.cases.some((o) => o.id !== c.id && o.patientId === c.patientId && isOpenPhase(o.phase))) throw duplicateOpenCase();
@@ -667,10 +691,10 @@ export function saveDemoCase(caseId: string, changes: Partial<DemoCaseInput>, ex
   merged.updatedAt = new Date().toISOString();
 
   Object.assign(c, merged);
+  // As save_case: insert the events first, then skip the open ones when the case is now closed.
+  store.careEvents.push(...newCareEvents(c, store.careEvents, today));
   if (closed) {
     for (const e of store.careEvents) if (e.caseId === c.id && !e.completedAt && !e.skippedReason) e.skippedReason = "case_closed";
-  } else {
-    store.careEvents.push(...newCareEvents(c, store.careEvents, today));
   }
   commit(store);
 }
@@ -728,7 +752,8 @@ export function markDemoCareEventDone(careEventId: string, value: string | null)
   const store = getDemoStore();
   const e = store.careEvents.find((x) => x.id === careEventId);
   if (!e) return;
-  e.completedAt = value;
+  // timestamptz column: a bare date becomes a clinic-morning ISO timestamp.
+  e.completedAt = value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T05:00:00.000Z` : value;
   commit(store);
 }
 
@@ -899,7 +924,7 @@ export function assignDemoDocument(
   if (docDate) doc.doc_date = docDate;
   if (careEventId) {
     const e = store.careEvents.find((x) => x.id === careEventId);
-    if (e) e.completedAt = iso(todayInClinicTimezone());
+    if (e) e.completedAt = new Date().toISOString();
   }
   commit(store);
   return true;

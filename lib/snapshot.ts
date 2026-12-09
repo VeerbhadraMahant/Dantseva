@@ -90,6 +90,23 @@ export interface ClinicSnapshot {
 /** IST calendar date of a timestamp. */
 const istDate = (stamp: string) => toISODate(todayInClinicTimezone(new Date(stamp)));
 
+const VISIT_ID_CHUNK = 200;
+
+/** Latest visit of each open case; case ids go in chunks so the request URL stays short. */
+async function readLatestVisits(supabase: Awaited<ReturnType<typeof createClient>>, caseIds: string[]) {
+  const rows = [];
+  for (let i = 0; i < caseIds.length; i += VISIT_ID_CHUNK) {
+    const chunk = caseIds.slice(i, i + VISIT_ID_CHUNK);
+    rows.push(...await readAllPages((after, size) => {
+      const query = supabase.from("latest_visits")
+        .select("id, patient_id, case_id, visit_date, visit_type, upper_wire, lower_wire, aligner_tray, trays_given_through, next_visit_date")
+        .in("case_id", chunk).order("case_id").limit(size);
+      return after === null ? query : query.gt("case_id", after);
+    }, (row) => row.case_id));
+  }
+  return rows;
+}
+
 /**
  * Fetch the worklist datasets in parallel and share them across the page.
  * RLS scopes every page of each dataset to the caller's clinic.
@@ -103,6 +120,13 @@ export const getClinicSnapshot = cache(async (): Promise<ClinicSnapshot> => {
   const weekEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate() + WORKLIST_DAYS - 1);
 
   const logRead = (dataset: string) => (error: unknown): never => { console.error(`snapshot: ${dataset} read failed`, error); throw error; };
+  const casesRead = readAllPages((after, size) => {
+      const query = supabase.from("cases")
+        .select("id, patient_id, phase, appliance_type, aligner_total_trays, tray_change_days, recall_weeks, consultation_date, start_date, debond_date, created_at")
+        .not("phase", "in", "(completed,discontinued)")
+        .order("id").limit(size);
+      return after === null ? query : query.gt("id", after);
+    }, (row) => row.id).catch(logRead("cases"));
   const [clinic, patients, cases, events, risks, visits, contacts] = await Promise.all([
     (async () => {
       const { data, error } = await supabase.from("clinics")
@@ -117,13 +141,7 @@ export const getClinicSnapshot = cache(async (): Promise<ClinicSnapshot> => {
         .order("id").limit(size);
       return after === null ? query : query.gt("id", after);
     }, (row) => row.id).catch(logRead("patients")),
-    readAllPages((after, size) => {
-      const query = supabase.from("cases")
-        .select("id, patient_id, phase, appliance_type, aligner_total_trays, tray_change_days, recall_weeks, consultation_date, start_date, debond_date, created_at")
-        .not("phase", "in", "(completed,discontinued)")
-        .order("id").limit(size);
-      return after === null ? query : query.gt("id", after);
-    }, (row) => row.id).catch(logRead("cases")),
+    casesRead,
     readAllPages((after, size) => {
       const query = supabase.from("care_event_status")
         .select("id, patient_id, name, kind, due_from, due_to, status")
@@ -136,12 +154,7 @@ export const getClinicSnapshot = cache(async (): Promise<ClinicSnapshot> => {
         .order("patient_id").limit(size);
       return after === null ? query : query.gt("patient_id", after);
     }, (row) => row.patient_id).catch(logRead("patient_followup_risk")),
-    readAllPages((after, size) => {
-      const query = supabase.from("latest_visits")
-        .select("id, patient_id, case_id, visit_date, visit_type, upper_wire, lower_wire, aligner_tray, trays_given_through, next_visit_date")
-        .order("case_id").limit(size);
-      return after === null ? query : query.gt("case_id", after);
-    }, (row) => row.case_id).catch(logRead("latest_visits")),
+    casesRead.then((open) => readLatestVisits(supabase, open.map((c) => c.id))).catch(logRead("latest_visits")),
     readAllPages((after, size) => {
       const query = supabase.from("patient_contact_summary").select("patient_id, last_outcome, last_channel, last_contact_at")
         .order("patient_id").limit(size);

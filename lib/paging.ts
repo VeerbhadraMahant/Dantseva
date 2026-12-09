@@ -13,15 +13,16 @@ export function remainingCount(total: number, limit: number): number {
 
 const DATABASE_PAGE_SIZE = 500;
 
-/** Read pages ordered by a unique, non-null database key until no rows remain. */
+/** Read pages ordered by a unique, non-null database key until a page comes back shorter than the page size. */
 export async function readAllPages<Row>(
   fetchPage: (after: string | null, size: number) => PromiseLike<{ data: Row[] | null; error: unknown }>,
   key: (row: Row) => string | null,
+  pageSize: number = DATABASE_PAGE_SIZE,
 ): Promise<Row[]> {
   const rows: Row[] = [];
   let after: string | null = null;
   while (true) {
-    const { data, error } = await fetchPage(after, DATABASE_PAGE_SIZE);
+    const { data, error } = await fetchPage(after, pageSize);
     if (error) throw error;
     if (!data) throw new Error("Database page has no result");
     if (data.length === 0) return rows;
@@ -29,6 +30,7 @@ export async function readAllPages<Row>(
     const last = key(data[data.length - 1]);
     if (!last || last === after) throw new Error("Database page has an invalid continuation key");
     rows.push(...data);
+    if (data.length < pageSize) return rows;
     after = last;
   }
 }

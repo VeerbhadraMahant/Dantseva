@@ -94,7 +94,8 @@ export async function assignDocument(documentId: string, _prev: ActionResult, fo
 
   const { error } = await supabase.rpc("assign_document_atomic", {
     p_document_id: documentId, p_patient_id: patientId, p_doc_type: docType,
-    p_doc_date: docDate || null, p_care_event_id: careEventId || null,
+    // The function accepts null; the generated args type marks both parameters non-null.
+    p_doc_date: (docDate || null) as string, p_care_event_id: (careEventId || null) as string,
   });
   if (error) return { error: error.message };
 
