@@ -10,7 +10,6 @@ import { getT } from "@/lib/i18n/server";
 import { todayInClinicTimezone, toISODate } from "@/lib/today";
 import { parseLocalDate } from "@/lib/format";
 import { patientFlags, vitalsFlags, sortFlags, localizeFlags } from "@/lib/clinical";
-import { getPatientObstetricData } from "@/lib/obstetricReportData";
 import { OnePagePatientReport } from "@/components/OnePagePatientReport";
 import { readPatientHistory } from "@/lib/patientHistory";
 import type { Database } from "@/lib/supabase/types";
@@ -91,11 +90,6 @@ export default async function PatientReportPage({ params }: { params: Promise<{ 
     patient.edd ?? (lmp ? toISODate(new Date(lmp.getFullYear(), lmp.getMonth(), lmp.getDate() + 280)) : null);
 
   const latestVisit = visits[0];
-  const patientQuestionnaire = (
-    isDemo
-      ? (patient as unknown as { obstetricQuestionnaire?: import("@/lib/obstetricQuestionnaire").ObstetricQuestionnaireData })?.obstetricQuestionnaire
-      : (patient as unknown as { obstetric_questionnaire?: import("@/lib/obstetricQuestionnaire").ObstetricQuestionnaireData })?.obstetric_questionnaire
-  ) || null;
 
   const clinicalFlags = sortFlags([
     ...(latestVisit
@@ -112,11 +106,8 @@ export default async function PatientReportPage({ params }: { params: Promise<{ 
       rhNegative: patient.rh_negative,
       bloodGroup: patient.blood_group,
       gaWeeks: ga?.weeks ?? null,
-      questionnaire: patientQuestionnaire,
     }),
   ]);
-
-  const { pastHistory, familyHistory, scans } = getPatientObstetricData(patient.id, isDemo);
 
   const formattedVisits = visits.map((v, idx) => {
     const prev = visits[idx + 1];
@@ -167,15 +158,8 @@ export default async function PatientReportPage({ params }: { params: Promise<{ 
         para: patient.para,
         risk: riskValue,
         clinicName: me.clinicName,
-        ashaName: patient.asha_name ?? undefined,
-        ashaPhone: patient.asha_phone ?? undefined,
       }}
       isDemo={isDemo}
-      canEditContact={me.role === "doctor" && !isDemo}
-      questionnaire={patientQuestionnaire}
-      pastHistory={pastHistory}
-      familyHistory={familyHistory}
-      scans={scans}
       visits={formattedVisits}
       careEvents={formattedCareEvents}
       riskFlags={localizeFlags(clinicalFlags, t).map((f) => f.label)}

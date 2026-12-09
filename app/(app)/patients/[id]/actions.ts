@@ -9,12 +9,10 @@ import type { Json } from "@/lib/supabase/types";
 import { getCurrentUser, isDemoActive } from "@/lib/auth";
 import { todayInClinicTimezone, toISODate } from "@/lib/today";
 import { normalizeVisitDate } from "@/lib/visitDate";
-import { formatDate, parseLocalDate } from "@/lib/format";
-import { closeDemoPregnancy, getDemoPatientDetail, getDemoStore, markDemoCareEventDone, undoDemoCareEvent, recordDemoVisit, updateDemoPatient } from "@/lib/demo-data";
+import { parseLocalDate } from "@/lib/format";
+import { getDemoPatientDetail, getDemoStore, markDemoCareEventDone, undoDemoCareEvent, recordDemoVisit, updateDemoPatient } from "@/lib/demo-data";
 import { isDuplicateRequest } from "@/lib/idempotency";
-import { BIRTH_VACCINES, buildPostnatalVisits, gestationalWeeksAtBirth, newbornInputSchema } from "@/lib/postnatal";
 import { eddFromLmp, invalidVisitDateFields, lmpField, lmpTooOld } from "@/lib/pregnancy";
-import { parseQuestionnaireForm } from "@/lib/obstetricQuestionnaire";
 import { getT } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
 
@@ -189,145 +187,6 @@ export async function recordVisit(
   }
 }
 
-const closePregnancySchema = z.object({
-  // Messages are mapped to the active language from the issue path/code in closePregnancy().
-  deliveryDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  deliveryMode: z.enum(["NVD", "LSCS"]),
-  // Optional when `newborns` is given (baby 1's weight is then the patient's birth weight).
-  birthWeightKg: z.coerce.number().min(0.5).max(6.5).optional(),
-  notes: z.string().optional(),
-  newborns: z.array(newbornInputSchema).min(1).max(3).optional(),
-});
-
-export type ClosePregnancyInput = z.infer<typeof closePregnancySchema>;
-
-export async function closePregnancy(
-  patientId: string,
-  input: ClosePregnancyInput
-): Promise<ActionResult> {
-  const { t, locale } = await getT();
-  const parsed = closePregnancySchema.safeParse(input);
-  if (!parsed.success) {
-    const issue = parsed.error.issues[0];
-    switch (issue?.path[0]) {
-      case "deliveryDate":
-        return { error: t("patientDetail.error.deliveryDateRequired") };
-      case "deliveryMode":
-        return { error: t("patientDetail.error.deliveryModeInvalid") };
-      case "birthWeightKg":
-      case "newborns":
-        if (issue.path[0] === "newborns" && issue.path[2] !== "birth_weight_kg") {
-          return { error: t("patientDetail.error.invalidInput") };
-        }
-        return {
-          error: t(
-            issue.code === "too_small"
-              ? "patientDetail.error.birthWeightMin"
-              : issue.code === "too_big"
-                ? "patientDetail.error.birthWeightMax"
-                : "patientDetail.error.birthWeightNumber",
-          ),
-        };
-      default:
-        return { error: t("patientDetail.error.invalidInput") };
-    }
-  }
-
-  const data = parsed.data;
-  const today = todayInClinicTimezone();
-  const todayIso = toISODate(today);
-
-  if (data.deliveryDate > todayIso) {
-    return { error: t("patientDetail.error.deliveryFuture") };
-  }
-  const babies = data.newborns ?? (data.birthWeightKg === undefined ? [] : [{ birth_weight_kg: data.birthWeightKg, nicu_admission: false }]);
-  if (babies.length === 0) return { error: t("patientDetail.error.birthWeightNumber") };
-
-  const [cookieStore, me] = await Promise.all([cookies(), getCurrentUser()]);
-  const isDemo = isDemoActive(cookieStore);
-  // Gestational age at birth is shared by all babies; the DB only accepts 20-44 weeks.
-  const gaAt = (lmp: string | null | undefined) => {
-    const weeks = lmp ? gestationalWeeksAtBirth(lmp, data.deliveryDate) : null;
-    return weeks !== null && weeks >= 20 && weeks <= 44 ? weeks : null;
-  };
-
-  if (isDemo) {
-    const demoRes = closeDemoPregnancy(
-      patientId,
-      { ...data, newborns: babies, gestationalAgeWeeks: gaAt(getDemoPatientDetail(patientId)?.patient.lmp) },
-      me.fullName,
-    );
-    if (demoRes.error) return demoRes;
-
-    revalidatePatientViews(patientId);
-    return { error: null };
-  }
-
-  const supabase = await createClient();
-
-  // Verify patient exists and is currently active
-  const { data: patient, error: fetchError } = await supabase
-    .from("patients")
-    .select("id, status, pregnancy_status, lmp, created_at")
-    .eq("id", patientId)
-    .maybeSingle();
-
-  if (fetchError) console.error("closePregnancy: patient lookup failed", fetchError);
-  if (fetchError || !patient) {
-    return { error: t(fetchError ? "common.error.generic" : "patientDetail.error.patientNotFound") };
-  }
-
-  // Idempotent rejection: reject if already closed
-  if (
-    patient.status === "delivered" ||
-    patient.status === "closed" ||
-    patient.pregnancy_status === "delivered" ||
-    patient.pregnancy_status === "closed"
-  ) {
-    return { error: t("patientDetail.error.alreadyClosed") };
-  }
-
-  // Check delivery date does not precede LMP
-  if (patient.lmp && data.deliveryDate < patient.lmp) {
-    return { error: t("patientDetail.error.beforeLmp", { lmp: formatDate(patient.lmp, locale) }) };
-  }
-
-  const gestationalAgeWeeks = gaAt(patient.lmp);
-  const newborns = babies.map((b, i) => ({
-    birth_order: i + 1,
-    name: b.name || null,
-    sex: b.sex || null,
-    birth_date: data.deliveryDate,
-    birth_weight_kg: b.birth_weight_kg,
-    gestational_age_weeks: gestationalAgeWeeks,
-    nicu_admission: b.nicu_admission,
-  }));
-
-  // One atomic RPC: closes the pregnancy, skips open ANC care events, creates babies, visits and birth vaccines.
-  const { error: rpcError } = await supabase.rpc("record_delivery", {
-    p_patient_id: patientId,
-    p_delivery: {
-      delivery_date: data.deliveryDate,
-      delivery_mode: data.deliveryMode,
-      closed_by: me.userId,
-      notes: data.notes ?? null,
-    },
-    p_newborns: newborns,
-    p_visits: buildPostnatalVisits(data.deliveryDate),
-    p_vaccines: newborns.flatMap((n) =>
-      BIRTH_VACCINES.map((v) => ({ birth_order: n.birth_order, vaccine: v.code })),
-    ),
-  });
-  if (rpcError) {
-    console.error("closePregnancy: record_delivery failed", rpcError);
-    // A concurrent close lands here; the RPC raises "pregnancy is not active".
-    return { error: t(rpcError.message.includes("not active") ? "patientDetail.error.alreadyClosed" : "common.error.generic") };
-  }
-
-  revalidatePatientViews(patientId);
-  return { error: null };
-}
-
 const optionalPregnancyCount = z.preprocess(
   (value) => typeof value === "string" && !value.trim() ? null : value,
   z.coerce.number().int().nonnegative().max(20).nullable().optional(),
@@ -368,9 +227,6 @@ export async function updatePatient(
   }
   const input = parsed.data;
   if (input.lmp > toISODate(todayInClinicTimezone())) return { error: t("patients.error.lmpFuture") };
-  // Only present when the modal's questionnaire section was opened; absent leaves the stored one untouched.
-  const questionnaire = parseQuestionnaireForm(raw);
-  if (questionnaire && !questionnaire.success) return { error: t("patientDetail.error.invalidInput") };
 
   const cookieStore = await cookies();
   const isDemo = isDemoActive(cookieStore);
@@ -393,7 +249,6 @@ export async function updatePatient(
       rhNegative: input.rhNegative,
       lmp: input.lmp || null,
       edd: finalEdd,
-      ...(questionnaire && { obstetricQuestionnaire: questionnaire.data }),
     });
     revalidatePatientViews(patientId);
     return { error: null };
@@ -447,7 +302,6 @@ export async function updatePatient(
       lmp: input.lmp,
       edd: finalEdd,
       edd_source: input.eddSource,
-      ...(questionnaire && { obstetric_questionnaire: questionnaire.data as unknown as Json }),
     } as unknown as Json,
   });
   if (updateErr) {

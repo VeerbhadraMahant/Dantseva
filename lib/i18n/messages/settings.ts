@@ -1,6 +1,6 @@
 import { defineArea } from "../define";
 
-// Area: clinic settings, thresholds, staff, protocol sign-off, message templates.
+// Area: clinic settings, thresholds, staff, message templates.
 export const settings = defineArea({
   en: {
     "settings.title": "Settings",
@@ -27,7 +27,6 @@ export const settings = defineArea({
     "settings.panel.clinic": "Clinic details",
     "settings.panel.thresholds": "Follow-up thresholds",
     "settings.panel.staff": "Staff",
-    "settings.panel.signoff": "Clinical Lead Protocol Sign-Off (FOGSI / MoHFW)",
     "settings.panel.schedule": "ANC schedule template",
     "settings.panel.templates": "Reminder message templates",
     "settings.schedule.help":
@@ -66,28 +65,6 @@ export const settings = defineArea({
     "settings.schedule.critical": "Critical",
     "settings.schedule.save": "Save",
     "settings.schedule.toast": "Schedule item saved",
-
-    "settings.signoff.title": "Clinical Lead Protocol Sign-Off",
-    "settings.signoff.statusPending": "Sign-off pending (not yet certified)",
-    "settings.signoff.accredited":
-      "Based on FOGSI (Federation of Obstetric and Gynaecological Societies of India) & MoHFW Antenatal Guidelines. Awaiting Clinical Lead sign-off; not yet certified.",
-    "settings.signoff.standard": "Standard:",
-    "settings.signoff.lastAudit": "Last Audit:",
-    "settings.signoff.signatory": "Signatory:",
-    "settings.signoff.signatoryName": "Pending: Clinical Lead",
-    "settings.signoff.apply": "Apply FOGSI Windows",
-    "settings.signoff.applied": "✅ Successfully aligned ANC schedule template & risk thresholds with FOGSI / MoHFW guidelines.",
-    "settings.signoff.error": "Error: {error}",
-    "settings.signoff.governanceTitle": "ANC Schedule Governance",
-    "settings.signoff.governanceBody":
-      "12 milestones (pending sign-off) covering NT scan strictly at 11–13.85w, Anomaly TIFFA at 18–22w, and single-step DIPSI OGTT at 24–28w.",
-    "settings.signoff.riskTitle": "Risk Threshold Justification",
-    "settings.signoff.riskBody":
-      "{atRisk}d missed window flags overdue surveillance; {lost}d triggers lost-to-follow-up tracing to prevent undetected IUGR and pre-eclampsia.",
-    "settings.signoff.rationales": "View 12 Milestones & Evidence Rationales",
-    "settings.signoff.hide": "Hide ▲",
-    "settings.signoff.show": "Show ▼",
-    "settings.signoff.weeks": "Weeks {start} – {end}",
 
     "settings.templates.certTitle": "Multi-lingual Template Clinical Certification",
     "settings.templates.certBadge": "Certified by Clinical Lead",
@@ -155,7 +132,6 @@ export const settings = defineArea({
     "settings.panel.clinic": "क्लिनिक का विवरण",
     "settings.panel.thresholds": "फ़ॉलो-अप सीमा-मान",
     "settings.panel.staff": "स्टाफ़",
-    "settings.panel.signoff": "क्लिनिकल लीड द्वारा प्रोटोकॉल की स्वीकृति (FOGSI / MoHFW)",
     "settings.panel.schedule": "ANC शेड्यूल टेम्पलेट",
     "settings.panel.templates": "रिमाइंडर संदेश टेम्पलेट",
     "settings.schedule.help":
@@ -194,28 +170,6 @@ export const settings = defineArea({
     "settings.schedule.critical": "अति आवश्यक",
     "settings.schedule.save": "सहेजें",
     "settings.schedule.toast": "शेड्यूल आइटम सहेजा गया",
-
-    "settings.signoff.title": "क्लिनिकल लीड द्वारा प्रोटोकॉल की स्वीकृति",
-    "settings.signoff.statusPending": "स्वीकृति लंबित (अभी प्रमाणित नहीं)",
-    "settings.signoff.accredited":
-      "FOGSI (फ़ेडरेशन ऑफ़ ऑब्स्टेट्रिक एंड गायनेकोलॉजिकल सोसाइटीज़ ऑफ़ इंडिया) और MoHFW के प्रसवपूर्व देखभाल दिशानिर्देशों पर आधारित। क्लिनिकल लीड की स्वीकृति लंबित है; अभी प्रमाणित नहीं।",
-    "settings.signoff.standard": "मानक:",
-    "settings.signoff.lastAudit": "पिछली समीक्षा:",
-    "settings.signoff.signatory": "हस्ताक्षरकर्ता:",
-    "settings.signoff.signatoryName": "लंबित: क्लिनिकल लीड",
-    "settings.signoff.apply": "FOGSI सीमाएँ लागू करें",
-    "settings.signoff.applied": "✅ ANC शेड्यूल टेम्पलेट और जोखिम सीमा-मान FOGSI / MoHFW दिशानिर्देशों के अनुसार कर दिए गए।",
-    "settings.signoff.error": "त्रुटि: {error}",
-    "settings.signoff.governanceTitle": "ANC शेड्यूल का मानक",
-    "settings.signoff.governanceBody":
-      "12 पड़ाव (स्वीकृति लंबित): NT स्कैन केवल 11–13.85 सप्ताह में, एनोमली TIFFA 18–22 सप्ताह में और एक-चरण DIPSI OGTT 24–28 सप्ताह में।",
-    "settings.signoff.riskTitle": "जोखिम सीमा-मान का आधार",
-    "settings.signoff.riskBody":
-      "{atRisk} दिन की चूक पर विलंबित जाँच की निगरानी का संकेत मिलता है; {lost} दिन पर संपर्क टूटे मरीज़ की खोज शुरू होती है, ताकि IUGR और प्री-एक्लेम्पसिया का पता चलने से न रह जाए।",
-    "settings.signoff.rationales": "12 पड़ाव और प्रमाण-आधारित कारण देखें",
-    "settings.signoff.hide": "छुपाएँ ▲",
-    "settings.signoff.show": "दिखाएँ ▼",
-    "settings.signoff.weeks": "सप्ताह {start} – {end}",
 
     "settings.templates.certTitle": "बहुभाषी टेम्पलेट का क्लिनिकल प्रमाणन",
     "settings.templates.certBadge": "क्लिनिकल लीड द्वारा प्रमाणित",
@@ -283,7 +237,6 @@ export const settings = defineArea({
     "settings.panel.clinic": "क्लिनिकचा तपशील",
     "settings.panel.thresholds": "पाठपुरावा मर्यादा मूल्ये",
     "settings.panel.staff": "कर्मचारी",
-    "settings.panel.signoff": "क्लिनिकल लीडची प्रोटोकॉल मंजुरी (FOGSI / MoHFW)",
     "settings.panel.schedule": "ANC वेळापत्रक टेम्पलेट",
     "settings.panel.templates": "आठवण संदेश टेम्पलेट",
     "settings.schedule.help":
@@ -322,28 +275,6 @@ export const settings = defineArea({
     "settings.schedule.critical": "अत्यावश्यक",
     "settings.schedule.save": "जतन करा",
     "settings.schedule.toast": "वेळापत्रकातील बाब जतन केली",
-
-    "settings.signoff.title": "क्लिनिकल लीडची प्रोटोकॉल मंजुरी",
-    "settings.signoff.statusPending": "मंजुरी प्रलंबित (अद्याप प्रमाणित नाही)",
-    "settings.signoff.accredited":
-      "FOGSI (फेडरेशन ऑफ ऑब्स्टेट्रिक अँड गायनेकॉलॉजिकल सोसायटीज ऑफ इंडिया) आणि MoHFW च्या प्रसूतीपूर्व काळजी मार्गदर्शक तत्त्वांवर आधारित. क्लिनिकल लीडची मंजुरी प्रलंबित आहे; अद्याप प्रमाणित नाही.",
-    "settings.signoff.standard": "मानक:",
-    "settings.signoff.lastAudit": "शेवटचे पुनरावलोकन:",
-    "settings.signoff.signatory": "स्वाक्षरीकर्ता:",
-    "settings.signoff.signatoryName": "प्रलंबित: क्लिनिकल लीड",
-    "settings.signoff.apply": "FOGSI मर्यादा लागू करा",
-    "settings.signoff.applied": "✅ ANC वेळापत्रक टेम्पलेट आणि जोखीम मर्यादा मूल्ये FOGSI / MoHFW मार्गदर्शक तत्त्वांनुसार केली.",
-    "settings.signoff.error": "त्रुटी: {error}",
-    "settings.signoff.governanceTitle": "ANC वेळापत्रकाचे मानक",
-    "settings.signoff.governanceBody":
-      "12 टप्पे (मंजुरी प्रलंबित): NT स्कॅन फक्त 11–13.85 आठवड्यांत, अ‍ॅनोमली TIFFA 18–22 आठवड्यांत आणि एक-टप्पी DIPSI OGTT 24–28 आठवड्यांत.",
-    "settings.signoff.riskTitle": "जोखीम मर्यादा मूल्यांचे कारण",
-    "settings.signoff.riskBody":
-      "{atRisk} दिवसांची चूक झाल्यास उशीर झालेल्या तपासणीवर लक्ष ठेवले जाते; {lost} दिवसांनी संपर्क तुटलेल्या रुग्णाचा शोध सुरू होतो, म्हणजे IUGR आणि प्री-एक्लेम्पसिया लक्षात येण्यापासून राहत नाहीत.",
-    "settings.signoff.rationales": "12 टप्पे आणि पुराव्यावर आधारित कारणे पाहा",
-    "settings.signoff.hide": "लपवा ▲",
-    "settings.signoff.show": "दाखवा ▼",
-    "settings.signoff.weeks": "आठवडे {start} – {end}",
 
     "settings.templates.certTitle": "बहुभाषिक टेम्पलेटचे क्लिनिकल प्रमाणन",
     "settings.templates.certBadge": "क्लिनिकल लीडने प्रमाणित केलेले",

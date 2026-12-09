@@ -1,7 +1,7 @@
 import { defineArea } from "../define";
 
-// Area: call queue, contact log, WhatsApp bot simulator (staff chrome only; the
-// simulated and reminder message bodies stay in the patient's language).
+// Area: call queue, contact log (staff chrome only; the
+// reminder message bodies stay in the patient's language).
 export const calls = defineArea({
   en: {
     "calls.title": "Call queue",
@@ -35,8 +35,6 @@ export const calls = defineArea({
     "calls.ago.days_one": "{count}d ago",
     "calls.ago.days_other": "{count}d ago",
 
-    "calls.toolbar.bot": "WhatsApp bot",
-    "calls.toolbar.botTitle": "Open WhatsApp Business Bot Simulator to test 2-way patient conversations",
     "calls.toolbar.language": "Message language",
 
     "calls.select.all": "Select all in queue ({count})",
@@ -106,27 +104,6 @@ export const calls = defineArea({
     "calls.log.toast": "Contact logged",
     "calls.log.failed": "Could not log contact",
 
-    "calls.bot.title": "WhatsApp Business Bot Simulator",
-    "calls.bot.badge": "Meta Webhook Ready",
-    "calls.bot.subtitle": "Live 2-way patient simulation · Syncs with Supabase RLS & Call Queue",
-    "calls.bot.closeAria": "Close simulator",
-    "calls.bot.patient": "Patient:",
-    "calls.bot.patientFallback": "Patient",
-    "calls.bot.online": "Online · MatruSetu Verified Care Companion",
-    "calls.bot.reset": "Reset",
-    "calls.bot.resetTitle": "Restart simulation",
-    "calls.bot.encrypted": "TODAY · 256-BIT END-TO-END ENCRYPTED",
-    "calls.bot.name": "MatruSetu Clinic Bot",
-    "calls.bot.quickTitle": "Quick Patient Responses (Click to test):",
-    "calls.bot.send": "Send reply",
-    "calls.bot.webhook": "Webhook Route:",
-    "calls.bot.noticeDispatched": "Dispatched automated WhatsApp reminder → Logged to Supabase contact_log",
-    "calls.bot.noticeRedispatched": "Re-dispatched automated reminder",
-    "calls.bot.noticeConfirmed": "⚡ Supabase contact_log updated: OUTCOME = 'will_visit' (Confirmed)",
-    "calls.bot.noticeCallback": "⚡ Supabase contact_log updated: OUTCOME = 'reached' (Callback Requested)",
-    "calls.bot.noticeInfo": "⚡ Bot replied with clinical preparation guidelines",
-    "calls.bot.noticeError": "Error: {error}",
-
     "calls.error.invalid": "Check the details and try again.",
     "calls.error.invalidRequest": "Invalid request id",
     "calls.error.db": "Database connection failed",
@@ -134,7 +111,6 @@ export const calls = defineArea({
     "calls.error.tooMany": "Cannot batch log more than 100 contacts at a time",
     "calls.error.badOutcome": "Invalid contact outcome selected",
     "calls.error.batchInvalid": "Invalid batch contact input",
-    "calls.error.patientNotFound": "Patient not found",
   },
   hi: {
     "calls.title": "कॉल सूची",
@@ -168,8 +144,6 @@ export const calls = defineArea({
     "calls.ago.days_one": "{count} दिन पहले",
     "calls.ago.days_other": "{count} दिन पहले",
 
-    "calls.toolbar.bot": "WhatsApp बॉट",
-    "calls.toolbar.botTitle": "मरीज़ों से दो-तरफ़ा बातचीत जाँचने के लिए WhatsApp बिज़नेस बॉट सिम्युलेटर खोलें",
     "calls.toolbar.language": "संदेश की भाषा",
 
     "calls.select.all": "सूची में सभी चुनें ({count})",
@@ -239,27 +213,6 @@ export const calls = defineArea({
     "calls.log.toast": "संपर्क दर्ज किया गया",
     "calls.log.failed": "संपर्क दर्ज नहीं हो सका",
 
-    "calls.bot.title": "WhatsApp बिज़नेस बॉट सिम्युलेटर",
-    "calls.bot.badge": "Meta वेबहुक तैयार",
-    "calls.bot.subtitle": "मरीज़ से दो-तरफ़ा लाइव सिमुलेशन · Supabase RLS और कॉल सूची से सिंक",
-    "calls.bot.closeAria": "सिम्युलेटर बंद करें",
-    "calls.bot.patient": "मरीज़:",
-    "calls.bot.patientFallback": "मरीज़",
-    "calls.bot.online": "ऑनलाइन · MatruSetu सत्यापित केयर साथी",
-    "calls.bot.reset": "रीसेट",
-    "calls.bot.resetTitle": "सिमुलेशन फिर से शुरू करें",
-    "calls.bot.encrypted": "आज · 256-बिट एंड-टू-एंड एन्क्रिप्टेड",
-    "calls.bot.name": "MatruSetu क्लिनिक बॉट",
-    "calls.bot.quickTitle": "मरीज़ के त्वरित जवाब (जाँचने के लिए क्लिक करें):",
-    "calls.bot.send": "जवाब भेजें",
-    "calls.bot.webhook": "वेबहुक रूट:",
-    "calls.bot.noticeDispatched": "स्वचालित WhatsApp रिमाइंडर भेजा गया → Supabase contact_log में दर्ज",
-    "calls.bot.noticeRedispatched": "स्वचालित रिमाइंडर दोबारा भेजा गया",
-    "calls.bot.noticeConfirmed": "⚡ Supabase contact_log अपडेट: OUTCOME = 'will_visit' (पुष्टि)",
-    "calls.bot.noticeCallback": "⚡ Supabase contact_log अपडेट: OUTCOME = 'reached' (कॉलबैक का अनुरोध)",
-    "calls.bot.noticeInfo": "⚡ बॉट ने जाँच की तैयारी के निर्देश भेजे",
-    "calls.bot.noticeError": "त्रुटि: {error}",
-
     "calls.error.invalid": "विवरण जाँचकर फिर कोशिश करें।",
     "calls.error.invalidRequest": "अमान्य अनुरोध आईडी",
     "calls.error.db": "डेटाबेस से कनेक्शन नहीं हो सका",
@@ -267,7 +220,6 @@ export const calls = defineArea({
     "calls.error.tooMany": "एक बार में 100 से अधिक संपर्क दर्ज नहीं किए जा सकते",
     "calls.error.badOutcome": "चुना गया संपर्क परिणाम अमान्य है",
     "calls.error.batchInvalid": "सामूहिक संपर्क की जानकारी अमान्य है",
-    "calls.error.patientNotFound": "मरीज़ नहीं मिली",
   },
   mr: {
     "calls.title": "कॉल यादी",
@@ -301,8 +253,6 @@ export const calls = defineArea({
     "calls.ago.days_one": "{count} दिवसापूर्वी",
     "calls.ago.days_other": "{count} दिवसांपूर्वी",
 
-    "calls.toolbar.bot": "WhatsApp बॉट",
-    "calls.toolbar.botTitle": "रुग्णांशी दुतर्फा संवाद तपासण्यासाठी WhatsApp बिझनेस बॉट सिम्युलेटर उघडा",
     "calls.toolbar.language": "संदेशाची भाषा",
 
     "calls.select.all": "यादीतील सर्व निवडा ({count})",
@@ -372,27 +322,6 @@ export const calls = defineArea({
     "calls.log.toast": "संपर्क नोंदवला",
     "calls.log.failed": "संपर्क नोंदवता आला नाही",
 
-    "calls.bot.title": "WhatsApp बिझनेस बॉट सिम्युलेटर",
-    "calls.bot.badge": "Meta वेबहुक तयार",
-    "calls.bot.subtitle": "रुग्णाशी दुतर्फा थेट सिम्युलेशन · Supabase RLS आणि कॉल यादीशी सिंक",
-    "calls.bot.closeAria": "सिम्युलेटर बंद करा",
-    "calls.bot.patient": "रुग्ण:",
-    "calls.bot.patientFallback": "रुग्ण",
-    "calls.bot.online": "ऑनलाइन · MatruSetu सत्यापित केअर सोबती",
-    "calls.bot.reset": "रीसेट",
-    "calls.bot.resetTitle": "सिम्युलेशन पुन्हा सुरू करा",
-    "calls.bot.encrypted": "आज · 256-बिट एंड-टू-एंड एन्क्रिप्टेड",
-    "calls.bot.name": "MatruSetu क्लिनिक बॉट",
-    "calls.bot.quickTitle": "रुग्णाची झटपट उत्तरे (तपासण्यासाठी क्लिक करा):",
-    "calls.bot.send": "उत्तर पाठवा",
-    "calls.bot.webhook": "वेबहुक रूट:",
-    "calls.bot.noticeDispatched": "स्वयंचलित WhatsApp आठवण पाठवली → Supabase contact_log मध्ये नोंद",
-    "calls.bot.noticeRedispatched": "स्वयंचलित आठवण पुन्हा पाठवली",
-    "calls.bot.noticeConfirmed": "⚡ Supabase contact_log अद्यतनित: OUTCOME = 'will_visit' (पुष्टी)",
-    "calls.bot.noticeCallback": "⚡ Supabase contact_log अद्यतनित: OUTCOME = 'reached' (कॉलबॅक विनंती)",
-    "calls.bot.noticeInfo": "⚡ बॉटने तपासणीच्या पूर्वतयारीच्या सूचना पाठवल्या",
-    "calls.bot.noticeError": "त्रुटी: {error}",
-
     "calls.error.invalid": "तपशील तपासा आणि पुन्हा प्रयत्न करा.",
     "calls.error.invalidRequest": "अवैध विनंती आयडी",
     "calls.error.db": "डेटाबेसशी संपर्क होऊ शकला नाही",
@@ -400,7 +329,6 @@ export const calls = defineArea({
     "calls.error.tooMany": "एकावेळी 100 पेक्षा जास्त संपर्क नोंदवता येत नाहीत",
     "calls.error.badOutcome": "निवडलेला संपर्क निकाल अवैध आहे",
     "calls.error.batchInvalid": "सामूहिक संपर्काची माहिती अवैध आहे",
-    "calls.error.patientNotFound": "रुग्ण सापडली नाही",
   },
 });
 

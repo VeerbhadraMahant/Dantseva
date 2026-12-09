@@ -12,7 +12,6 @@ import { normalizeIndianPhone } from "@/lib/whatsapp";
 import { eddFromLmp, lmpField } from "@/lib/pregnancy";
 import { addDemoPatient, getDemoStore } from "@/lib/demo-data";
 import type { CareEventKind } from "@/lib/supabase/enums";
-import { parseQuestionnaireForm } from "@/lib/obstetricQuestionnaire";
 import { getT } from "@/lib/i18n/server";
 import type { Translator } from "@/lib/i18n/translate-client";
 
@@ -79,13 +78,6 @@ export async function createPatient(_prev: ActionResult, formData: FormData): Pr
   const cookieStore = await cookies();
   const isDemo = isDemoActive(cookieStore);
 
-  // Parse questionnaire if present
-  const parsedQuestionnaire = parseQuestionnaireForm(raw);
-  if (parsedQuestionnaire && !parsedQuestionnaire.success) {
-    return { error: t("patientDetail.error.invalidInput") };
-  }
-  const questionnaireData = parsedQuestionnaire?.data;
-
   if (isDemo) {
     if (getDemoStore().patients.some((patient) => (patient.status ?? "active") === "active" && matchesRegistration(patient))) {
       return { error: t("patients.error.duplicate") };
@@ -102,7 +94,6 @@ export async function createPatient(_prev: ActionResult, formData: FormData): Pr
       bloodGroup: input.bloodGroup || null,
       rhNegative: input.rhNegative,
       lmp: input.lmp,
-      obstetricQuestionnaire: questionnaireData,
     });
 
     revalidatePath("/(app)", "layout");
@@ -158,7 +149,6 @@ export async function createPatient(_prev: ActionResult, formData: FormData): Pr
           edd: calculatedEdd,
           edd_source: "lmp",
           created_by: me.userId,
-          obstetric_questionnaire: (questionnaireData ?? null) as unknown as import("@/lib/supabase/types").Json,
         },
         p_care_events: schedule.rows,
       }

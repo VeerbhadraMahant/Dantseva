@@ -4,7 +4,6 @@ import { hasOverdueItems, isAtRisk, isLost } from "@/lib/followUp";
 
 import { memo, useCallback, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import {
   Phone,
   WhatsappLogo,
@@ -12,7 +11,6 @@ import {
   X,
   PhoneCall,
   Translate,
-  Robot,
   CaretDown,
   UsersThree,
   Warning,
@@ -33,12 +31,6 @@ import {
   type ReminderReason,
   type SupportedLanguage,
 } from "@/lib/whatsapp";
-
-// Rarely used modal: loaded only when a simulator is opened.
-const WhatsAppBotSimulator = dynamic(
-  () => import("@/components/WhatsAppBotSimulator").then((m) => m.WhatsAppBotSimulator),
-  { ssr: false },
-);
 
 export interface CallRow {
   id: string;
@@ -98,18 +90,15 @@ export function CallQueue({
   rows,
   initialFilter,
   defaultLang = "en",
-  showSimulator = false,
 }: {
   rows: CallRow[];
   initialFilter: CallFilter;
   defaultLang?: SupportedLanguage;
-  showSimulator?: boolean;
 }) {
   const t = useT();
   const [filter, setFilter] = useState<CallFilter>(initialFilter);
   const [selectedLang, setSelectedLang] = useState<SupportedLanguage>(defaultLang);
   const [quickLogTarget, setQuickLogTarget] = useState<QuickLogTarget | null>(null);
-  const [simulatorPatientId, setSimulatorPatientId] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [logStatusMessage, setLogStatusMessage] = useState<string | null>(null);
 
@@ -238,21 +227,8 @@ export function CallQueue({
             ))}
           </div>
 
-          {/* Action Tools: WhatsApp Bot Simulator & Language Switcher */}
+          {/* Action Tools: Language Switcher */}
           <div className="flex flex-wrap items-center gap-3">
-            {showSimulator && (
-              <button
-                type="button"
-                disabled={visible.length === 0}
-                onClick={() => setSimulatorPatientId(visible[0].id)}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-3.5 text-[13px] font-medium text-[var(--color-foreground)] transition-colors enabled:hover:border-[var(--color-primary)] enabled:hover:text-[var(--color-primary)] disabled:opacity-50"
-                title={t("calls.toolbar.botTitle")}
-              >
-                <Robot size={15} weight="bold" />
-                <span>{t("calls.toolbar.bot")}</span>
-              </button>
-            )}
-
             {/* WhatsApp Language Switcher */}
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("calls.toolbar.language")}>
               <span className="flex items-center gap-1 text-[12px] font-medium text-[var(--color-charcoal)]">
@@ -502,21 +478,6 @@ export function CallQueue({
             )}
           </div>
         </div>
-      )}
-      {/* WhatsApp Business Bot Simulator Modal */}
-      {simulatorPatientId && (
-        <WhatsAppBotSimulator
-          patients={rows.map((r) => ({
-            id: r.id,
-            name: r.name,
-            phone: r.phone,
-            careEventName: r.overdueItems[0] || undefined,
-            reason: r.reason,
-          }))}
-          initialPatientId={simulatorPatientId}
-          initialLang={selectedLang}
-          onClose={() => setSimulatorPatientId(null)}
-        />
       )}
       {/* Sticky Batch Contact Action Bar */}
       {selectedIds.length > 0 && (

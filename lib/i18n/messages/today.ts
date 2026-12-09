@@ -8,7 +8,6 @@ export const today = defineArea({
     "today.welcome": "Welcome back, {name}",
     "today.loading": "Loading today",
     "today.activityUnavailable": "Clinic activity counts are unavailable. Refresh to retry.",
-    "today.postnatalUnavailable": "Postnatal follow-up is unavailable. Refresh to retry.",
 
     // Hero
     "today.hero.title": "Patients due today",
@@ -29,8 +28,6 @@ export const today = defineArea({
     "today.quick.registerCaption": "Register",
     "today.quick.calls": "Call queue",
     "today.quick.callsCaption": "Calls",
-    "today.quick.delivery": "Record delivery",
-    "today.quick.deliveryCaption": "Delivery",
 
     // Week strip + worklist
     "today.week.choose": "Choose a day",
@@ -118,7 +115,6 @@ export const today = defineArea({
     "today.welcome": "वापसी पर स्वागत है, {name}",
     "today.loading": "आज का दिन लोड हो रहा है",
     "today.activityUnavailable": "क्लिनिक की गतिविधियों की संख्या उपलब्ध नहीं है। फिर से लोड करें।",
-    "today.postnatalUnavailable": "प्रसव के बाद की फ़ॉलो-अप जानकारी उपलब्ध नहीं है। फिर से लोड करें।",
 
     "today.hero.title": "आज देय मरीज़",
     "today.hero.ofActive": "कुल {total} सक्रिय गर्भावस्थाओं में से",
@@ -136,8 +132,6 @@ export const today = defineArea({
     "today.quick.registerCaption": "पंजीकरण",
     "today.quick.calls": "कॉल सूची",
     "today.quick.callsCaption": "कॉल",
-    "today.quick.delivery": "प्रसव दर्ज करें",
-    "today.quick.deliveryCaption": "प्रसव",
 
     "today.week.choose": "दिन चुनें",
     "today.week.today": "आज",
@@ -189,7 +183,6 @@ export const today = defineArea({
     "today.row.visitBooked": "विज़िट तय है",
     "today.row.windowClosesShort": "{item} · अवधि समाप्त हो रही है",
 
-
     "today.overview.title": "क्लिनिक का सारांश",
     "today.overview.emptyTitle": "कोई सक्रिय गर्भावस्था नहीं",
     "today.overview.emptyBody": "विज़िट अनुपालन, तिमाही का वितरण और संपर्क के नतीजे यहाँ देखने के लिए मरीज़ पंजीकृत करें।",
@@ -222,7 +215,6 @@ export const today = defineArea({
     "today.welcome": "पुन्हा स्वागत, {name}",
     "today.loading": "आजचा दिवस लोड होत आहे",
     "today.activityUnavailable": "क्लिनिकच्या कामकाजाची आकडेवारी उपलब्ध नाही. पुन्हा लोड करा.",
-    "today.postnatalUnavailable": "प्रसूतीनंतरच्या पाठपुराव्याची माहिती उपलब्ध नाही. पुन्हा लोड करा.",
 
     "today.hero.title": "आज देय असलेले रुग्ण",
     "today.hero.ofActive": "एकूण {total} सक्रिय गर्भावस्थांपैकी",
@@ -240,8 +232,6 @@ export const today = defineArea({
     "today.quick.registerCaption": "नोंदणी",
     "today.quick.calls": "कॉल यादी",
     "today.quick.callsCaption": "कॉल",
-    "today.quick.delivery": "प्रसूती नोंदवा",
-    "today.quick.deliveryCaption": "प्रसूती",
 
     "today.week.choose": "दिवस निवडा",
     "today.week.today": "आज",
@@ -292,7 +282,6 @@ export const today = defineArea({
     "today.row.windowCloses": "{item} · कालावधी संपतो {when}",
     "today.row.visitBooked": "भेट ठरलेली आहे",
     "today.row.windowClosesShort": "{item} · कालावधी संपत आहे",
-
 
     "today.overview.title": "क्लिनिकचा आढावा",
     "today.overview.emptyTitle": "सक्रिय गर्भावस्था नाही",

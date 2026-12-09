@@ -5,7 +5,6 @@ import { NotePencil } from "@phosphor-icons/react";
 import { buttonSecondary } from "@/components/ui";
 import { LazyModalButton } from "@/components/LazyModalButton";
 import { useT } from "@/lib/i18n/provider";
-import type { ObstetricQuestionnaireData } from "@/lib/obstetricQuestionnaire";
 
 // Modal body is loaded on demand (first open / hover / focus) to keep it out of the page's initial JS.
 const loadModal = () => import("@/components/EditPatientModalBody");
@@ -42,5 +41,4 @@ export interface EditPatientData {
   eddSource?: "lmp" | "scan" | "manual" | null;
   /** Row version when the modal was loaded; the save is rejected if the patient changed since. */
   updatedAt?: string;
-  obstetricQuestionnaire?: ObstetricQuestionnaireData | null;
 }

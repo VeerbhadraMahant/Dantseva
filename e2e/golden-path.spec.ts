@@ -47,8 +47,6 @@ test.afterAll(async () => {
       const { error } = await admin.storage.from("documents").remove(docs.map((doc) => doc.storage_path));
       expect(error).toBeNull();
     }
-    const { error: planError } = await admin.from("nutrition_plans").delete().eq("clinic_id", clinicId);
-    expect(planError).toBeNull();
     const { error } = await admin.from("clinics").delete().eq("id", clinicId);
     expect(error).toBeNull();
   }
@@ -60,7 +58,7 @@ test.afterAll(async () => {
   }
 });
 
-test("signup, patient care, nutrition approval, document filing and follow-up use the local clinic", async ({
+test("signup, patient care, document filing and follow-up use the local clinic", async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -133,45 +131,6 @@ test("signup, patient care, nutrition approval, document filing and follow-up us
   await page.getByRole("button", { name: "Save visit", exact: true }).click();
   await expect(page.getByRole("row", { name: /118\/76/ })).toBeVisible();
 
-  const openNutrition = async () => {
-    const button = page.getByRole("button", { name: "Nutrition & diet plan", exact: true });
-    if (!(await button.isVisible())) await page.getByText("More", { exact: true }).click();
-    await button.click();
-    return page.getByRole("dialog", { name: "Personalised nutrition and anaemia plan" });
-  };
-  const nutrition = await openNutrition();
-  await expect(nutrition.getByText(/Hemoglobin: Not recorded/)).toBeVisible();
-  for (const [language, missingHb] of [
-    ["hi", /हीमोग्लोबिन उपलब्ध नहीं है/],
-    ["mr", /हिमोग्लोबिन नोंदलेले नाही/],
-  ] as const) {
-    await nutrition.getByLabel("Draft language").selectOption(language);
-    await nutrition.getByRole("button", { name: "Generate draft" }).click();
-    await expect(nutrition.getByLabel("Editable plan")).toHaveValue(missingHb);
-    await expect(nutrition.getByRole("button", { name: "Confirm & save plan" })).toBeDisabled();
-  }
-  await nutrition.getByLabel("Draft language").selectOption("en");
-  await nutrition.getByRole("button", { name: "Generate draft" }).click();
-  await expect(nutrition.getByLabel("Editable plan")).toHaveValue(/hemoglobin not provided/i);
-  const planText = "Synthetic clinician-reviewed nutrition draft for browser verification.";
-  await nutrition.getByLabel("Editable plan").fill(planText);
-  const savePlan = nutrition.getByRole("button", { name: "Confirm & save plan" });
-  await expect(savePlan).toBeDisabled();
-  await nutrition.getByRole("checkbox", { name: /I am the treating doctor/ }).check();
-  await savePlan.click();
-  await expect(nutrition.getByText("Clinician-reviewed plan saved.")).toBeVisible();
-  const { data: plan, error: planError } = await admin.from("nutrition_plans")
-    .select("hb, plan, source, reviewed_by").eq("patient_id", patientId).single();
-  expect(planError).toBeNull();
-  const doctor = await admin.from("profiles").select("id").eq("clinic_id", clinicId).eq("role", "doctor").single();
-  expect(doctor.error).toBeNull();
-  expect(plan).toMatchObject({ hb: null, plan: planText, source: "general", reviewed_by: doctor.data?.id });
-  await page.goto(`/patients/${patientId}`);
-  const reopenedNutrition = await openNutrition();
-  await reopenedNutrition.getByRole("button", { name: "Load latest saved plan" }).click();
-  await expect(reopenedNutrition.getByLabel("Editable plan")).toHaveValue(planText);
-  await expect(reopenedNutrition.getByText("Clinician-reviewed plan", { exact: true })).toBeVisible();
-
   // --- Document capture: inject a synthetic canvas image with known text
   // (no fixture asset needed), verify OCR recognizes it and it's searchable. ---
   await page.goto("/documents");
@@ -230,47 +189,6 @@ test("signup, patient care, nutrition approval, document filing and follow-up us
   await expect(patientRow.getByText(`${count} overdue`, { exact: true })).toBeVisible();
   await page.goto(`/patients/${patientId}`);
   await expect(page.getByText(`${count} overdue`, { exact: true })).toBeVisible();
-
-  const postpartumName = `E2E Postnatal Patient ${RUN_ID}`;
-  const { data: postpartum, error: postpartumError } = await admin.from("patients").insert({
-    clinic_id: clinicId,
-    name: postpartumName,
-    status: "delivered",
-    pregnancy_status: "delivered",
-    delivery_date: dueDate,
-    delivery_mode: "NVD",
-  }).select("id").single();
-  expect(postpartumError).toBeNull();
-  const { error: newbornError } = await admin.from("newborns").insert({
-    patient_id: postpartum?.id, clinic_id: clinicId, birth_date: dueDate, birth_order: 1, birth_weight_kg: 3,
-  });
-  expect(newbornError).toBeNull();
-  const { error: postnatalVisitError } = await admin.from("postnatal_visits").insert({
-    patient_id: postpartum?.id, clinic_id: clinicId, code: "PNC_D3", due_from: dueDate, due_to: isoDaysAgo(0),
-  });
-  expect(postnatalVisitError).toBeNull();
-  await page.goto("/today");
-  const postpartumLink = page.getByRole("region", { name: "Postnatal follow-up" })
-    .getByRole("link", { name: new RegExp(postpartumName) });
-  await postpartumLink.click();
-  await page.getByRole("button", { name: "Record Day 3 check" }).click();
-  const visit = page.getByRole("dialog");
-  await visit.getByLabel("Notes", { exact: true }).fill("Synthetic postnatal visit.");
-  await visit.getByRole("button", { name: "Save visit" }).click();
-  await expect(visit).toBeHidden();
-  const completed = await admin.from("postnatal_visits").select("completed_at, completed_by")
-    .eq("patient_id", postpartum?.id).eq("code", "PNC_D3").single();
-  expect(completed.error).toBeNull();
-  expect(completed.data?.completed_at).toBeTruthy();
-  expect(completed.data?.completed_by).toBe(doctor.data?.id);
-  await page.getByRole("button", { name: "View or edit Day 3 check" }).click();
-  await visit.getByLabel("Notes", { exact: true }).fill("Synthetic postnatal visit updated.");
-  await visit.getByRole("button", { name: "Save visit" }).click();
-  await expect(visit).toBeHidden();
-  const revised = await admin.from("postnatal_visits").select("completed_at, completed_by, notes")
-    .eq("patient_id", postpartum?.id).eq("code", "PNC_D3").single();
-  expect(revised.error).toBeNull();
-  expect(revised.data).toEqual({ ...completed.data, notes: "Synthetic postnatal visit updated." });
 });
 
 function isoDaysAgo(days: number): string {

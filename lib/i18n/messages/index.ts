@@ -12,9 +12,6 @@ import { documents } from "./documents";
 import { opd } from "./opd";
 import { settings } from "./settings";
 import { clinical } from "./clinical";
-import { delivery } from "./delivery";
-import { postnatal } from "./postnatal";
-import { postnatalSummary } from "./postnatal-summary";
 import type { Locale } from "../config";
 
 import * as commonMod from "./common";
@@ -31,9 +28,6 @@ import * as documentsMod from "./documents";
 import * as opdMod from "./opd";
 import * as settingsMod from "./settings";
 import * as clinicalMod from "./clinical";
-import * as deliveryMod from "./delivery";
-import * as postnatalMod from "./postnatal";
-import * as postnatalSummaryMod from "./postnatal-summary";
 
 /** Every area, by name. To add an area, add its file and one line here. */
 export const AREAS = {
@@ -51,9 +45,6 @@ export const AREAS = {
   opd,
   settings,
   clinical,
-  delivery,
-  postnatal,
-  postnatalSummary,
 } as const;
 
 /** Each area file's optional `untranslated` allow-list (parity test unions these). */
@@ -72,9 +63,6 @@ export const AREA_UNTRANSLATED: Record<keyof typeof AREAS, readonly string[]> = 
   opd: opdMod.untranslated,
   settings: settingsMod.untranslated,
   clinical: clinicalMod.untranslated,
-  delivery: deliveryMod.untranslated,
-  postnatal: postnatalMod.untranslated,
-  postnatalSummary: postnatalSummaryMod.untranslated,
 };
 
 type Areas = (typeof AREAS)[keyof typeof AREAS];

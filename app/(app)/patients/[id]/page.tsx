@@ -22,11 +22,7 @@ import { getCurrentUser, isDemoActive } from "@/lib/auth";
 import { MarkDoneButton } from "@/components/MarkDoneButton";
 import { VisitForm } from "@/components/VisitForm";
 import { PregnancyTimeline } from "@/components/PregnancyTimeline";
-import { MotherHealthCardButton } from "@/components/MotherHealthCard";
-import { NutritionDietButton } from "@/components/NutritionDietModal";
-import { ClosePregnancyForm } from "@/components/ClosePregnancyForm";
 import { EditPatientButton } from "@/components/EditPatientModal";
-import { VitalsTrendCharts } from "@/components/VitalsTrendCharts";
 import { PatientDetailInteractive } from "@/components/PatientDetailInteractive";
 import { DocumentUploader } from "@/components/DocumentUploader";
 import { OcrRetryButton } from "@/components/OcrRetryButton";
@@ -34,10 +30,7 @@ import { OcrPageReview } from "@/components/OcrPageReview";
 import { DeleteDocumentButton } from "@/components/DeleteDocumentButton";
 import { Panel, Tag, Empty, SEVERITY_TONE, buttonPrimary, buttonSecondary, card, pageBody, th, td, type Tone } from "@/components/ui";
 import type { CareEventStatus, ContactOutcome, FollowUpRisk } from "@/lib/supabase/enums";
-import { getDemoPatientDetail } from "@/lib/demo-data";
-import { demoVisitsToRecords } from "@/lib/obstetricReportData";
-import { getPatientPostnatal } from "@/lib/postnatalData";
-import { PostnatalPanel } from "@/components/postnatal/PostnatalPanel";
+import { demoVisitsToRecords, getDemoPatientDetail } from "@/lib/demo-data";
 import { readPatientHistory } from "@/lib/patientHistory";
 
 const STATUS_TONE: Record<CareEventStatus, Tone> = {
@@ -204,21 +197,15 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
 
   const visitList = visits ?? [];
   const latest = visitList[0];
-  const questionnaire = ((isDemo
-    ? (patient as unknown as { obstetricQuestionnaire?: unknown }).obstetricQuestionnaire
-    : patient.obstetric_questionnaire) ?? null) as import("@/lib/obstetricQuestionnaire").ObstetricQuestionnaireData | null;
   const flags = sortFlags([
     ...(latest ? vitalsFlags({ bpSys: latest.bp_sys, bpDia: latest.bp_dia, hb: latest.hb, fhr: latest.fhr }) : []),
-    ...patientFlags({ age: patient.age, gravida: patient.gravida, rhNegative: patient.rh_negative, bloodGroup: patient.blood_group, gaWeeks: ga?.weeks ?? null, questionnaire }),
+    ...patientFlags({ age: patient.age, gravida: patient.gravida, rhNegative: patient.rh_negative, bloodGroup: patient.blood_group, gaWeeks: ga?.weeks ?? null }),
   ]);
   const alertFlags = localizeFlags(flags, t);
 
-  const [{ data: clinic }, postnatal] = await Promise.all([
-    supabase
-      ? supabase.from("clinics").select("name, message_templates").eq("id", patient.clinic_id).single()
-      : { data: null },
-    isClosed ? getPatientPostnatal(id) : null,
-  ]);
+  const { data: clinic } = supabase
+    ? await supabase.from("clinics").select("name, message_templates").eq("id", patient.clinic_id).single()
+    : { data: null };
 
   const clinicTemplates = (clinic?.message_templates ?? {}) as MessageTemplates;
   const defaultLang = clinicTemplates.default_lang ?? "en";
@@ -325,36 +312,7 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
                     lmp: patient.lmp,
                     edd: patient.edd,
                     eddSource: (patient.edd_source as "lmp" | "scan" | "manual") || "lmp",
-                    obstetricQuestionnaire: questionnaire,
                     updatedAt: patient.updated_at,
-                  }}
-                />
-                <MotherHealthCardButton
-                  patient={{
-                    id: patient.id,
-                    name: patient.name,
-                    clinicPatientNo: patient.clinic_patient_no,
-                    age: patient.age,
-                    phone: patient.phone,
-                    altPhone: patient.alt_phone,
-                    bloodGroup: patient.blood_group,
-                    rhNegative: patient.rh_negative,
-                    edd: eddIso ? formatShortDate(eddIso, locale) : null,
-                    gaLabel: ga ? `${formatGALocalized(ga, t)} · ${t("clinical.trimester.short", { n: trimester(ga) })}` : null,
-                    gravida: patient.gravida,
-                    para: patient.para,
-                    clinicName: me.clinicName,
-                  }}
-                />
-                <NutritionDietButton
-                  data={{
-                    patientId: patient.id,
-                    patientName: patient.name,
-                    phone: patient.phone,
-                    gaWeeks: ga?.weeks ?? null,
-                    trimester: ga ? trimester(ga) : null,
-                    hb: latest?.hb ?? null,
-                    clinicName: me.clinicName,
                   }}
                 />
                 {tel && (
@@ -363,18 +321,6 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
                   </a>
                 )}
                 {visitWorkspace}
-                {!isClosed && (
-                  <ClosePregnancyForm
-                    patient={{
-                      id: patient.id,
-                      name: patient.name,
-                      clinicPatientNo: patient.clinic_patient_no,
-                      lmp: patient.lmp,
-                      edd: eddIso,
-                    }}
-                    todayIso={toISODate(today)}
-                  />
-                )}
               </div>
             </details>
           </div>
@@ -472,7 +418,6 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
             </div>
           </div>
         )}
-        {postnatal && <PostnatalPanel patientId={id} motherName={patient.name} data={postnatal} />}
         {flags.length > 0 && (
           <div className={`flex flex-wrap items-center gap-2 px-4 py-3 ${card}`}>
             <span className="mr-1 text-[13px] font-semibold text-[var(--color-foreground)]">{t("patientDetail.alerts.title")}</span>
@@ -499,13 +444,6 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
             <PregnancyTimeline lmp={patient.lmp!} gaDays={ga.days} events={events} />
           </Panel>
         )}
-
-        <VitalsTrendCharts
-          visits={visitList}
-          lmp={patient.lmp}
-          edd={eddIso}
-          patientName={patient.name}
-        />
 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <div className="space-y-5">

@@ -1,8 +1,11 @@
 import { spawnSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
 
-// Task 4 extends this list with the routes of the other retired features.
-const RETIRED = ["/listen", "/consult", "/api/voice-vitals", "/api/consultations"];
+// Retired features: voice, consultation, postnatal, nutrition, ASHA, delivery closure.
+const RETIRED = [
+  "/listen", "/consult", "/api/voice-vitals", "/api/consultations",
+  "/postnatal-summary", "postnatal-actions", "nutrition-actions", "asha-actions", "record_delivery",
+];
 
 describe("retired routes", () => {
   it.each(RETIRED)("nothing links to or calls %s", (route) => {

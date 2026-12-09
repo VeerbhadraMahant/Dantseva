@@ -8,7 +8,6 @@ import { ScheduleItemRow } from "@/components/settings/ScheduleItemRow";
 import { StaffInviteForm } from "@/components/settings/StaffInviteForm";
 import { RemoveStaffButton } from "@/components/settings/RemoveStaffButton";
 import { MessageTemplatesForm } from "@/components/settings/MessageTemplatesForm";
-import { ClinicalProtocolSignOff } from "@/components/settings/ClinicalProtocolSignOff";
 import Link from "next/link";
 import { GearSix, UserCircle } from "@phosphor-icons/react/dist/ssr";
 import { PageHeader, Panel, Tag, buttonSecondary, card, pageBody } from "@/components/ui";
@@ -99,11 +98,6 @@ export default async function SettingsPage() {
             </ul>
             {!me.isDemo && <div className="p-4 pt-1"><StaffInviteForm /></div>}
           </Panel>
-          {!me.isDemo && (
-            <Panel title={t("settings.panel.signoff")}>
-              <div className="p-4 pt-1"><ClinicalProtocolSignOff /></div>
-            </Panel>
-          )}
         </div>
 
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-2">

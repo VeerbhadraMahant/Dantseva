@@ -22,10 +22,6 @@ export const documents = defineArea({
     "documents.ocr.retry": "Read again",
     "documents.processed": "Processed · filed to patients",
     "documents.empty.processed": "Nothing filed yet.",
-    "documents.values.title": "Extracted values - please verify",
-    "documents.values.hint": "Read automatically from the scan and may be wrong. Check against the original. Not added to the patient record.",
-    "documents.values.check": "Check",
-    "documents.values.misread": "Likely misread",
 
     "documents.sourceTag.camera": "Photographed",
     "documents.sourceTag.whatsapp": "WhatsApp image",
@@ -88,10 +84,6 @@ export const documents = defineArea({
     "documents.ocr.retry": "फिर से पढ़ें",
     "documents.processed": "प्रोसेस हुए · मरीज़ से जुड़े",
     "documents.empty.processed": "अभी कुछ जुड़ा नहीं है।",
-    "documents.values.title": "निकाले गए मान - कृपया जाँचें",
-    "documents.values.hint": "स्कैन से अपने-आप पढ़े गए हैं और गलत हो सकते हैं। मूल से मिलान करें। मरीज़ के रिकॉर्ड में नहीं जोड़े गए।",
-    "documents.values.check": "जाँचें",
-    "documents.values.misread": "शायद गलत पढ़ा",
 
     "documents.sourceTag.camera": "फ़ोटो खींची",
     "documents.sourceTag.whatsapp": "WhatsApp तस्वीर",
@@ -154,10 +146,6 @@ export const documents = defineArea({
     "documents.ocr.retry": "पुन्हा वाचा",
     "documents.processed": "प्रक्रिया झालेले · रुग्णांशी जोडलेले",
     "documents.empty.processed": "अजून काही जोडलेले नाही.",
-    "documents.values.title": "काढलेली मूल्ये - कृपया तपासा",
-    "documents.values.hint": "स्कॅनवरून आपोआप वाचलेली असून चुकीची असू शकतात. मूळ कागदाशी पडताळा. रुग्णाच्या नोंदीत जोडलेली नाहीत.",
-    "documents.values.check": "तपासा",
-    "documents.values.misread": "कदाचित चुकीचे वाचले",
 
     "documents.sourceTag.camera": "फोटो काढला",
     "documents.sourceTag.whatsapp": "WhatsApp प्रतिमा",

@@ -1,19 +1,18 @@
 import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 import type { MessageKey } from "@/lib/i18n/messages";
-import { ClipboardText, PhoneCall, UserPlus } from "@phosphor-icons/react/dist/ssr";
+import { PhoneCall, UserPlus } from "@phosphor-icons/react/dist/ssr";
 
 const ACTIONS = [
   { href: "/patients/new", label: "today.quick.register", caption: "today.quick.registerCaption", Icon: UserPlus },
   { href: "/calls", label: "today.quick.calls", caption: "today.quick.callsCaption", Icon: PhoneCall },
-  { href: "/patients?f=term", label: "today.quick.delivery", caption: "today.quick.deliveryCaption", Icon: ClipboardText },
 ] as const satisfies readonly { href: string; label: MessageKey; caption: MessageKey; Icon: unknown }[];
 
 /** Shortcut tiles: icon plus a one-word caption; the full label is the accessible name and tooltip. */
 export async function QuickActions() {
   const { t } = await getT();
   return (
-    <nav aria-label={t("today.quick.label")} className="grid grid-cols-3 gap-3">
+    <nav aria-label={t("today.quick.label")} className="grid grid-cols-2 gap-3">
       {ACTIONS.map(({ href, label, caption, Icon }) => (
         <Link
           key={href}

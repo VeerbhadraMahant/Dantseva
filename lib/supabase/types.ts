@@ -1057,16 +1057,6 @@ export type Database = {
         Args: { p_patient: Json; p_care_events: Json }
         Returns: string
       }
-      record_delivery: {
-        Args: {
-          p_patient_id: string
-          p_delivery: Json
-          p_newborns: Json
-          p_visits: Json
-          p_vaccines: Json
-        }
-        Returns: undefined
-      }
     }
     Enums: {
       [_ in never]: never

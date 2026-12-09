@@ -6,7 +6,6 @@ import { createClient } from "@/lib/supabase/server";
 import { gestationalAge, type GestationalAge } from "@/lib/pregnancy";
 import { todayInClinicTimezone, toISODate, WORKLIST_DAYS } from "@/lib/today";
 import { parseLocalDate, daysBetween } from "@/lib/format";
-import type { ObstetricQuestionnaireData } from "@/lib/obstetricQuestionnaire";
 import { patientFlags, vitalsFlags, sortFlags, type ClinicalFlag } from "@/lib/clinical";
 import type { CareEventStatus, FollowUpRisk } from "@/lib/supabase/enums";
 import { isDemoActive } from "@/lib/auth";
@@ -78,7 +77,7 @@ export const getClinicSnapshot = cache(async () => {
   const [patients, events, risks, visits] = await Promise.all([
     readAllPages((after, size) => {
       const query = supabase.from("patients")
-        .select("id, name, phone, clinic_patient_no, age, gravida, para, rh_negative, blood_group, lmp, edd, created_at, obstetric_questionnaire")
+        .select("id, name, phone, clinic_patient_no, age, gravida, para, rh_negative, blood_group, lmp, edd, created_at")
         .eq("status", "active").order("id").limit(size);
       return after === null ? query : query.gt("id", after);
     }, (row) => row.id).catch(logRead("patients")),
@@ -159,7 +158,7 @@ export const getClinicSnapshot = cache(async () => {
       createdAt: p.created_at ?? null,
       flags: sortFlags([
         ...(latestVisit ? vitalsFlags(latestVisit) : []),
-        ...patientFlags({ age: p.age, gravida: p.gravida, rhNegative: p.rh_negative, bloodGroup: p.blood_group, gaWeeks: ga?.weeks ?? null, questionnaire: p.obstetric_questionnaire as ObstetricQuestionnaireData | null }),
+        ...patientFlags({ age: p.age, gravida: p.gravida, rhNegative: p.rh_negative, bloodGroup: p.blood_group, gaWeeks: ga?.weeks ?? null }),
       ]),
     };
   });

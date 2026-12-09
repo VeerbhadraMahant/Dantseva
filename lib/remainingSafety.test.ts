@@ -1,11 +1,8 @@
 import { describe, it, expect, vi } from "vitest";
-import { ashaContactLabel } from "./ashaContact";
 import { processPages, pageText, isPageCoverage } from "./ocrPages";
 import { recoverDocumentInsert } from "./storageRollback";
-import { generalNutritionDraft, nutritionDraftInput } from "./nutritionDraft";
 
 describe("remaining clinical safety", () => {
-  it("does not invent a missing ASHA contact", () => { expect(ashaContactLabel(null, null)).toBe("Not assigned"); expect(ashaContactLabel(" ", "")).toBe("Not assigned"); });
   it("preserves all three pages, even after page two fails", async () => {
     const read = vi.fn(async (page: number) => {
       if (page === 2) throw new Error("render failure");
@@ -36,15 +33,5 @@ describe("remaining clinical safety", () => {
     expect(await recoverDocumentInsert({ find: async () => ({ id: "existing" }), remove, enqueue })).toEqual({ kind: "recovered", id: "existing" });
     expect(await recoverDocumentInsert({ find: async () => { throw new Error(); }, remove, enqueue })).toEqual({ kind: "queued", queued: true });
     expect(remove).not.toHaveBeenCalled(); expect(enqueue).toHaveBeenCalledOnce();
-  });
-  it("preserves diet restrictions for review and uses the selected language", () => {
-    const input = nutritionDraftInput.parse({ hb: null, trimester: 2, preferences: "Vegetarian", restrictions: "Peanut allergy", language: "mr" });
-    expect(generalNutritionDraft(input)).toContain("हिमोग्लोबिन नोंदलेले नाही");
-    expect(generalNutritionDraft(input)).toContain("Vegetarian");
-    expect(generalNutritionDraft(input)).toContain("Peanut allergy");
-  });
-  it("never invents Hb in deterministic fallback", () => {
-    const input = nutritionDraftInput.parse({ hb: null, trimester: 2, preferences: "", restrictions: "", language: "en" });
-    expect(input.hb).toBeNull(); expect(generalNutritionDraft(input)).toContain("hemoglobin not provided"); expect(generalNutritionDraft(input)).not.toContain("10.5");
   });
 });

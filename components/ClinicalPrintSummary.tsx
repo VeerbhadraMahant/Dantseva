@@ -1,9 +1,8 @@
-import { ashaContactLabel } from "@/lib/ashaContact";
 import type { OnePagePatientReportProps } from "./OnePagePatientReport";
 import { formatDate } from "@/lib/format";
 
 /** A bounded clinical handoff, not a substitute for the full patient record. */
-export function ClinicalPrintSummary({ patient, visits, careEvents, riskFlags, scans, questionnaire, isDemo }: OnePagePatientReportProps) {
+export function ClinicalPrintSummary({ patient, visits, careEvents, riskFlags, isDemo }: OnePagePatientReportProps) {
   const last = visits[0];
   const show = (v: unknown) => v === null || v === undefined || v === "" ? "—" : String(v);
   const date = (v: string | null | undefined) => v ? formatDate(v) : "—";
@@ -23,8 +22,7 @@ export function ClinicalPrintSummary({ patient, visits, careEvents, riskFlags, s
       <div><dt>Fundal height (cm)</dt><dd>{show(last?.fundalHeight)}</dd></div><div><dt>Recorded visits</dt><dd>{visits.length} · latest shown; review full history</dd></div>
     </dl><p>Detailed visit notes and previous measurements: consult full patient record.</p></section>
     <section><h2>Clinical alerts</h2><p>{riskFlags.length ? riskFlags.join(" · ") : "No recorded alerts — clinical status not established by missing measurements."}</p><p>Follow-up status: {patient.risk === "on_track" ? "On track for recorded follow-up only (not a clinical risk assessment)" : patient.risk === "at_risk" ? "Follow-up at risk" : "Lost to follow-up"}.</p></section>
-    <section><h2>Recorded obstetric / family history</h2><p>{questionnaire ? `Previous delivery: ${show(questionnaire.previousDeliveryMode)} · Prior complications: ${questionnaire.priorComplications?.join(", ") || "—"} · Family history: ${questionnaire.familyComplications?.join(", ") || "—"}` : "— Not recorded"}</p><p>Review full intake history, clinician notes, and screening status in patient record.</p></section>
-    <section><h2>Diagnostics and care events</h2><p>{scans.length ? `${scans.length} diagnostic entries — inspect full reports and original images.` : "No verified diagnostic summary recorded — consult original patient documents."}</p><p>{due.length} due/overdue event(s). {due.slice(0, 3).map(e => `${e.name} (${e.status})`).join(" · ")}{due.length > 3 ? ` · ${due.length - 3} additional due/overdue events: consult full schedule.` : ""}</p></section>
-    <section><h2>Care coordination</h2><p>ASHA: {ashaContactLabel(patient.ashaName, patient.ashaPhone)}</p><p>Clinical review required. This is a concise summary, not a complete chart or a signed prescription.</p></section>
+    <section><h2>Diagnostics and care events</h2><p>Diagnostic reports: consult original patient documents.</p><p>{due.length} due/overdue event(s). {due.slice(0, 3).map(e => `${e.name} (${e.status})`).join(" · ")}{due.length > 3 ? ` · ${due.length - 3} additional due/overdue events: consult full schedule.` : ""}</p></section>
+    <section><h2>Care coordination</h2><p>Clinical review required. This is a concise summary, not a complete chart or a signed prescription.</p></section>
   </article>;
 }

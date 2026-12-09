@@ -56,12 +56,11 @@ describe("clinical report page", () => {
     }));
   });
 
-  it("prints an empty chart without clinical findings, history or contacts", async () => {
+  it("prints an empty chart without clinical findings", async () => {
     const html = await renderReport();
     expect(html).toContain("Synthetic empty chart");
-    expect(html).toContain("No verified diagnostic summary recorded");
+    expect(html).toContain("consult original patient documents");
     expect(html).toContain("No recorded alerts");
-    expect(html).toContain("Not assigned");
     expect(html).not.toContain("10.5");
   });
 

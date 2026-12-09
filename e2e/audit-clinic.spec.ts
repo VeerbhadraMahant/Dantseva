@@ -25,18 +25,6 @@ test("mobile queue requires an explicit action to call and offers a direct outco
   await expect(row.getByRole("combobox", { name: "Outcome" })).toBeVisible();
 });
 
-test("the WhatsApp simulator is available only in the opt-in demo queue", async ({ page }) => {
-  await page.goto("/calls");
-  const main = page.getByRole("main");
-  await expect(main.getByRole("heading", { name: "Call queue" })).toBeVisible();
-  await expect(main.getByRole("button", { name: /WhatsApp bot/i })).toHaveCount(0);
-  await page.goto("/calls?simulator=1");
-  const simulator = main.getByRole("button", { name: "WhatsApp bot", exact: true });
-  await expect(simulator).toBeVisible();
-  await simulator.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-});
-
 test("Documents show distinguishable previews and file assigned pages out of the inbox", async ({ page }) => {
   const main = page.getByRole("main");
   await page.goto("/documents?q=OBSTETRIC");

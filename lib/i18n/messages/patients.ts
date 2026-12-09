@@ -1,6 +1,6 @@
 import { defineArea } from "../define";
 
-// Area: patient list, registration, edit modal, QR scan and health card.
+// Area: patient list, registration, edit modal and QR scan.
 // Keys are prefixed "patients." (flat dotted keys). Every key needs en + hi + mr.
 // See docs/I18N.md and lib/i18n/GLOSSARY.md.
 export const patients = defineArea({
@@ -47,7 +47,6 @@ export const patients = defineArea({
     "patients.table.showMore": "Show more ({count} remaining)",
     "patients.table.showing": "Showing {shown} of {visible}",
     "patients.table.showingMatching": "Showing {shown} of {visible} matching ({total} total)",
-
 
     // Register patient form
     "patients.new.title": "Register patient",
@@ -121,7 +120,6 @@ export const patients = defineArea({
     "patients.edit.rhProtocolBody":
       "Anti-D prophylaxis injection milestone at 28 weeks will be automatically verified in the ANC schedule.",
     "patients.edit.cancel": "Cancel",
-    "patients.edit.addQuestionnaire": "Add obstetric questionnaire",
     "patients.edit.save": "Save & recalculate",
 
     // QR scanner
@@ -151,30 +149,6 @@ export const patients = defineArea({
       "Hold the mother's health card QR code or WhatsApp photo in front of the camera to instantly pull up her pregnancy timeline and ANC records.",
     "patients.scan.perkMatch": "Instant OPD match",
     "patients.scan.perkNoType": "Zero-typing check-in",
-
-    // Mother health card
-    "patients.card.buttonTitle": "View and print mother's QR health ID card",
-    "patients.card.button": "Health card & QR",
-    "patients.card.dialogLabel": "Mother's digital health card",
-    "patients.card.title": "Mother & child QR health pass",
-    "patients.card.subtitle": "OPD fast-track check-in ID",
-    "patients.card.close": "Close",
-    "patients.card.qrAlt": "QR code for {name}",
-    "patients.card.clinicFallback": "MatruSetu Maternal Health",
-    "patients.card.passTitle": "Mother & child health pass",
-    "patients.card.verified": "VERIFIED",
-    "patients.card.motherName": "Mother's name",
-    "patients.card.age": "Age",
-    "patients.card.ageYears": "{age} yrs",
-    "patients.card.bloodGroup": "Blood group",
-    "patients.card.gestationalAge": "Gestational age",
-    "patients.card.edd": "Est. due date (EDD)",
-    "patients.card.scanAtDesk": "Scan at OPD desk",
-    "patients.card.bringEveryVisit": "Bring to every OPD visit",
-    "patients.card.idLabel": "ID: {id}",
-    "patients.card.printHint": "Print this card or save the QR image to share on WhatsApp with the mother.",
-    "patients.card.saveQr": "Save QR image",
-    "patients.card.print": "Print health card",
   },
   hi: {
     "patients.title": "मरीज़",
@@ -216,7 +190,6 @@ export const patients = defineArea({
     "patients.table.showMore": "और दिखाएँ ({count} शेष)",
     "patients.table.showing": "{visible} में से {shown} दिख रही हैं",
     "patients.table.showingMatching": "मेल खाती {visible} में से {shown} दिख रही हैं (कुल {total})",
-
 
     "patients.new.title": "मरीज़ पंजीकृत करें",
     "patients.new.meta": "सहेजने पर LMP से ANC कार्यक्रम अपने आप बन जाता है।",
@@ -287,7 +260,6 @@ export const patients = defineArea({
     "patients.edit.rhProtocolBody":
       "28 सप्ताह पर एंटी-D इंजेक्शन का पड़ाव ANC कार्यक्रम में अपने आप जाँचा जाएगा।",
     "patients.edit.cancel": "रद्द करें",
-    "patients.edit.addQuestionnaire": "प्रसूति प्रश्नावली जोड़ें",
     "patients.edit.save": "सहेजें और दोबारा गणना करें",
 
     "patients.qr.buttonTitle": "रिसेप्शन पर माँ का QR हेल्थ कार्ड स्कैन करें",
@@ -315,29 +287,6 @@ export const patients = defineArea({
       "माँ के हेल्थ कार्ड का QR कोड या WhatsApp फ़ोटो कैमरे के सामने रखें, उसकी गर्भावस्था की समयरेखा और ANC रिकॉर्ड तुरंत खुल जाएँगे।",
     "patients.scan.perkMatch": "OPD में तुरंत पहचान",
     "patients.scan.perkNoType": "बिना टाइप किए चेक-इन",
-
-    "patients.card.buttonTitle": "माँ का QR हेल्थ ID कार्ड देखें और प्रिंट करें",
-    "patients.card.button": "हेल्थ कार्ड और QR",
-    "patients.card.dialogLabel": "माँ का डिजिटल हेल्थ कार्ड",
-    "patients.card.title": "माँ और शिशु का QR हेल्थ पास",
-    "patients.card.subtitle": "OPD में तेज़ चेक-इन ID",
-    "patients.card.close": "बंद करें",
-    "patients.card.qrAlt": "{name} का QR कोड",
-    "patients.card.clinicFallback": "MatruSetu मातृ स्वास्थ्य",
-    "patients.card.passTitle": "माँ और शिशु का हेल्थ पास",
-    "patients.card.verified": "सत्यापित",
-    "patients.card.motherName": "माँ का नाम",
-    "patients.card.age": "आयु",
-    "patients.card.ageYears": "{age} वर्ष",
-    "patients.card.bloodGroup": "ब्लड ग्रुप",
-    "patients.card.gestationalAge": "गर्भकालीन आयु",
-    "patients.card.edd": "प्रसव की अनुमानित तारीख़ (EDD)",
-    "patients.card.scanAtDesk": "OPD डेस्क पर स्कैन करें",
-    "patients.card.bringEveryVisit": "हर OPD विज़िट पर साथ लाएँ",
-    "patients.card.idLabel": "ID: {id}",
-    "patients.card.printHint": "इस कार्ड को प्रिंट करें या QR इमेज सहेजकर WhatsApp पर माँ को भेजें।",
-    "patients.card.saveQr": "QR इमेज सहेजें",
-    "patients.card.print": "हेल्थ कार्ड प्रिंट करें",
   },
   mr: {
     "patients.title": "रुग्ण",
@@ -379,7 +328,6 @@ export const patients = defineArea({
     "patients.table.showMore": "आणखी दाखवा ({count} बाकी)",
     "patients.table.showing": "{visible} पैकी {shown} दाखवले आहेत",
     "patients.table.showingMatching": "जुळणाऱ्या {visible} पैकी {shown} दाखवले आहेत (एकूण {total})",
-
 
     "patients.new.title": "रुग्ण नोंदवा",
     "patients.new.meta": "जतन केल्यावर LMP वरून ANC वेळापत्रक आपोआप तयार होते.",
@@ -450,7 +398,6 @@ export const patients = defineArea({
     "patients.edit.rhProtocolBody":
       "28 आठवड्यांचा अँटी-D इंजेक्शनचा टप्पा ANC वेळापत्रकात आपोआप तपासला जाईल.",
     "patients.edit.cancel": "रद्द करा",
-    "patients.edit.addQuestionnaire": "प्रसूती प्रश्नावली जोडा",
     "patients.edit.save": "जतन करा आणि पुन्हा गणना करा",
 
     "patients.qr.buttonTitle": "रिसेप्शनवर मातेचे QR हेल्थ कार्ड स्कॅन करा",
@@ -478,29 +425,6 @@ export const patients = defineArea({
       "मातेच्या हेल्थ कार्डचा QR कोड किंवा WhatsApp फोटो कॅमेऱ्यासमोर धरा; तिची गर्भावस्थेची कालरेषा आणि ANC नोंदी लगेच उघडतील.",
     "patients.scan.perkMatch": "OPD मध्ये लगेच ओळख",
     "patients.scan.perkNoType": "टाइप न करता चेक-इन",
-
-    "patients.card.buttonTitle": "मातेचे QR हेल्थ ID कार्ड पहा आणि प्रिंट करा",
-    "patients.card.button": "हेल्थ कार्ड आणि QR",
-    "patients.card.dialogLabel": "मातेचे डिजिटल हेल्थ कार्ड",
-    "patients.card.title": "माता आणि बाळाचा QR हेल्थ पास",
-    "patients.card.subtitle": "OPD मध्ये जलद चेक-इन ID",
-    "patients.card.close": "बंद करा",
-    "patients.card.qrAlt": "{name} यांचा QR कोड",
-    "patients.card.clinicFallback": "MatruSetu मातृ आरोग्य",
-    "patients.card.passTitle": "माता आणि बाळाचा हेल्थ पास",
-    "patients.card.verified": "सत्यापित",
-    "patients.card.motherName": "मातेचे नाव",
-    "patients.card.age": "वय",
-    "patients.card.ageYears": "{age} वर्षे",
-    "patients.card.bloodGroup": "रक्तगट",
-    "patients.card.gestationalAge": "गर्भावधी",
-    "patients.card.edd": "प्रसूतीची अपेक्षित तारीख (EDD)",
-    "patients.card.scanAtDesk": "OPD डेस्कवर स्कॅन करा",
-    "patients.card.bringEveryVisit": "प्रत्येक OPD भेटीला सोबत आणा",
-    "patients.card.idLabel": "ID: {id}",
-    "patients.card.printHint": "हे कार्ड प्रिंट करा किंवा QR इमेज जतन करून WhatsApp वर मातेला पाठवा.",
-    "patients.card.saveQr": "QR इमेज जतन करा",
-    "patients.card.print": "हेल्थ कार्ड प्रिंट करा",
   },
 });
 
@@ -511,5 +435,4 @@ export const untranslated: string[] = [
   "patients.table.colEdd",
   "patients.new.previewEdd",
   "patients.edit.gaPreview",
-  "patients.card.idLabel",
 ];

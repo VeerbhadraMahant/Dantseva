@@ -25,11 +25,6 @@ const patientDialogs = [
     action: "Copy counselling text",
   },
   {
-    trigger: "Nutrition & diet plan",
-    title: "Personalised nutrition & anaemia care plan",
-    action: "Generate draft",
-  },
-  {
     trigger: "Edit patient & dating",
     title: "Edit patient & pregnancy dating",
     action: "Save & recalculate",
@@ -52,14 +47,14 @@ for (const { trigger, title, action } of patientDialogs) {
       const { x, y, height } = element.getBoundingClientRect();
       return element.contains(document.elementFromPoint(x + 2, y + height / 2));
     })).toBe(true);
-    if (trigger !== "Nutrition & diet plan") expect((await close.boundingBox())!.x - (await heading.boundingBox())!.x).toBeGreaterThan(800);
+    expect((await close.boundingBox())!.x - (await heading.boundingBox())!.x).toBeGreaterThan(800);
 
     await page.setViewportSize({ width: 320, height: 600 });
     const footerAction = dialog.getByRole("button", { name: action, exact: true })
       .or(dialog.getByRole("link", { name: action, exact: true }));
     await footerAction.scrollIntoViewIfNeeded();
     await expect(footerAction).toBeInViewport({ ratio: 1 });
-    if (trigger !== "Nutrition & diet plan") await expect(heading).toBeInViewport({ ratio: 1 });
+    await expect(heading).toBeInViewport({ ratio: 1 });
     await close.scrollIntoViewIfNeeded();
     await expect(close).toBeInViewport({ ratio: 1 });
     await close.click();
@@ -72,22 +67,6 @@ for (const { trigger, title, action } of patientDialogs) {
     await expect(dialog).toBeHidden();
   });
 }
-
-test("nutrition draft is editable, requires clinician review and fits a phone", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 600 });
-  await page.goto("/patients/p1-pooja-deshmukh");
-  await page.getByText("More", { exact: true }).click();
-  await page.getByRole("button", { name: "Nutrition & diet plan", exact: true }).click();
-  const dialog = page.getByRole("dialog", { name: "Personalised nutrition and anaemia plan" });
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByText("AI-assisted draft — verify clinically")).toBeVisible();
-  await dialog.getByLabel("Editable plan").fill("Synthetic clinician draft for review");
-  const save = dialog.getByRole("button", { name: "Confirm & save plan" });
-  await expect(save).toBeDisabled();
-  await dialog.getByRole("checkbox", { name: /I am the treating doctor/ }).check();
-  await expect(save).toBeEnabled();
-  await expect(dialog.getByRole("link", { name: "Share approved plan" })).toHaveCount(0);
-});
 
 test("visit entry rejects blank and extreme readings and saves a valid visit", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -182,26 +161,6 @@ test("registration warns about a matching name and phone and retains entered val
   await expect(page.locator("#lmp")).toHaveValue(lmp);
 });
 
-test("registration shows LMP before an English questionnaire with consecutive numbering", async ({ page }) => {
-  await page.goto("/patients/new");
-  const questionnaire = page.getByRole("group", { name: /Obstetric & Past Pregnancy Questionnaire/ });
-  await expect(questionnaire).toBeVisible();
-  const lmp = page.locator("#lmp");
-  expect((await lmp.boundingBox())!.y).toBeLessThan((await questionnaire.boundingBox())!.y);
-  expect(await questionnaire.innerText()).not.toMatch(/[\u0900-\u097f]/);
-  const visibleNumbers = async () => [...(await questionnaire.innerText()).matchAll(/^(\d+)\. /gm)].map((match) => Number(match[1]));
-  const deliveryMode = questionnaire.locator('input[name="q_previousDeliveryMode"]');
-  await expect(deliveryMode).toHaveValue("unknown");
-  expect(await visibleNumbers()).toEqual([1, 2, 3, 4, 5, 6, 7]);
-  await questionnaire.getByRole("button", { name: /First Pregnancy/ }).click();
-  await expect(deliveryMode).toHaveValue("Primi");
-  expect(await visibleNumbers()).toEqual([1, 2, 3, 4]);
-  await expect(questionnaire.getByText(/Prior Obstetric Complications/)).toBeHidden();
-  await questionnaire.getByRole("button", { name: /Normal Vaginal/ }).click();
-  await expect(deliveryMode).toHaveValue("NVD");
-  expect(await visibleNumbers()).toEqual([1, 2, 3, 4, 5, 6, 7]);
-});
-
 test("a past booked visit has the same date and follow-up risk across screens", async ({ page }) => {
   await page.goto("/patients/p4-priya-sharma");
   const main = page.getByRole("main");
@@ -221,32 +180,4 @@ test("contact history shows a date without a time for a date-only entry", async 
     timeZone: "Asia/Kolkata", day: "2-digit", month: "short",
   });
   await expect(row.locator("time")).toHaveText(date);
-});
-
-test("a closed pregnancy does not block registering a later pregnancy", async ({ page }) => {
-  const name = `Audit return visit ${Date.now()}`;
-  const phone = String(9000000000 + Date.now() % 1000000000);
-  const date = new Date(Date.now() - 270 * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  async function register(lmp: string) {
-    await page.goto("/patients/new");
-    await page.locator("#name").fill(name);
-    await page.locator("#phone").fill(phone);
-    await page.locator("#lmp").fill(lmp);
-    await page.getByRole("button", { name: "Register & generate schedule" }).click();
-    await expect(page).toHaveURL(/\/patients\/p-demo-/);
-    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
-  }
-
-  await register(date);
-  const firstRecord = page.url();
-  await page.getByText("More", { exact: true }).click();
-  await page.getByRole("button", { name: "Record delivery / close", exact: true }).click();
-  const close = page.getByRole("dialog", { name: "Record delivery outcome" });
-  await close.locator("#birth-weight").fill("3.1");
-  await close.getByRole("button", { name: "Next: confirm" }).click();
-  await close.getByRole("button", { name: "Confirm and close record" }).click();
-  await expect(page.getByRole("heading", { name: /Delivery outcome/ })).toBeVisible();
-
-  await register(new Date(Date.now() - 65 * 86400000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }));
-  expect(page.url()).not.toBe(firstRecord);
 });

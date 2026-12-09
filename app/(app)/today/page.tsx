@@ -1,5 +1,4 @@
 import { cookies } from "next/headers";
-import { unstable_rethrow } from "next/navigation";
 import { getT } from "@/lib/i18n/server";
 import { intlLocale } from "@/lib/i18n/intl";
 import { getCurrentUser, isDemoActive } from "@/lib/auth";
@@ -12,22 +11,15 @@ import { HeroCard } from "@/components/today/HeroCard";
 import { QuickActions } from "@/components/today/QuickActions";
 import { TodayWorklist } from "@/components/today/TodayWorklist";
 import { UpcomingDeliveries } from "@/components/today/UpcomingDeliveries";
-import { PostnatalDueCard } from "@/components/postnatal/PostnatalDueCard";
-import { getClinicPostnatalDue } from "@/lib/postnatalData";
 import { toISODate } from "@/lib/today";
 import { getDemoContactStats, getDemoDeliveriesThisMonthCount } from "@/lib/demo-data";
 import { buildWorklist, upcomingDeliveries } from "./view-model";
 
 export default async function TodayPage() {
-  const [me, { rows, today }, { t, locale }, postnatalDue] = await Promise.all([
+  const [me, { rows, today }, { t, locale }] = await Promise.all([
     getCurrentUser(),
     getClinicSnapshot(),
     getT(),
-    getClinicPostnatalDue().catch((err) => {
-      unstable_rethrow(err);
-      console.error("today: postnatal due card failed to load", err);
-      return null;
-    }),
   ]);
 
   const worklist = buildWorklist(rows, today, t, locale);
@@ -141,9 +133,6 @@ export default async function TodayPage() {
             <div className="order-5">
               <UpcomingDeliveries items={deliveries.slice(0, 5)} total={deliveries.length} />
             </div>
-            {postnatalDue === null
-              ? <p role="alert" className="pc-glass order-6 rounded-[22px] p-4">{t("today.postnatalUnavailable")}</p>
-              : <PostnatalDueCard rows={postnatalDue} todayIso={toISODate(today)} />}
           </div>
         </div>
       </div>
