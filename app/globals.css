@@ -396,3 +396,13 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .lp-rise { animation: none; }
 }
+
+/* Auth shell entrance: opacity + 8px rise, once; staggered by --d. */
+@keyframes au-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+.au-rise { animation: au-rise 420ms var(--ease-out) var(--d, 0ms) both; }
+@media (prefers-reduced-motion: reduce) {
+  .au-rise { animation: none; }
+}

@@ -18,7 +18,7 @@ export function LoginForm({ demo }: { demo: boolean }) {
   const [state, formAction] = useActionState(login, initialState);
 
   return (
-    <AuthShell>
+    <AuthShell aside="today">
       <h1 className={titleClass}>{t("auth.login.title")}</h1>
       <p className="mb-6 text-[14px] text-[var(--color-charcoal)]">{t("auth.login.subtitle")}</p>
 

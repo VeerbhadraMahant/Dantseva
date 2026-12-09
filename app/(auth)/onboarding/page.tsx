@@ -14,7 +14,7 @@ export default function OnboardingPage() {
   const [state, formAction] = useActionState(completeOnboarding, initialState);
 
   return (
-    <AuthShell>
+    <AuthShell aside="steps-clinic">
       <div>
         <h1 className={titleClass}>{t("auth.onboarding.title")}</h1>
         <p className="mb-6 text-[14px] text-[var(--color-charcoal)]">
@@ -26,7 +26,7 @@ export default function OnboardingPage() {
             <label htmlFor="clinicName" className={labelClass}>
               {t("auth.onboarding.clinicName")}
             </label>
-            <input id="clinicName" name="clinicName" type="text" required className={inputClass} />
+            <input id="clinicName" name="clinicName" type="text" autoComplete="organization" required className={inputClass} />
           </div>
           <div>
             <label htmlFor="doctorFullName" className={labelClass}>

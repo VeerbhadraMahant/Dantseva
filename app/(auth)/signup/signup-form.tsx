@@ -19,7 +19,7 @@ export function SignupForm({ demo }: { demo: boolean }) {
 
   if (state.checkEmail) {
     return (
-      <AuthShell>
+      <AuthShell aside="steps-account">
         <div className="text-center">
           <CheckCircle size={40} weight="fill" className="mx-auto text-[var(--color-on-track)]" aria-hidden />
           <h1 className={`${titleClass} mt-4`}>{t("auth.signup.checkEmail.title")}</h1>
@@ -32,7 +32,7 @@ export function SignupForm({ demo }: { demo: boolean }) {
   }
 
   return (
-    <AuthShell>
+    <AuthShell aside="steps-account">
       <div>
         <h1 className={titleClass}>{t("auth.signup.title")}</h1>
         <p className="mb-6 text-[14px] text-[var(--color-charcoal)]">{t("auth.signup.subtitle")}</p>
