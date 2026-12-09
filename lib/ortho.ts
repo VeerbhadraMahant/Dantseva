@@ -22,7 +22,9 @@ export const DEFAULT_WIRES = [
   "16x22 SS", "17x25 SS", "19x25 SS", "17x25 TMA",
 ] as const;
 
-const TREATMENT_PHASES: readonly CasePhase[] = ["records", "awaiting_start", "active"];
+/** Phases where the patient must have a next visit booked. */
+export const NEXT_VISIT_PHASES: readonly CasePhase[] = ["records", "awaiting_start", "active"];
+const WAITING_PHASES: readonly CasePhase[] = ["consultation", "records", "awaiting_start"];
 
 /** Whole years on `today`; null without a (valid) date of birth. */
 export function ageOn(dob: string | null, today: Date): number | null {
@@ -52,7 +54,7 @@ export function defaultRecallWeeks(appliance: string): number {
 }
 
 export function nextVisitRequired(phaseAfterVisit: CasePhase): boolean {
-  return TREATMENT_PHASES.includes(phaseAfterVisit);
+  return NEXT_VISIT_PHASES.includes(phaseAfterVisit);
 }
 
 export function phaseAfterVisit(phase: CasePhase, visitType: VisitType): CasePhase {
@@ -90,7 +92,7 @@ export function waitingToStart(
   today: Date,
   days: number
 ): boolean {
-  if (!["consultation", "records", "awaiting_start"].includes(c.phase) || c.startDate) return false;
+  if (!WAITING_PHASES.includes(c.phase) || c.startDate) return false;
   return daysBetween(parseLocalDate(c.consultationDate ?? c.createdAt), today) > days;
 }
 
@@ -113,7 +115,7 @@ export function validatePatientInput(input: PatientInput, today: Date): Record<s
   const dob = input.dateOfBirth?.trim();
   if (dob) {
     const d = parseLocalDate(dob);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || Number.isNaN(d.getTime())) errors.dateOfBirth = "patients.error.dobInvalid";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dob) || `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` !== dob) errors.dateOfBirth = "patients.error.dobInvalid";
     else if (daysBetween(d, today) < 0) errors.dateOfBirth = "patients.error.dobFuture";
   }
   if (!errors.dateOfBirth && isMinor(dob || null, today)) {

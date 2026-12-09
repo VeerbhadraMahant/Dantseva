@@ -6,7 +6,7 @@
  * client-side without a round trip.
  */
 
-import type { CasePhase } from "./ortho";
+import { NEXT_VISIT_PHASES, type CasePhase } from "./ortho";
 
 export type RiskLevel = "on_track" | "at_risk" | "lost";
 
@@ -39,7 +39,7 @@ export function computeFollowUpRisk(input: RiskInput): RiskLevel {
   if (overdueVisitDays !== null && overdueVisitDays > input.riskLostDays) return "lost";
   if (input.hasOverdueCriticalEvent) return "at_risk";
   if (overdueVisitDays !== null && overdueVisitDays > input.riskAtRiskDays) return "at_risk";
-  if (input.phase && ["records", "awaiting_start", "active"].includes(input.phase) && !input.nextVisitDate) return "at_risk";
+  if (input.phase && NEXT_VISIT_PHASES.includes(input.phase) && !input.nextVisitDate) return "at_risk";
   if (input.recentContactNoAnswerStreak >= 2) return "at_risk";
 
   return "on_track";

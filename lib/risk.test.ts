@@ -65,7 +65,7 @@ describe("computeFollowUpRisk", () => {
   it("is lost 31 days past, at_risk 8 days past, on_track 7 days past", () => {
     const t = base.today;
     const ago = (n: number) => new Date(t.getFullYear(), t.getMonth(), t.getDate() - n);
-    expect(computeFollowUpRisk({ ...base, phase: "active", nextVisitDate: ago(31) })).toBe("lost");
+    expect(computeFollowUpRisk({ ...base, phase: "active", nextVisitDate: ago(31), riskLostDays: 30 })).toBe("lost");
     expect(computeFollowUpRisk({ ...base, phase: "active", nextVisitDate: ago(8), riskLostDays: 30 })).toBe("at_risk");
     expect(computeFollowUpRisk({ ...base, phase: "active", nextVisitDate: ago(7), riskLostDays: 30 })).toBe("on_track");
   });

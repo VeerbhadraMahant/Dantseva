@@ -55,6 +55,7 @@ describe("validatePatientInput", () => {
   it("rejects a future or invalid date of birth", () => {
     expect(validatePatientInput({ ...ok, dateOfBirth: "2027-01-01" }, today).dateOfBirth).toBeTruthy();
     expect(validatePatientInput({ ...ok, dateOfBirth: "nope" }, today).dateOfBirth).toBeTruthy();
+    expect(validatePatientInput({ ...ok, dateOfBirth: "2026-02-31" }, today).dateOfBirth).toBe("patients.error.dobInvalid");
   });
 });
 
