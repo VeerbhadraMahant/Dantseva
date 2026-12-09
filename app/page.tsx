@@ -40,7 +40,7 @@ export default async function LandingPage() {
           <LanguageSwitcher variant="pill" placement="bottom" align="end" />
           <Link
             href="/login"
-            className="inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold text-[var(--color-ds-ocean)] underline underline-offset-4"
+            className="-mr-4 inline-flex min-h-11 items-center rounded-full px-4 text-[15px] font-semibold text-[var(--color-ds-ocean)] underline underline-offset-4"
           >
             {signIn}
           </Link>
@@ -51,7 +51,7 @@ export default async function LandingPage() {
         <div className="lp-rise" style={rise(0)}>
           <h1
             className={`text-balance text-[var(--color-pc-ink)] ${
-              devanagari ? "text-[clamp(44px,6.4vw,100px)]" : "text-[clamp(56px,6.3vw,104px)]"
+              devanagari ? "text-[clamp(44px,6.4vw,100px)]" : "text-[clamp(56px,5.9vw,104px)]"
             }`}
             style={display}
           >

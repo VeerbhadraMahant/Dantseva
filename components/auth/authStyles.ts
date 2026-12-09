@@ -1,6 +1,6 @@
 // Shared class strings for the sign-in screens (pill inputs, cyan primary, ocean links).
 export const inputClass =
-  "min-h-12 w-full rounded-full border border-[var(--color-border-strong)] bg-white px-5 text-[15px] text-[var(--color-pc-ink)]";
+  "min-h-12 w-full rounded-full border border-[var(--color-border-strong)] bg-white px-5 text-[15px] text-[var(--color-pc-ink)] placeholder:text-[var(--color-pc-muted)]";
 export const labelClass = "mb-1.5 block text-[13px] font-medium text-[var(--color-charcoal)]";
 export const linkClass = "font-medium text-[var(--color-ds-ocean)] underline underline-offset-4";
 export const outlineButtonClass =

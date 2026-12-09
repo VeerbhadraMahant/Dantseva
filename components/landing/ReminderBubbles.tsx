@@ -29,7 +29,7 @@ export function ReminderBubbles() {
         <li
           key={m.lang}
           lang={m.lang}
-          className="max-w-[34rem] rounded-[20px] rounded-tl-[6px] border border-[var(--color-border)] bg-white p-4 text-[15px] font-medium leading-relaxed text-[var(--color-pc-ink)] odd:mr-auto even:ml-auto even:rounded-tl-[20px] even:rounded-tr-[6px]"
+          className="w-full max-w-[34rem] rounded-[20px] rounded-tl-[6px] border border-[var(--color-border)] bg-white p-4 text-[15px] font-medium leading-relaxed text-[var(--color-pc-ink)]"
         >
           <span className="mb-2 inline-block rounded-full bg-[var(--color-ds-mist)] px-2.5 py-0.5 text-[12px] font-semibold">{m.tag}</span>
           <p>{m.text(fmtDay(day, m.lang, { weekday: "long", day: "numeric", month: "long" }))}</p>

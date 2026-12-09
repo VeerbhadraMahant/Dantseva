@@ -22,7 +22,7 @@ export async function VisitFormPreview() {
         <Field label={t("landing.visit.upperWire")}><div className={field}>16x22 NiTi</div></Field>
         <Field label={t("landing.visit.lowerWire")}><div className={field}>16 NiTi</div></Field>
         <div className="sm:col-span-2">
-          <Field label={t("landing.visit.elastics")}><div className={field}>Class II 3/16 medium, both sides</div></Field>
+          <Field label={t("landing.visit.elastics")}><div className={field}>{t("landing.visit.elasticsValue")}</div></Field>
         </div>
         <Field label={t("landing.visit.rebonded")}><div className={field}><span className="num">24</span></div></Field>
         <Field label={t("landing.visit.hygiene")}>

@@ -132,6 +132,12 @@ h1 {
 .on-ocean :focus-visible {
   outline-color: var(--color-ds-mist);
 }
+/* Auth header sits on ocean only below lg; on ice from lg up it keeps the default ring. */
+@media (max-width: 1023.98px) {
+  .on-ocean-mobile :focus-visible {
+    outline-color: var(--color-ds-mist);
+  }
+}
 
 /* Soft corners by default; in the base layer so rounded-* utilities still win. */
 @layer base {

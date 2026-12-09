@@ -24,7 +24,7 @@ const ghost =
 /**
  * Synthetic Today list drawn as HTML. The whole frame is one role="img" with a summary label,
  * so the fake WhatsApp and Call buttons are never reachable by keyboard or screen reader.
- * "compact" shows only the group names and counts (auth pages reuse it).
+ * "compact" (auth pages) keeps rows for the first two groups and shows the rest as one-line headers.
  */
 export function TodayPreviewView({ variant, t, locale }: { variant: "full" | "compact"; t: Translator; locale: Locale }) {
   const full = variant === "full";
@@ -57,12 +57,12 @@ export function TodayPreviewView({ variant, t, locale }: { variant: "full" | "co
         <span className="text-[13px] font-medium text-[var(--color-pc-muted)]">{dateText}</span>
       </div>
       {GROUPS.map((g, gi) => {
-        const showRows = full && rows[g.id].length > 0;
+        const showRows = (full || gi < 2) && rows[g.id].length > 0;
         // On phones only the first two groups keep their rows.
         const rowCls = gi < 2 ? "" : "max-md:hidden";
         return (
           <div key={g.id} className="border-t border-[var(--color-border)]">
-            <div className="flex min-h-9 items-center gap-2 py-1.5 pl-1">
+            <div className="flex min-h-8 items-center gap-2 py-1 pl-1">
               <span className={`size-2 shrink-0 rounded-full ${g.dot}`} />
               <span className="flex-1 text-[14px] font-semibold">{t(`landing.group.${g.id}`)}</span>
               <span className="num rounded-full bg-[var(--color-ds-mist)] px-2.5 text-[12px] font-semibold leading-5">{COUNTS[g.id]}</span>
@@ -72,7 +72,7 @@ export function TodayPreviewView({ variant, t, locale }: { variant: "full" | "co
                 {rows[g.id].map((r) => (
                   <li
                     key={r.name}
-                    className="lp-rise flex items-center gap-2 border-t border-[var(--color-border)] py-2 pl-1 first:border-t-0"
+                    className="lp-rise flex items-center gap-2 border-t border-[var(--color-border)] py-1.5 pl-1 first:border-t-0"
                     style={{ "--d": `${280 + 40 * step++}ms` } as React.CSSProperties}
                   >
                     <span className="min-w-0 flex-1">
