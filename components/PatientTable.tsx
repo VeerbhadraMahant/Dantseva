@@ -119,7 +119,7 @@ const PatientRow = memo(function PatientRow({
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <Link href={`/patients/${r.id}`} prefetch={true} className="inline-flex min-h-11 min-w-11 items-center font-semibold hover:underline">
+              <Link href={`/patients/${r.id}`} prefetch={true} className="inline-flex min-h-6 min-w-11 items-center font-semibold hover:underline">
                 {r.name}
               </Link>
               {isRecentlyAdded(r.createdAt) && (
@@ -128,9 +128,11 @@ const PatientRow = memo(function PatientRow({
                 </span>
               )}
             </div>
-            <span className="num block whitespace-nowrap text-[12px] text-[var(--color-charcoal)]">
-              {[r.clinicNo && `#${r.clinicNo}`, r.phone].filter(Boolean).join(" · ") || "—"}
-            </span>
+            {(r.clinicNo || r.phone) && (
+              <span className="num -mt-1.5 block whitespace-nowrap text-[12px] text-[var(--color-charcoal)]">
+                {[r.clinicNo && `#${r.clinicNo}`, r.phone].filter(Boolean).join(" · ")}
+              </span>
+            )}
           </div>
         </div>
       </td>
@@ -301,7 +303,7 @@ export function PatientTable({ rows, initialFilter }: { rows: PatientListRow[]; 
           <button
             type="button"
             onClick={() => setLimitState((s) => ({ ...s, limit: nextLimit(s.limit, visible.length) }))}
-            className="min-h-10 rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-4 text-[13px] font-medium hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+            className="min-h-11 rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-4 text-[13px] font-medium hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
           >
             {t("patients.table.showMore", { count: remaining })}
           </button>

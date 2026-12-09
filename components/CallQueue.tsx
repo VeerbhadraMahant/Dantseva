@@ -330,7 +330,7 @@ export function CallQueue({
             <button
               type="button"
               onClick={() => setLimit((current) => nextLimit(current, visible.length))}
-              className="min-h-10 rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-4 text-[13px] font-medium hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
+              className="min-h-11 rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-4 text-[13px] font-medium hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]"
             >
               {t("calls.list.showMore", { count: remaining })}
             </button>
@@ -688,7 +688,7 @@ const CallCard = memo(function CallCard({
             <button
               type="button"
               onClick={() => onTriggerCall(r)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--color-ds-cyan)] px-4 text-[13px] font-semibold text-[var(--color-pc-ink)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--color-ds-cyan)] px-4 text-[13px] font-semibold text-[var(--color-pc-ink)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] cursor-pointer"
             >
               <Phone size={15} weight="fill" aria-hidden /> {t("calls.card.call")}
             </button>
@@ -697,7 +697,7 @@ const CallCard = memo(function CallCard({
             <button
               type="button"
               onClick={() => onTriggerWhatsApp(r, waLink)}
-              className="rounded-xl inline-flex min-h-10 items-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-3 text-[13px] font-medium transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
+              className="rounded-xl inline-flex min-h-11 items-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-3 text-[13px] font-medium transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
               title={t("calls.card.whatsappTitle", { lang: SUPPORTED_LANGUAGES.find((l) => l.code === selectedLang)?.nativeLabel ?? "" })}
             >
               <WhatsappLogo size={15} aria-hidden />
@@ -708,7 +708,7 @@ const CallCard = memo(function CallCard({
             type="button"
             onClick={() => setShowLog((v) => !v)}
             aria-expanded={showLog}
-            className="inline-flex min-h-10 items-center gap-1 rounded-xl px-2.5 text-[13px] font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary-surface)]"
+            className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2.5 text-[13px] font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary-surface)]"
           >
             {t("calls.card.logOutcome")}
             <CaretDown size={13} aria-hidden className={`transition-transform ${showLog ? "rotate-180" : ""}`} />

@@ -31,7 +31,7 @@ export default async function LandingPage() {
                 ? "text-[clamp(48px,7.5vw,104px)]"
                 : "text-[clamp(60px,8.3vw,124px)]"
             }`}
-            style={{ lineHeight: devanagari ? 1.25 : 0.95 }}
+            style={{ lineHeight: devanagari ? 1.2 : 0.95 }}
           >
             {t("landing.headline")}
           </h1>

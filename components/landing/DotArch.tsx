@@ -143,7 +143,7 @@ export function DotArch({
             const t = labelTooth(l);
             const ex = CX + l.side * (PILL_W / 2);
             return (
-              <g key={l.key} stroke="white" strokeOpacity={0.7} strokeWidth={1}>
+              <g key={l.key} stroke="white" strokeOpacity={0.7} strokeWidth={1} className={l.key === "l1" || l.key === "l3" ? "max-sm:hidden" : undefined}>
                 <line x1={ex} y1={l.y} x2={t.ix} y2={t.iy} />
                 <circle cx={t.ix} cy={t.iy} r={3} fill="white" stroke="none" />
               </g>
@@ -155,7 +155,9 @@ export function DotArch({
           <span
             key={l.key}
             aria-hidden
-            className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full py-1 text-center font-semibold leading-none ${
+            className={`absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap rounded-full px-2 py-1 text-center font-semibold leading-none ${
+              l.key === "l1" || l.key === "l3" ? "max-sm:hidden " : ""
+            }${
               l.overdue
                 ? "bg-[var(--color-overdue-surface)] text-[var(--color-overdue)]"
                 : "bg-ds-mist text-[var(--color-pc-ink)]"
@@ -163,8 +165,8 @@ export function DotArch({
             style={{
               left: `${(CX / W) * 100}%`,
               top: `${(l.y / H) * 100}%`,
-              width: `${(PILL_W / W) * 100}%`,
-              fontSize: "min(13px, 3cqw)",
+              minWidth: `${(PILL_W / W) * 100}%`,
+              fontSize: "max(12px, min(13px, 3cqw))", // never below 12px on phones
             }}
           >
             {labels[l.key]}

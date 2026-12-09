@@ -23,8 +23,8 @@ export function ClinicDetailsForm({ name, city, phone }: { name: string; city: s
   };
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-3">
-      <div>
+    <form onSubmit={onSubmit} className="grid gap-3 sm:grid-cols-2">
+      <div className="sm:col-span-2">
         <label htmlFor="name" className={labelClass}>
           {t("settings.clinic.name")}
         </label>
@@ -42,8 +42,8 @@ export function ClinicDetailsForm({ name, city, phone }: { name: string; city: s
         </label>
         <input id="phone" name="phone" defaultValue={phone ?? ""} className={inputClass} />
       </div>
-      {state.error && <p className="sm:col-span-3 text-sm text-[var(--color-overdue)]">{state.error}</p>}
-      <div className="sm:col-span-3">
+      {state.error && <p className="sm:col-span-2 text-sm text-[var(--color-overdue)]">{state.error}</p>}
+      <div className="sm:col-span-2">
         <SubmitButton pending={isPending}>{t("settings.clinic.save")}</SubmitButton>
       </div>
     </form>

@@ -204,7 +204,7 @@ function MenuBody({
           <form action={logoutAndClearQueue}>
             <button
               type="submit"
-              className="flex min-h-9 min-w-9 items-center justify-center rounded-lg text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-2)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-foreground)]"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-lg text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-2)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-foreground)]"
               aria-label={t("shell.nav.signOut")}
               title={t("shell.nav.signOut")}
             >

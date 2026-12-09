@@ -12,11 +12,11 @@ export function AuthShell({ children }: { children: React.ReactNode }) {
   const t = useT();
   return (
     <main className="flex min-h-dvh gap-4 p-4">
-      <aside className="hidden w-[38%] max-w-[480px] flex-col justify-between rounded-[var(--radius-sections)] bg-ds-ocean p-10 text-white md:flex">
+      <aside className="on-ocean hidden w-[38%] max-w-[480px] flex-col justify-between rounded-[var(--radius-sections)] bg-ds-ocean p-8 text-white md:flex">
         <Link href="/" className={wordmark}>
           Dantseva
         </Link>
-        <DotArch className="mx-auto w-full max-w-[260px]" />
+        <DotArch className="w-full" />
         <p className="font-[family-name:var(--font-display)] text-[40px] font-medium leading-[1.05] tracking-wide">
           {t("auth.shell.tagline")}
         </p>

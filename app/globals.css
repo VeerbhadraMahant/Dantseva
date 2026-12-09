@@ -109,8 +109,10 @@ h1 {
   conjuncts. Unlayered rules beat the Tailwind leading and tracking utilities.
 */
 :lang(hi) body, :lang(mr) body { line-height: 1.65; }
-:lang(hi) h1, :lang(hi) h2, :lang(hi) h3, :lang(hi) h4,
-:lang(mr) h1, :lang(mr) h2, :lang(mr) h3, :lang(mr) h4 { line-height: 1.5; }
+:lang(hi) h2, :lang(hi) h3, :lang(hi) h4,
+:lang(mr) h2, :lang(mr) h3, :lang(mr) h4 { line-height: 1.5; }
+/* Teko Devanagari carries its own tall metrics: 1.2 keeps wrapped titles tight without clipping matras. */
+:lang(hi) h1, :lang(mr) h1 { line-height: 1.2; padding-top: 0.08em; }
 :lang(hi) [class*="leading-"], :lang(mr) [class*="leading-"] { line-height: 1.6; }
 :lang(hi) body, :lang(mr) body,
 :lang(hi) h1, :lang(hi) h2, :lang(hi) h3, :lang(hi) h4,
@@ -125,6 +127,10 @@ h1 {
 :focus-visible {
   outline: 2px solid var(--color-ds-ocean); /* 7.0:1 on white; cyan fails 3:1 as a ring */
   outline-offset: 2px;
+}
+/* Ocean surfaces: the ocean ring would vanish, so use mist (6.7:1 on ocean). */
+.on-ocean :focus-visible {
+  outline-color: var(--color-ds-mist);
 }
 
 /* Soft corners by default; in the base layer so rounded-* utilities still win. */
@@ -145,7 +151,7 @@ h1 {
   textarea {
     border-radius: 20px;
   }
-  button, [role="button"], a[data-pressable] {
+  :where(button, [role="button"], a[data-pressable]) {
     transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease;
   }
   button:active:not(:disabled), [role="button"]:active, a[data-pressable]:active {

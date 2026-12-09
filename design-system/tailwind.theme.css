@@ -27,6 +27,9 @@
   --color-ds-ocean: #0b5f8a;
   /* Aqua mist: tags and selected states. */
   --color-ds-mist: #c9f1f7;
+  /* Status dots on the ocean hero (overdue, at risk); lighter than the on-white status colours. */
+  --color-ds-overdue-dot: #ff8a80;
+  --color-ds-risk-dot: #ffc266;
 }
 
 :root {
