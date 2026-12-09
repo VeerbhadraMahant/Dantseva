@@ -40,3 +40,11 @@ describe("genericError and the offline queue", () => {
     spy.mockRestore();
   });
 });
+
+describe("patientFieldErrors phone check", () => {
+  it("rejects a phone that is not a 10-digit Indian number and accepts formatted ones", () => {
+    expect(patientFieldErrors({ guardianPhone: "12345" }).guardianPhone).toBe("patients.error.phoneInvalid");
+    expect(patientFieldErrors({ phone: "+91 90000 12345", guardianPhone: "9000012345" })).toEqual({});
+    expect(patientFieldErrors({ phone: "" })).toEqual({});
+  });
+});

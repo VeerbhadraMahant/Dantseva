@@ -102,6 +102,8 @@ export const patients = defineArea({
     "patients.error.dobFuture": "Date of birth cannot be in the future",
     "patients.error.guardianName": "Enter the guardian's name for a patient under 18",
     "patients.error.guardianPhone": "Enter the guardian's phone number for a patient under 18",
+
+    "patients.error.phoneInvalid": "Enter a 10-digit Indian mobile number",
     "patients.error.appliance": "Choose an appliance",
     "patients.error.phase": "Choose a phase",
     "patients.error.dateInvalid": "Enter a valid date",
@@ -246,6 +248,8 @@ export const patients = defineArea({
     "patients.error.dobFuture": "जन्म तिथि भविष्य की नहीं हो सकती",
     "patients.error.guardianName": "18 वर्ष से कम आयु के मरीज़ के लिए अभिभावक का नाम दर्ज करें",
     "patients.error.guardianPhone": "18 वर्ष से कम आयु के मरीज़ के लिए अभिभावक का फ़ोन नंबर दर्ज करें",
+
+    "patients.error.phoneInvalid": "10 अंकों का भारतीय मोबाइल नंबर दर्ज करें",
     "patients.error.appliance": "उपकरण चुनें",
     "patients.error.phase": "चरण चुनें",
     "patients.error.dateInvalid": "मान्य तारीख़ दर्ज करें",
@@ -388,6 +392,8 @@ export const patients = defineArea({
     "patients.error.dobFuture": "जन्मतारीख भविष्यातील असू शकत नाही",
     "patients.error.guardianName": "18 वर्षांखालील रुग्णासाठी पालकाचे नाव टाका",
     "patients.error.guardianPhone": "18 वर्षांखालील रुग्णासाठी पालकाचा फोन नंबर टाका",
+
+    "patients.error.phoneInvalid": "10 अंकी भारतीय मोबाइल नंबर टाका",
     "patients.error.appliance": "उपकरण निवडा",
     "patients.error.phase": "टप्पा निवडा",
     "patients.error.dateInvalid": "वैध तारीख टाका",

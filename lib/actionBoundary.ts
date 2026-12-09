@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { MessageKey } from "@/lib/i18n/messages";
+import { normalizeIndianPhone } from "@/lib/whatsapp";
 
 /** Longest value kept for each patient text field; longer input is rejected, not cut. */
 export const PATIENT_TEXT_MAX = {
@@ -16,6 +17,11 @@ export function patientFieldErrors(values: Record<string, string | null | undefi
     if ((values[key]?.length ?? 0) > max) errors[key] = "patients.error.textLong";
   }
   if (values.sex && !(SEX_VALUES as readonly string[]).includes(values.sex)) errors.sex = "patients.error.sex";
+  // WhatsApp links, calls and the bot's sibling match all depend on a 10-digit Indian number.
+  for (const key of ["phone", "altPhone", "guardianPhone"] as const) {
+    const v = values[key]?.trim();
+    if (v && !errors[key] && !normalizeIndianPhone(v)) errors[key] = "patients.error.phoneInvalid";
+  }
   return errors;
 }
 
