@@ -175,7 +175,8 @@ describe("flushQueue", () => {
 });
 
 describe("submitOrQueue", () => {
-  const base = { type: "visit" as const, patientId: "p1", fields: { bpSys: "120", junk: "x" } };
+  const visitFields = { caseId: "c1", visitType: "adjustment", upperWire: "16x22 NiTi", alignerTray: "14", nextVisitDate: "2026-12-30" };
+  const base = { type: "visit" as const, patientId: "p1", fields: { ...visitFields, junk: "x", bpSys: "120" } };
 
   it("queues when the browser is offline without calling the server", async () => {
     const { queue } = setup();
@@ -193,7 +194,8 @@ describe("submitOrQueue", () => {
     expect(ran).toBe(false);
     expect(msgs[0]).toMatch(/Saved offline/);
     const [e] = await queue.list();
-    expect(e).toMatchObject({ id: "k1", payload: { bpSys: "120" } });
+    expect(e).toMatchObject({ id: "k1", payload: visitFields });
+    expect(e.payload).not.toHaveProperty("bpSys");
   });
 
   it("queues with the same key when the action throws a network error", async () => {
@@ -227,6 +229,17 @@ describe("submitOrQueue", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it("replays a queued visit once with its case id and the same idempotency key", async () => {
+    const { queue, now } = setup();
+    await submitOrQueue({ ...base, queue, isOnline: () => false, uuid: () => "k3", run: async () => ({ error: null }) });
+    const sent: { id: string; caseId?: string; visitType?: string }[] = [];
+    const send = async (e: { id: string; payload: Record<string, string> }) => (sent.push({ id: e.id, ...e.payload }), { error: null });
+    await flushQueue(queue, send, { now });
+    await flushQueue(queue, send, { now });
+    expect(sent).toEqual([expect.objectContaining({ id: "k3", caseId: "c1", visitType: "adjustment" })]);
+    expect(await queue.list()).toEqual([]);
   });
 
   it("does not queue server-returned errors", async () => {

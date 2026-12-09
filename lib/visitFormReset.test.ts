@@ -9,6 +9,8 @@ vi.mock("@/lib/i18n/provider", () => ({ useT: () => (key: string) => key, useLoc
 
 import { VisitForm } from "@/components/VisitForm";
 
+const props = { patientId: "p1", caseId: "c1", phase: "active" as const, appliance: "metal_braces", recallWeeks: 6 };
+
 afterEach(() => {
   cleanup();
   save.mockReset();
@@ -17,24 +19,23 @@ afterEach(() => {
 describe("VisitForm", () => {
   it("clears the form after a successful save so Save cannot create a duplicate", async () => {
     save.mockResolvedValue({ error: null });
-    render(createElement(VisitForm, { patientId: "p1" }));
-    const hb = screen.getByLabelText("visits.form.hb") as HTMLInputElement;
-    fireEvent.change(hb, { target: { value: "8.5" } });
-    expect(screen.getByText(/clinical\.flag\.hb_moderate/)).toBeTruthy();
+    render(createElement(VisitForm, props));
+    const notes = screen.getByLabelText("visits.form.notes") as HTMLTextAreaElement;
+    fireEvent.change(notes, { target: { value: "Changed wire" } });
 
-    fireEvent.submit(hb.form!);
-    await waitFor(() => expect(hb.value).toBe(""));
+    fireEvent.submit(notes.form!);
+    await waitFor(() => expect(notes.value).toBe(""));
     expect(save).toHaveBeenCalledTimes(1);
   });
 
   it("keeps what was typed when the save returns an error", async () => {
     save.mockResolvedValue({ error: "nope" });
-    render(createElement(VisitForm, { patientId: "p1" }));
-    const hb = screen.getByLabelText("visits.form.hb") as HTMLInputElement;
-    fireEvent.change(hb, { target: { value: "8.5" } });
+    render(createElement(VisitForm, props));
+    const notes = screen.getByLabelText("visits.form.notes") as HTMLTextAreaElement;
+    fireEvent.change(notes, { target: { value: "Changed wire" } });
 
-    fireEvent.submit(hb.form!);
+    fireEvent.submit(notes.form!);
     await screen.findByText("nope");
-    expect(hb.value).toBe("8.5");
+    expect(notes.value).toBe("Changed wire");
   });
 });

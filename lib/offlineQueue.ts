@@ -42,7 +42,10 @@ export interface QueueStorage {
 
 /** Whitelisted payload keys per type: nothing else is ever stored. */
 export const PAYLOAD_KEYS: Record<QueueEntryType, readonly string[]> = {
-  visit: ["visitDate", "bpSys", "bpDia", "weight", "hb", "fhr", "fundalHeight", "notes", "nextVisitDate"],
+  visit: [
+    "caseId", "visitType", "visitDate", "upperWire", "lowerWire", "elastics", "bracketsRebonded", "alignerTray",
+    "traysGivenThrough", "oralHygiene", "compliance", "notes", "nextVisitDate",
+  ],
   // `source` picks the action on replay: "form" -> logContact, "quick" -> quickLogContact.
   contact: ["channel", "outcome", "reason", "notes", "source"],
 };

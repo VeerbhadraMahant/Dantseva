@@ -1,141 +1,29 @@
-import { clinicalReadUnavailable } from "@/lib/clinicalRead";
-import { ClinicalUnavailable } from "@/components/ClinicalUnavailable";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
+import { ClinicalUnavailable } from "@/components/ClinicalUnavailable";
+import { OnePagePatientReport } from "@/components/OnePagePatientReport";
+import { monthsBetween } from "@/components/case/labels";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, isDemoActive } from "@/lib/auth";
-import { getDemoPatientDetail } from "@/lib/demo-data";
-import { gestationalAge, formatGALocalized, trimester } from "@/lib/pregnancy";
-import { getT } from "@/lib/i18n/server";
-import { todayInClinicTimezone, toISODate } from "@/lib/today";
-import { parseLocalDate } from "@/lib/format";
-import { patientFlags, vitalsFlags, sortFlags, localizeFlags } from "@/lib/clinical";
-import { OnePagePatientReport } from "@/components/OnePagePatientReport";
-import { readPatientHistory } from "@/lib/patientHistory";
-import type { Database } from "@/lib/supabase/types";
-import type { CareEventStatus, FollowUpRisk } from "@/lib/supabase/enums";
-
-type PatientRecord = Database["public"]["Tables"]["patients"]["Row"];
-type VisitRecord = Database["public"]["Tables"]["visits"]["Row"];
-
-interface CareEventRecord {
-  id: string;
-  name: string;
-  kind: string;
-  due_from: string;
-  due_to: string;
-  completed_at: string | null;
-  skipped_reason: string | null;
-  status: CareEventStatus;
-}
+import { ageOn, contactPhone } from "@/lib/ortho";
+import { todayInClinicTimezone } from "@/lib/today";
+import { loadCaseData } from "../data";
 
 export default async function PatientReportPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const cookieStore = await cookies();
   const isDemo = isDemoActive(cookieStore);
-  const { t } = await getT();
   const [me, supabase] = await Promise.all([getCurrentUser(), isDemo ? null : createClient()]);
 
-  let patient: PatientRecord | null = null;
-  let careEvents: CareEventRecord[] = [];
-  let visits: VisitRecord[] = [];
-  let riskValue: FollowUpRisk | null = null;
-
-  if (isDemo) {
-    const demo = getDemoPatientDetail(id);
-    if (!demo) notFound();
-    patient = demo.patient as unknown as PatientRecord;
-    careEvents = demo.careEvents as CareEventRecord[];
-    visits = demo.visits.map((v) => ({
-      id: v.id,
-      patient_id: v.patient_id,
-      clinic_id: "00000000-0000-0000-0000-000000000002",
-      visit_date: v.visit_date,
-      bp_sys: v.bp_sys,
-      bp_dia: v.bp_dia,
-      hb: v.hb,
-      fhr: v.fhr,
-      weight: v.weight,
-      fundal_height: v.fundal_height,
-      ga_weeks: null,
-      notes: v.notes,
-      next_visit_date: v.next_visit_date,
-      created_at: v.created_at,
-      created_by: null,
-      client_request_id: null,
-    }));
-    riskValue = (demo.risk?.risk as FollowUpRisk) ?? null;
-  } else if (supabase) {
-    const [pRes, history, rRes] = await Promise.all([
-      supabase.from("patients").select("*").eq("id", id).maybeSingle(),
-      readPatientHistory(supabase, id),
-      supabase.from("patient_followup_risk").select("risk").eq("patient_id", id).maybeSingle(),
-    ]);
-
-    if (!pRes.error && !pRes.data) notFound();
-    if (!history.data || clinicalReadUnavailable([pRes, rRes], rRes.data?.risk)) return <ClinicalUnavailable href={`/patients/${id}/report`} />;
-    patient = pRes.data as PatientRecord | null;
-    careEvents = history.data.careEvents as CareEventRecord[];
-    visits = history.data.visits;
-    riskValue = (rRes.data?.risk as FollowUpRisk) ?? null;
-  }
-
-  if (!patient) notFound();
-  if (clinicalReadUnavailable([], riskValue) || !riskValue) return <ClinicalUnavailable href={`/patients/${id}/report`} />;
+  const data = await loadCaseData(id, supabase);
+  if (data === null) notFound();
+  if (data === "unavailable") return <ClinicalUnavailable href={`/patients/${id}/report`} />;
+  const { patient, cases, openCase, careEvents, visits, risk } = data;
 
   const today = todayInClinicTimezone();
-  const lmp = patient.lmp ? parseLocalDate(patient.lmp) : null;
-  const ga = lmp ? gestationalAge(lmp, today) : null;
-  const eddIso =
-    patient.edd ?? (lmp ? toISODate(new Date(lmp.getFullYear(), lmp.getMonth(), lmp.getDate() + 280)) : null);
-
-  const latestVisit = visits[0];
-
-  const clinicalFlags = sortFlags([
-    ...(latestVisit
-      ? vitalsFlags({
-          bpSys: latestVisit.bp_sys,
-          bpDia: latestVisit.bp_dia,
-          hb: latestVisit.hb,
-          fhr: latestVisit.fhr,
-        })
-      : []),
-    ...patientFlags({
-      age: patient.age,
-      gravida: patient.gravida,
-      rhNegative: patient.rh_negative,
-      bloodGroup: patient.blood_group,
-      gaWeeks: ga?.weeks ?? null,
-    }),
-  ]);
-
-  const formattedVisits = visits.map((v, idx) => {
-    const prev = visits[idx + 1];
-    const weightChange = v.weight !== null && prev?.weight != null ? v.weight - prev.weight : null;
-    const vga = lmp ? formatGALocalized(gestationalAge(lmp, parseLocalDate(v.visit_date)), t) : null;
-
-    return {
-      visitDate: v.visit_date,
-      gaWeeks: vga,
-      bpSys: v.bp_sys,
-      bpDia: v.bp_dia,
-      weight: v.weight,
-      weightChange,
-      hb: v.hb,
-      fhr: v.fhr,
-      fundalHeight: v.fundal_height,
-      notes: v.notes,
-    };
-  });
-
-  const formattedCareEvents = careEvents.map((ce) => ({
-    name: ce.name,
-    kind: ce.kind,
-    status: ce.status,
-    skippedReason: ce.skipped_reason,
-    completedAt: ce.completed_at,
-    dueTo: ce.due_to,
-  }));
+  const c = openCase ?? cases[0] ?? null;
+  const caseVisits = c ? visits.filter((v) => v.case_id === c.id) : [];
+  const caseEvents = c ? careEvents.filter((e) => e.case_id === c.id) : [];
 
   return (
     <OnePagePatientReport
@@ -143,26 +31,42 @@ export default async function PatientReportPage({ params }: { params: Promise<{ 
         id: patient.id,
         clinicPatientNo: patient.clinic_patient_no,
         name: patient.name,
-        age: patient.age,
-        phone: patient.phone,
-        altPhone: patient.alt_phone,
-        address: patient.address,
-        bloodGroup: patient.blood_group,
-        rhNegative: patient.rh_negative,
-        lmp: patient.lmp,
-        edd: eddIso,
-        gaWeeks: ga?.weeks ?? null,
-        gaDaysRemainder: ga?.daysRemainder ?? null,
-        trimester: ga ? trimester(ga) : null,
-        gravida: patient.gravida,
-        para: patient.para,
-        risk: riskValue,
+        age: ageOn(patient.date_of_birth, today),
+        contact: contactPhone({ phone: patient.phone, guardianPhone: patient.guardian_phone, dateOfBirth: patient.date_of_birth }, today),
+        guardianName: patient.guardian_name,
+        risk: risk.risk,
         clinicName: me.clinicName,
       }}
+      caseInfo={c ? {
+        phase: c.phase,
+        appliance: c.appliance_type,
+        startDate: c.start_date,
+        monthsInTreatment: c.start_date ? monthsBetween(c.start_date, today) : null,
+        recallWeeks: c.recall_weeks,
+        debondDate: c.debond_date,
+        retainerUpper: c.retainer_upper,
+        retainerLower: c.retainer_lower,
+        angleClass: c.angle_class,
+        problems: c.problems,
+        planNotes: c.plan_notes,
+      } : null}
+      nextVisitDate={risk.next_visit_date}
       isDemo={isDemo}
-      visits={formattedVisits}
-      careEvents={formattedCareEvents}
-      riskFlags={localizeFlags(clinicalFlags, t).map((f) => f.label)}
+      visits={caseVisits.map((v) => ({
+        visitDate: v.visit_date,
+        visitType: v.visit_type,
+        upperWire: v.upper_wire,
+        lowerWire: v.lower_wire,
+        alignerTray: v.aligner_tray,
+        notes: v.notes,
+      }))}
+      careEvents={caseEvents.map((e) => ({
+        name: e.name,
+        status: e.status,
+        skippedReason: e.skipped_reason,
+        dueFrom: e.due_from,
+        dueTo: e.due_to,
+      }))}
     />
   );
 }

@@ -1,51 +1,132 @@
 "use client";
 
-import { useState, useActionState, useTransition } from "react";
+import { useEffect, useId, useState, useActionState, useTransition } from "react";
 import type { ActionResult } from "@/app/(app)/patients/[id]/actions";
 import { saveVisitAction } from "@/components/offlineActions";
 import { SubmitButton } from "@/components/SubmitButton";
-import { Warning } from "@phosphor-icons/react";
+import { chipClass, inputClass, labelClass } from "@/components/ui";
+import { ratingLabel, visitTypeLabel } from "@/components/case/labels";
 import { useT } from "@/lib/i18n/provider";
-import { bpFlag, hbFlag, fhrFlag, flagLabel } from "@/lib/clinical";
+import { nextVisitRequired, phaseAfterVisit, type CasePhase, type VisitType } from "@/lib/ortho";
 import { toISODate, todayInClinicTimezone } from "@/lib/today";
+import { parseLocalDate } from "@/lib/format";
 
 const initialState: ActionResult = { error: null };
-const inputClass =
-  "num min-h-9 w-full rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 py-1 text-[13px] text-[var(--color-foreground)] focus:border-[var(--color-primary)] focus:outline-none";
-const labelClass = "mb-1 block text-[11px] font-semibold text-[var(--color-charcoal)]";
+const VISIT_TYPES: VisitType[] = ["consultation", "records", "start", "adjustment", "aligner_check", "emergency", "debond", "retainer_check"];
+const RATINGS = ["good", "fair", "poor"] as const;
+const textareaClass =
+  "min-h-20 w-full rounded-[20px] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-4 py-2.5 text-[15px]";
 
-export function VisitForm({ patientId }: { patientId: string }) {
+const addDays = (iso: string, days: number) => {
+  const d = parseLocalDate(iso);
+  return toISODate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days));
+};
+
+function defaultType(phase: CasePhase, appliance: string): VisitType {
+  if (phase === "consultation") return "consultation";
+  if (phase === "records") return "records";
+  if (phase === "awaiting_start") return "start";
+  if (phase === "retention") return "retainer_check";
+  return appliance === "clear_aligners" ? "aligner_check" : "adjustment";
+}
+
+export interface VisitFormProps {
+  patientId: string;
+  caseId: string;
+  phase: CasePhase;
+  appliance: string;
+  recallWeeks: number;
+  /** The clinic's wire list; free text is allowed on top of it. */
+  wires?: string[];
+  /** Carried forward from the last visit. */
+  lastUpperWire?: string | null;
+  lastLowerWire?: string | null;
+  /** Estimated aligner tray today. */
+  trayHint?: number | null;
+  /** Text to append to the notes: a new `id` appends once (the split workspace's OCR and document tags). */
+  appendNotes?: { id: number; text: string } | null;
+  onSaved?: () => void;
+}
+
+/** Three-pill toggle; pressing the selected pill clears it. */
+function Segmented({ legend, name, value, onChange, options }: {
+  legend: string;
+  name: string;
+  value: string;
+  onChange: (value: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <fieldset className="min-w-0">
+      <legend className={labelClass}>{legend}</legend>
+      <div className="inline-flex w-full rounded-full border border-[var(--color-border-strong)] bg-[var(--color-background)] p-1">
+        {options.map((o) => (
+          <button
+            key={o.value}
+            type="button"
+            aria-pressed={value === o.value}
+            onClick={() => onChange(value === o.value ? "" : o.value)}
+            className={`min-h-9 flex-1 rounded-full px-3 text-[13px] transition-colors ${
+              value === o.value ? "bg-[var(--color-ds-mist)] font-semibold" : "font-medium [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-1)]"
+            }`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+      <input type="hidden" name={name} value={value} />
+    </fieldset>
+  );
+}
+
+export function VisitForm({
+  patientId, caseId, phase, appliance, recallWeeks, wires = [], lastUpperWire = null, lastLowerWire = null,
+  trayHint = null, appendNotes = null, onSaved,
+}: VisitFormProps) {
   const t = useT();
-  const [state, formAction, isPending] = useActionState(saveVisitAction(patientId), initialState);
+  const uid = useId();
+  const [state, formAction, isPending] = useActionState(saveVisitAction(patientId, caseId), initialState);
   const [, startSubmit] = useTransition();
+  const isAligner = appliance === "clear_aligners";
+  // Archwires and brackets only matter while fixed appliances are being adjusted.
+  const fixedWork = !isAligner && phase !== "retention";
 
-  // Controlled values for live CDSS protocol evaluation
-  const [visitDate, setVisitDate] = useState(() => toISODate(todayInClinicTimezone()));
-  const [bpSys, setBpSys] = useState<string>("");
-  const [bpDia, setBpDia] = useState<string>("");
-  const [weight, setWeight] = useState<string>("");
-  const [hb, setHb] = useState<string>("");
-  const [fhr, setFhr] = useState<string>("");
-  const [fundalHeight, setFundalHeight] = useState<string>("");
-  const [nextVisitDate, setNextVisitDate] = useState<string>("");
-  const [notes, setNotes] = useState<string>("");
+  const initial = () => ({
+    type: defaultType(phase, appliance),
+    date: toISODate(todayInClinicTimezone()),
+    upper: lastUpperWire ?? "",
+    lower: lastLowerWire ?? "",
+    elastics: "",
+    brackets: "",
+    tray: trayHint === null ? "" : String(trayHint),
+    given: "",
+    hygiene: "",
+    compliance: "",
+    notes: "",
+    /** null until the doctor edits it; until then the prefilled value follows the visit date and type. */
+    next: null as string | null,
+  });
+  const [v, setV] = useState(initial);
+  const set = <K extends keyof ReturnType<typeof initial>>(key: K, value: ReturnType<typeof initial>[K]) =>
+    setV((prev) => ({ ...prev, [key]: value }));
 
   // A new result with no error means the visit was saved (or queued): clear the form so Save cannot create a duplicate.
   const [seenState, setSeenState] = useState(state);
   if (state !== seenState) {
     setSeenState(state);
-    if (state.error === null) {
-      setVisitDate(toISODate(todayInClinicTimezone()));
-      setBpSys("");
-      setBpDia("");
-      setWeight("");
-      setHb("");
-      setFhr("");
-      setFundalHeight("");
-      setNextVisitDate("");
-      setNotes("");
-    }
+    if (state.error === null) setV(initial());
   }
+  const [seenAppend, setSeenAppend] = useState(appendNotes?.id);
+  if (appendNotes && appendNotes.id !== seenAppend) {
+    setSeenAppend(appendNotes.id);
+    set("notes", v.notes ? `${v.notes}\n${appendNotes.text}` : appendNotes.text);
+  }
+  useEffect(() => {
+    if (state !== initialState && state.error === null) onSaved?.();
+  }, [state, onSaved]);
+
+  const required = nextVisitRequired(phaseAfterVisit(phase, v.type));
+  const next = v.next ?? (required && v.date ? addDays(v.date, recallWeeks * 7) : "");
 
   // Submit via onSubmit: React resets uncontrolled fields after an action-prop submit even on error.
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -54,161 +135,120 @@ export function VisitForm({ patientId }: { patientId: string }) {
     startSubmit(() => formAction(fd));
   };
 
-  const bpAlert = bpFlag(bpSys ? parseInt(bpSys, 10) : null, bpDia ? parseInt(bpDia, 10) : null);
-  const hbAlert = hbFlag(hb ? parseFloat(hb) : null);
-  const fhrAlert = fhrFlag(fhr ? parseInt(fhr, 10) : null);
+  const id = (name: string) => `${uid}-${name}`;
+  const wireList = `${uid}-wires`;
+  const ratingOptions = RATINGS.map((r) => ({ value: r, label: ratingLabel(r, t) }));
 
   return (
-    <div className="space-y-3">
-      {/* Clinical alerts: same rules and wording as the split-screen workspace */}
-      {(bpAlert || hbAlert || fhrAlert) && (
-        <div className="rounded-xl space-y-1 border border-[var(--color-overdue)] bg-[var(--color-overdue-surface)] p-2.5 text-[12px]">
-          <div className="flex items-center gap-1.5 font-semibold text-[var(--color-overdue)]">
-            <Warning size={15} weight="fill" />
-            {t("visits.split.abnormal")}
-          </div>
-          <ul className="list-inside list-disc space-y-0.5 text-[var(--color-foreground)]">
-            {bpAlert && <li>{flagLabel(bpAlert, t)} ({bpSys}/{bpDia} mmHg)</li>}
-            {hbAlert && <li>{flagLabel(hbAlert, t)} ({hb} g/dL)</li>}
-            {fhrAlert && <li>{flagLabel(fhrAlert, t)} ({fhr} bpm)</li>}
-          </ul>
+    <form onSubmit={onSubmit} className="grid grid-cols-2 gap-x-3 gap-y-4" noValidate>
+      <fieldset className="col-span-2 min-w-0">
+        <legend className={labelClass}>{t("visits.form.type")}</legend>
+        <div className="flex flex-wrap gap-2">
+          {VISIT_TYPES.map((type) => (
+            <label
+              key={type}
+              className={`${chipClass(v.type === type)} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-primary)]`}
+            >
+              <input
+                type="radio"
+                name="visitType"
+                value={type}
+                checked={v.type === type}
+                onChange={() => set("type", type)}
+                className="sr-only"
+              />
+              {visitTypeLabel(type, t)}
+            </label>
+          ))}
         </div>
+      </fieldset>
+
+      <div>
+        <label htmlFor={id("date")} className={labelClass}>{t("visits.form.visitDate")}</label>
+        <input id={id("date")} name="visitDate" type="date" value={v.date} onChange={(e) => set("date", e.target.value)} className={`${inputClass} num`} />
+      </div>
+      <div>
+        <label htmlFor={id("next")} className={labelClass}>
+          {required ? t("visits.form.nextVisitRequired") : t("visits.form.nextVisit")}
+        </label>
+        <input
+          id={id("next")}
+          name="nextVisitDate"
+          type="date"
+          value={next}
+          min={v.date}
+          required={required}
+          aria-describedby={required ? id("next-hint") : undefined}
+          onChange={(e) => set("next", e.target.value)}
+          className={`${inputClass} num`}
+        />
+      </div>
+      {required && (
+        <p id={id("next-hint")} className="col-span-2 -mt-2 text-[12px] text-[var(--color-charcoal)]">
+          {t("visits.form.nextVisitHint", { weeks: recallWeeks })}
+        </p>
       )}
 
-      {/* Main Form */}
-      <form onSubmit={onSubmit} className="grid grid-cols-2 gap-x-2 gap-y-3 sm:grid-cols-4 xl:grid-cols-2 2xl:grid-cols-4" noValidate>
-        <div>
-          <label htmlFor="visitDate" className={labelClass}>
-            {t("visits.form.visitDate")}
-          </label>
-          <input
-            id="visitDate"
-            name="visitDate"
-            type="date"
-            value={visitDate}
-            onChange={(e) => setVisitDate(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="bpSys" className={labelClass}>
-            {t("visits.form.bpSys")}
-          </label>
-          <input
-            id="bpSys"
-            name="bpSys"
-            type="number"
-            value={bpSys}
-            onChange={(e) => setBpSys(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="bpDia" className={labelClass}>
-            {t("visits.form.bpDia")}
-          </label>
-          <input
-            id="bpDia"
-            name="bpDia"
-            type="number"
-            value={bpDia}
-            onChange={(e) => setBpDia(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="weight" className={labelClass}>
-            {t("visits.form.weight")}
-          </label>
-          <input
-            id="weight"
-            name="weight"
-            type="number"
-            step="0.1"
-            value={weight}
-            onChange={(e) => setWeight(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="hb" className={labelClass}>
-            {t("visits.form.hb")}
-          </label>
-          <input
-            id="hb"
-            name="hb"
-            type="number"
-            step="0.1"
-            value={hb}
-            onChange={(e) => setHb(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="fhr" className={labelClass}>
-            {t("visits.form.fhr")}
-          </label>
-          <input
-            id="fhr"
-            name="fhr"
-            type="number"
-            value={fhr}
-            onChange={(e) => setFhr(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="fundalHeight" className={labelClass}>
-            {t("visits.form.fundalHeight")}
-          </label>
-          <input
-            id="fundalHeight"
-            name="fundalHeight"
-            type="number"
-            step="0.1"
-            value={fundalHeight}
-            onChange={(e) => setFundalHeight(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div>
-          <label htmlFor="nextVisitDate" className={labelClass}>
-            {t("visits.form.nextVisit")}
-          </label>
-          <input
-            id="nextVisitDate"
-            name="nextVisitDate"
-            type="date"
-            value={nextVisitDate}
-            onChange={(e) => setNextVisitDate(e.target.value)}
-            className={inputClass}
-          />
-        </div>
-        <div className="col-span-2 sm:col-span-4 xl:col-span-2 2xl:col-span-4">
-          <label htmlFor="notes" className={labelClass}>
-            {t("visits.form.notes")}
-          </label>
-          <textarea
-            id="notes"
-            name="notes"
-            rows={2}
-            value={notes}
-            onChange={(e) => setNotes(e.target.value)}
-            placeholder={t("visits.form.notesPlaceholder")}
-            className={inputClass.replace("num ", "")}
-          />
-        </div>
+      {fixedWork && (<>
+      <datalist id={wireList}>
+        {wires.map((w) => <option key={w} value={w} />)}
+      </datalist>
+      <div>
+        <label htmlFor={id("upper")} className={labelClass}>{t("visits.form.upperWire")}</label>
+        <input id={id("upper")} name="upperWire" list={wireList} value={v.upper} onChange={(e) => set("upper", e.target.value)}
+          placeholder={t("visits.form.wirePlaceholder")} autoComplete="off" className={`${inputClass} num`} />
+      </div>
+      <div>
+        <label htmlFor={id("lower")} className={labelClass}>{t("visits.form.lowerWire")}</label>
+        <input id={id("lower")} name="lowerWire" list={wireList} value={v.lower} onChange={(e) => set("lower", e.target.value)}
+          placeholder={t("visits.form.wirePlaceholder")} autoComplete="off" className={`${inputClass} num`} />
+      </div>
+      </>)}
 
-        {state.error && (
-          <p role="alert" className="col-span-2 text-[13px] text-[var(--color-overdue)] sm:col-span-4 xl:col-span-2 2xl:col-span-4 font-semibold">
-            {state.error}
-          </p>
-        )}
+      {phase !== "retention" && (<div>
+        <label htmlFor={id("elastics")} className={labelClass}>{t("visits.form.elastics")}</label>
+        <input id={id("elastics")} name="elastics" value={v.elastics} onChange={(e) => set("elastics", e.target.value)}
+          placeholder={t("visits.form.elasticsPlaceholder")} className={inputClass} />
+      </div>)}
+      {fixedWork && (<div>
+        <label htmlFor={id("brackets")} className={labelClass}>{t("visits.form.brackets")}</label>
+        <input id={id("brackets")} name="bracketsRebonded" value={v.brackets} onChange={(e) => set("brackets", e.target.value)}
+          placeholder={t("visits.form.bracketsPlaceholder")} className={`${inputClass} num`} />
+      </div>)}
 
-        <div className="col-span-2 sm:col-span-4 xl:col-span-2 2xl:col-span-4">
-          <SubmitButton pending={isPending}>{t("visits.form.save")}</SubmitButton>
-        </div>
-      </form>
-    </div>
+      {isAligner && (
+        <>
+          <div>
+            <label htmlFor={id("tray")} className={labelClass}>{t("visits.form.trayReached")}</label>
+            <input id={id("tray")} name="alignerTray" type="number" min={0} value={v.tray} onChange={(e) => set("tray", e.target.value)} className={`${inputClass} num`} />
+          </div>
+          <div>
+            <label htmlFor={id("given")} className={labelClass}>{t("visits.form.traysGiven")}</label>
+            <input id={id("given")} name="traysGivenThrough" type="number" min={0} value={v.given} onChange={(e) => set("given", e.target.value)} className={`${inputClass} num`} />
+          </div>
+        </>
+      )}
+
+      <div className="col-span-2 sm:col-span-1">
+        <Segmented legend={t("visits.form.hygiene")} name="oralHygiene" value={v.hygiene} onChange={(x) => set("hygiene", x)} options={ratingOptions} />
+      </div>
+      <div className="col-span-2 sm:col-span-1">
+        <Segmented legend={t("visits.form.compliance")} name="compliance" value={v.compliance} onChange={(x) => set("compliance", x)} options={ratingOptions} />
+      </div>
+
+      <div className="col-span-2">
+        <label htmlFor={id("notes")} className={labelClass}>{t("visits.form.notes")}</label>
+        <textarea id={id("notes")} name="notes" rows={3} value={v.notes} onChange={(e) => set("notes", e.target.value)}
+          placeholder={t("visits.form.notesPlaceholder")} className={textareaClass} />
+      </div>
+
+      {state.error && (
+        <p role="alert" className="col-span-2 text-[13px] font-semibold text-[var(--color-overdue)]">{state.error}</p>
+      )}
+
+      <div className="col-span-2">
+        <SubmitButton pending={isPending}>{t("visits.form.save")}</SubmitButton>
+      </div>
+    </form>
   );
 }
