@@ -5,7 +5,7 @@ import { defineArea } from "../define";
 // Keys are prefixed "shell." (flat dotted keys). See docs/I18N.md and lib/i18n/GLOSSARY.md.
 export const shell = defineArea({
   en: {
-    "shell.meta.description": "Assistive pregnancy tracking and OPD digitisation for OB-GYN practices.",
+    "shell.meta.description": "Treatment plans and recall visits for orthodontic practices.",
 
     "shell.nav.today": "Today",
     "shell.nav.patients": "Patients",
@@ -82,7 +82,7 @@ export const shell = defineArea({
       "Dantseva needs a connection to load this page. Reconnect and try again — anything you already had open stays cached.",
   },
   hi: {
-    "shell.meta.description": "OB-GYN क्लिनिक के लिए गर्भावस्था ट्रैकिंग और OPD डिजिटलीकरण में सहायक ऐप।",
+    "shell.meta.description": "ऑर्थोडॉन्टिक प्रैक्टिस के लिए उपचार योजनाएँ और रीकॉल विज़िट।",
 
     "shell.nav.today": "आज",
     "shell.nav.patients": "मरीज़",
@@ -160,7 +160,7 @@ export const shell = defineArea({
       "यह पेज लोड करने के लिए Dantseva को इंटरनेट चाहिए। दोबारा जुड़कर फिर से प्रयास करें — जो पेज पहले से खुले थे, वे सुरक्षित रहेंगे।",
   },
   mr: {
-    "shell.meta.description": "OB-GYN क्लिनिकसाठी गर्भावस्था ट्रॅकिंग आणि OPD डिजिटायझेशनसाठी सहाय्यक अ‍ॅप.",
+    "shell.meta.description": "ऑर्थोडॉन्टिक प्रॅक्टिससाठी उपचार योजना आणि रिकॉल भेटी.",
 
     "shell.nav.today": "आज",
     "shell.nav.patients": "रुग्ण",

@@ -36,7 +36,7 @@ export const auth = defineArea({
     "auth.login.signUp": "Sign up",
 
     "auth.signup.title": "Set up your clinic",
-    "auth.signup.subtitle": "Create an account for your OB-GYN practice",
+    "auth.signup.subtitle": "Create an account for your orthodontic practice",
     "auth.signup.passwordHint": "At least 8 characters.",
     "auth.signup.submit": "Create account",
     "auth.signup.or": "or",
@@ -94,7 +94,7 @@ export const auth = defineArea({
     "auth.login.signUp": "साइन अप करें",
 
     "auth.signup.title": "अपना क्लिनिक सेट अप करें",
-    "auth.signup.subtitle": "अपने OB-GYN क्लिनिक के लिए खाता बनाएँ",
+    "auth.signup.subtitle": "अपनी ऑर्थोडॉन्टिक प्रैक्टिस के लिए खाता बनाएँ",
     "auth.signup.passwordHint": "कम से कम 8 अक्षर।",
     "auth.signup.submit": "खाता बनाएँ",
     "auth.signup.or": "या",
@@ -152,7 +152,7 @@ export const auth = defineArea({
     "auth.login.signUp": "साइन अप करा",
 
     "auth.signup.title": "तुमचे क्लिनिक सेट अप करा",
-    "auth.signup.subtitle": "तुमच्या OB-GYN क्लिनिकसाठी खाते तयार करा",
+    "auth.signup.subtitle": "तुमच्या ऑर्थोडॉन्टिक प्रॅक्टिससाठी खाते तयार करा",
     "auth.signup.passwordHint": "किमान 8 अक्षरे.",
     "auth.signup.submit": "खाते तयार करा",
     "auth.signup.or": "किंवा",
