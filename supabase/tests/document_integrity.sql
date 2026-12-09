@@ -5,7 +5,8 @@ insert into auth.users(id,email) values ('a0000000-0000-4000-8000-000000000001',
 insert into public.clinics(id,name) values ('a0000000-0000-4000-8000-000000000002','Synthetic rollback clinic');
 insert into public.profiles(id,clinic_id,full_name,role) values ('a0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000002','Synthetic doctor','doctor');
 insert into public.patients(id,clinic_id,name) values ('a0000000-0000-4000-8000-000000000003','a0000000-0000-4000-8000-000000000002','Synthetic patient');
-insert into public.care_events(id,clinic_id,patient_id,name,kind,due_from,due_to) values ('a0000000-0000-4000-8000-000000000004','a0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000003','Synthetic event','test',current_date,current_date);
+insert into public.cases(id,clinic_id,patient_id,appliance_type) values ('a0000000-0000-4000-8000-000000000007','a0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000003','metal_braces');
+insert into public.care_events(id,clinic_id,patient_id,case_id,name,kind,due_from,due_to) values ('a0000000-0000-4000-8000-000000000004','a0000000-0000-4000-8000-000000000002','a0000000-0000-4000-8000-000000000003','a0000000-0000-4000-8000-000000000007','Synthetic event','records',current_date,current_date);
 insert into public.documents(id,clinic_id,doc_type,source,storage_path) values ('a0000000-0000-4000-8000-000000000005','a0000000-0000-4000-8000-000000000002','other','pdf','a0000000-0000-4000-8000-000000000002/inbox/synthetic.pdf');
 create function pg_temp.inject_event_failure() returns trigger language plpgsql as $$ begin if new.id='a0000000-0000-4000-8000-000000000004' then raise exception 'simulated event write failure'; end if; return new; end $$;
 create trigger inject_event_failure before update on public.care_events for each row execute function pg_temp.inject_event_failure();
@@ -29,46 +30,18 @@ select public.assign_document_atomic('a0000000-0000-4000-8000-000000000005','a00
 do $$ begin
   if not exists(select 1 from public.documents where id='a0000000-0000-4000-8000-000000000005' and care_event_id='a0000000-0000-4000-8000-000000000004') or not exists(select 1 from public.care_events where id='a0000000-0000-4000-8000-000000000004' and document_id='a0000000-0000-4000-8000-000000000005' and completed_at is not null) then raise exception 'successful transaction incomplete'; end if;
 end $$;
--- No default template was installed for this synthetic clinic. Changing dating must roll back the patient update.
-do $$ declare stamp timestamptz; before_lmp date; begin
-  select updated_at,lmp into stamp,before_lmp from public.patients where id='a0000000-0000-4000-8000-000000000003';
+-- A stale updated_at must roll the patient edit back; a current one applies.
+do $$ declare stamp timestamptz; begin
+  select updated_at into stamp from public.patients where id='a0000000-0000-4000-8000-000000000003';
   begin
-    perform public.update_patient_and_schedule('a0000000-0000-4000-8000-000000000003', stamp,
-      jsonb_build_object('name','Synthetic changed name','lmp',(current_date-70)::text,'edd',(current_date+210)::text,'edd_source','lmp','rh_negative',false));
-    raise exception 'expected missing template failure';
-  exception when no_data_found then null;
-  end;
-  if not exists(select 1 from public.patients where id='a0000000-0000-4000-8000-000000000003' and name='Synthetic patient' and lmp is not distinct from before_lmp and updated_at=stamp) then raise exception 'partial dating update'; end if;
-end $$;
-reset role;
-insert into public.schedule_templates(id,clinic_id)
-values ('a0000000-0000-4000-8000-000000000006','a0000000-0000-4000-8000-000000000002');
-insert into public.schedule_template_items(template_id,code,name,kind,window_start_week,window_end_week)
-values
-  ('a0000000-0000-4000-8000-000000000006','qa-missed','Synthetic already missed','test',1,1),
-  ('a0000000-0000-4000-8000-000000000006','qa-overdue','Synthetic now overdue','test',5,5);
-update public.patients set created_at=now()-interval '20 days' where id='a0000000-0000-4000-8000-000000000003';
-set local role authenticated;
-do $$
-declare
-  stamp timestamptz;
-  today_ist date := (now() at time zone 'Asia/Kolkata')::date;
-  patient_id uuid := 'a0000000-0000-4000-8000-000000000003';
-  changes jsonb := jsonb_build_object('name','Synthetic patient','lmp',(today_ist-42)::text,
-    'edd',(today_ist+238)::text,'edd_source','lmp','rh_negative',false);
-begin
-  select updated_at into stamp from public.patients where id=patient_id;
-  begin
-    perform public.update_patient_and_schedule(patient_id, stamp, changes || jsonb_build_object('lmp',today_ist+1));
-    raise exception 'accepted a future LMP';
+    perform public.update_patient('a0000000-0000-4000-8000-000000000003', stamp - interval '1 second', jsonb_build_object('name','Synthetic stale name'));
+    raise exception 'accepted a stale patient edit';
   exception when raise_exception then
-    if sqlerrm <> 'Valid patient data required' then raise; end if;
+    if sqlerrm <> 'stale_patient' then raise; end if;
   end;
-  perform public.update_patient_and_schedule(patient_id, stamp, changes);
-  if not exists(select 1 from public.care_event_status where name='Synthetic already missed' and skipped_reason='late_booking')
-    then raise exception 'lost the registration-time missed status'; end if;
-  if not exists(select 1 from public.care_event_status where name='Synthetic now overdue' and status='overdue' and skipped_reason is null)
-    then raise exception 'redating hid an overdue event'; end if;
+  if not exists(select 1 from public.patients where id='a0000000-0000-4000-8000-000000000003' and name='Synthetic patient') then raise exception 'stale edit changed the patient'; end if;
+  perform public.update_patient('a0000000-0000-4000-8000-000000000003', stamp, jsonb_build_object('name','Synthetic changed name'));
+  if not exists(select 1 from public.patients where id='a0000000-0000-4000-8000-000000000003' and name='Synthetic changed name') then raise exception 'patient edit not applied'; end if;
 end $$;
 reset role;
 rollback;
