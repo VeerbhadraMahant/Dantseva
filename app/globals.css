@@ -367,3 +367,32 @@ h1 {
     .ds-pop, .ds-toast { transform: none; }
   }
 }
+
+/* =========================================================================
+   Landing page motion. Hero entrance (lp-rise): opacity + translateY only,
+   staggered by --d. Case timeline (tl-*): draws once when it enters view;
+   the client component only sets data-run="armed" when motion is allowed,
+   so with reduced motion (or no JS) everything is simply visible.
+   ========================================================================= */
+@keyframes lp-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.lp-rise {
+  animation: lp-rise 480ms var(--ease-out) var(--d, 0ms) both;
+}
+.tl-stop {
+  transition: opacity 320ms var(--ease-out) var(--d, 0ms), transform 320ms var(--ease-out) var(--d, 0ms);
+}
+.tl-fill {
+  transition: transform 1100ms var(--ease-out);
+}
+.tl[data-run="armed"] .tl-stop { opacity: 0; transform: translateY(8px); transition: none; }
+.tl[data-run="armed"] .tl-fill { transform: scale(0); transition: none; }
+.tl-fill-x { transform-origin: left center; }
+.tl-fill-y { transform-origin: center top; }
+.tl[data-run="armed"] .tl-fill-x { transform: scaleX(0); }
+.tl[data-run="armed"] .tl-fill-y { transform: scaleY(0); }
+@media (prefers-reduced-motion: reduce) {
+  .lp-rise { animation: none; }
+}
