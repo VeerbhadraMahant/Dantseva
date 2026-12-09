@@ -1,0 +1,47 @@
+/*
+  Dantseva Tailwind v4 theme: flat cyan, ice and white.
+  Structure modelled on the Refero "Caldera" style
+  (https://styles.refero.design/style/fe8cdcf9-c850-4d52-be07-5ad269bf9ebf):
+  flat surfaces, condensed display titles, pill controls, large rounded cards.
+  Structure only; colours, name and artwork are Dantseva's own.
+
+  Imported by app/globals.css. The pc-* colour tokens and the legacy
+  --color-* aliases live in app/globals.css; this file holds the ds-* palette
+  (action cyan, deep ocean, aqua mist) and the radius and spacing names that
+  components reference through arbitrary values.
+
+  IMPORTANT: Tailwind v4 reserves certain @theme key prefixes (--spacing-*,
+  --radius-*, --font-*, --text-*, --leading-*, --tracking-*, --color-*, ...)
+  to auto-generate utility classes. A key that reuses one of Tailwind's own
+  default scale names (e.g. --spacing-4, --radius-lg) SILENTLY OVERRIDES
+  that built-in utility everywhere in the app. The semantic radius and raw
+  spacing names therefore live in a plain :root block below instead of
+  @theme, and are used only via arbitrary values, e.g.
+  `p-[var(--space-21)]` / `rounded-[var(--radius-cards)]`.
+*/
+@theme {
+  /* Action colour: always with ink (#04222c) text, never white. */
+  --color-ds-cyan: #1ec8e8;
+  --color-ds-cyan-hover: #12b3d3;
+  /* Deep ocean: one standout surface per screen; also accent text. */
+  --color-ds-ocean: #0b5f8a;
+  /* Aqua mist: tags and selected states. */
+  --color-ds-mist: #c9f1f7;
+  /* Status dots on the ocean hero (overdue, at risk); lighter than the on-white status colours. */
+  --color-ds-overdue-dot: #ff8a80;
+  --color-ds-risk-dot: #ffc266;
+}
+
+:root {
+  /* Raw spacing values still referenced by components (px). */
+  --space-14: 14px;
+  --space-21: 21px;
+
+  /* Semantic radii (Caldera): pills for controls, 24px cards, 40px panels.
+     app/globals.css :root repeats these as the final authority. */
+  --radius-nav: 999px;
+  --radius-cards: 24px;
+  --radius-buttons: 999px;
+  --radius-badges: 999px;
+  --radius-sections: 40px;
+}

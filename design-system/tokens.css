@@ -1,0 +1,48 @@
+/*
+  Dantseva design tokens (reference copy, plain CSS variables).
+  Direction: flat cyan, ice and white, structurally modelled on the Refero
+  "Caldera" style (https://styles.refero.design/style/fe8cdcf9-c850-4d52-be07-5ad269bf9ebf).
+  Source of truth at runtime is app/globals.css and design-system/tailwind.theme.css;
+  this file is not imported by the app.
+*/
+:root {
+  /* Colors */
+  --color-canvas-ice: #e4f2f7;
+  --color-card-white: #ffffff;
+  --color-line: #cfe3ea;
+  --color-line-strong: #5f8796; /* form-control boundary, 3.9:1 on white */
+  --color-ink: #04222c; /* 16.5:1 on white */
+  --color-muted: #3d5a66; /* 7.4:1 on white */
+  --color-cyan: #1ec8e8; /* action; ink text only */
+  --color-cyan-hover: #12b3d3;
+  --color-ocean: #0b5f8a; /* one standout surface per screen; white text 7.0:1 */
+  --color-ocean-hover: #084a6c;
+  --color-mist: #c9f1f7; /* tags, selected states; ocean text 5.8:1 */
+
+  /* Typography: self-hosted via @fontsource */
+  --font-display: "Teko", "Noto Sans Devanagari Variable", "Nirmala UI", Mangal, ui-sans-serif, system-ui, sans-serif;
+  --font-body: "DM Sans Variable", "Noto Sans Devanagari Variable", "Nirmala UI", Mangal, ui-sans-serif, system-ui, sans-serif;
+  --font-weight-body: 500;
+  --font-weight-label: 600;
+
+  /* Radii */
+  --radius-nav: 999px;
+  --radius-cards: 24px;
+  --radius-buttons: 999px;
+  --radius-badges: 999px;
+  --radius-sections: 40px;
+
+  /* Surfaces (layering order, light to heavy) */
+  --surface-0-white: #ffffff;
+  --surface-1: #f3f9fb;
+  --surface-2: #e9f4f8;
+  --surface-3: #dcedf3;
+  --surface-4: #cbe3ec;
+
+  /* Shadows: intentionally none; depth via layered surfaces only */
+  --shadow-card: none;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}

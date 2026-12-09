@@ -1,0 +1,153 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T00:00:00Z",
+  "title": "Design System: Dantseva",
+  "provenance": "Structure modelled on the Refero Caldera style (flat surfaces, condensed display type, pill controls, layering by colour), recoloured by the user to cyan, light blue and white. Structure only.",
+  "extensions": {
+    "colorMeta": {
+      "cyan-action": { "role": "primary", "displayName": "Action Cyan", "canonical": "#1ec8e8", "tonalRamp": ["#04323d", "#075a6d", "#0a8199", "#12a5c3", "#1ec8e8", "#6fdcf0", "#b4eef8", "#e3f9fd"] },
+      "deep-ocean": { "role": "primary", "displayName": "Deep Ocean", "canonical": "#0b5f8a", "tonalRamp": ["#04222c", "#063a54", "#084a6c", "#0b5f8a", "#2f84ad", "#6aa9c6", "#a9cfe0", "#dcedf3"] },
+      "aqua-mist": { "role": "secondary", "displayName": "Aqua Mist", "canonical": "#c9f1f7", "tonalRamp": ["#2a6f7a", "#4a98a5", "#6fbac6", "#9fe3ef", "#c9f1f7", "#dcf6fa", "#edfafc", "#f7fdfe"] },
+      "ice-canvas": { "role": "neutral", "displayName": "Ice Canvas", "canonical": "#e4f2f7", "tonalRamp": ["#04222c", "#3d5a66", "#5f8796", "#9fc3cf", "#cbe3ec", "#dcedf3", "#e4f2f7", "#f3f9fb"] },
+      "card-white": { "role": "neutral", "displayName": "Card White", "canonical": "#ffffff", "tonalRamp": ["#e9f4f8", "#f3f9fb", "#f8fcfd", "#ffffff"] },
+      "deep-sea-ink": { "role": "neutral", "displayName": "Deep-Sea Ink", "canonical": "#04222c", "tonalRamp": ["#04222c", "#0b3542", "#1d4a58", "#3d5a66", "#5f8796", "#8fb0bc", "#cfe3ea", "#f3f9fb"] },
+      "status-overdue": { "role": "status", "displayName": "Overdue Red", "canonical": "#9e211b", "tonalRamp": ["#4a0f0c", "#751813", "#9e211b", "#c4524c", "#dd8a85", "#efb8b4", "#f9e1de", "#fdf3f2"] },
+      "status-due": { "role": "status", "displayName": "Due Amber", "canonical": "#874900", "tonalRamp": ["#3d2100", "#5f3400", "#874900", "#b8752a", "#d6a063", "#e8c394", "#fae8cc", "#fdf6ea"] },
+      "status-on-track": { "role": "status", "displayName": "On-Track Green", "canonical": "#2a644a", "tonalRamp": ["#10291e", "#1b4331", "#2a644a", "#4d8a6e", "#7fae97", "#aecbbd", "#dfeee5", "#f1f8f4"] },
+      "status-info": { "role": "status", "displayName": "Info Blue", "canonical": "#30528a", "tonalRamp": ["#14233e", "#213a62", "#30528a", "#5775a6", "#8099c0", "#b0bfd9", "#e1e8f5", "#f3f6fb"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Landing Display", "purpose": "Landing headline only. Teko 600; Devanagari variant clamp(48px, 7.5vw, 104px) with line-height 1.2." },
+      "page-title": { "displayName": "Page Title", "purpose": "The single h1 on each app page. Teko 600, 40px mobile and 44px desktop." },
+      "hero-figure": { "displayName": "Hero Figure", "purpose": "Counts inside the ocean hero (48px) and its sub-stats (32px)." },
+      "title": { "displayName": "Title", "purpose": "Panel and section headings (h2 to h4), DM Sans 600." },
+      "body": { "displayName": "Body", "purpose": "All running text, DM Sans 500 with Noto Sans Devanagari fallback." },
+      "label": { "displayName": "Label", "purpose": "Field labels, tags, table headers; never uppercase or tracked." },
+      "code": { "displayName": "Code", "purpose": "Codes only, IBM Plex Mono." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Press, entrances, drawers, dot arch." },
+      { "name": "ease-in-out", "value": "cubic-bezier(0.77, 0, 0.175, 1)", "purpose": "On-screen movement and morphs." },
+      { "name": "press", "value": "scale(0.97) 160ms var(--ease-out)", "purpose": "Buttons, rows and pressable links on :active." },
+      { "name": "colour-fade", "value": "150ms ease", "purpose": "Background, colour and border state changes." },
+      { "name": "enter", "value": "200ms var(--ease-out)", "purpose": "pc-rise (translateY 6px), ds-pop (scale 0.96), ds-toast (translateY 100%), sidebar width, drawer." },
+      { "name": "dot-arch-in", "value": "320ms var(--ease-out), 40ms stagger per tooth", "purpose": "Landing arch fills in once; skipped under reduced motion." },
+      { "name": "skeleton-pulse", "value": "1.2s to 1.4s ease-in-out infinite, opacity only", "purpose": "Loading placeholders." }
+    ],
+    "breakpoints": [
+      { "name": "md", "value": "768px", "purpose": "Sidebar appears, bottom tab bar hides, auth ocean panel appears." },
+      { "name": "lg", "value": "1024px", "purpose": "Landing becomes two columns; band becomes three columns." }
+    ],
+    "focusRing": {
+      "light": "2px solid #0b5f8a, offset 2px",
+      "onOcean": "2px solid #c9f1f7, offset 2px, inside any .on-ocean container",
+      "input": "border #0b5f8a plus 3px #c9f1f7 halo"
+    }
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The only action colour: cyan pill with ink text.",
+      "html": "<button class=\"ds-btn-primary\">Sign in</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#1ec8e8;color:#04222c;font:600 14px 'DM Sans Variable',sans-serif;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1),background-color 150ms ease}.ds-btn-primary:hover{background:#12b3d3}.ds-btn-primary:active{transform:scale(0.97)}.ds-btn-primary:focus-visible{outline:2px solid #0b5f8a;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "White pill with a hairline border for the quieter action.",
+      "html": "<button class=\"ds-btn-secondary\">Create account</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 20px;border:1px solid #cfe3ea;border-radius:999px;background:#fff;color:#04222c;font:500 14px 'DM Sans Variable',sans-serif;cursor:pointer;transition:transform 160ms cubic-bezier(0.23,1,0.32,1),border-color 150ms ease}.ds-btn-secondary:hover{border-color:#5f8796}.ds-btn-secondary:active{transform:scale(0.97)}.ds-btn-secondary:focus-visible{outline:2px solid #0b5f8a;outline-offset:2px}"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Single-line pill field with a strong control border and ocean focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"Search patients\" />",
+      "css": ".ds-input{min-height:44px;width:100%;box-sizing:border-box;padding:0 16px;border:1px solid #5f8796;border-radius:999px;background:#fff;color:#04222c;font:500 15px 'DM Sans Variable',sans-serif;transition:border-color 150ms ease,box-shadow 150ms ease}.ds-input:focus{outline:none;border-color:#0b5f8a;box-shadow:0 0 0 3px #c9f1f7}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip-selected",
+      "description": "Pill filter; selected state is aqua mist.",
+      "html": "<button class=\"ds-chip ds-chip-on\">Overdue</button> <button class=\"ds-chip\">Due</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border:1px solid #cfe3ea;border-radius:999px;background:#fff;color:#04222c;font:500 13px 'DM Sans Variable',sans-serif;cursor:pointer;transition:border-color 150ms ease}.ds-chip:hover{border-color:#5f8796}.ds-chip-on{background:#c9f1f7;border-color:#c9f1f7;font-weight:600}.ds-chip:focus-visible{outline:2px solid #0b5f8a;outline-offset:2px}"
+    },
+    {
+      "name": "Status Tag",
+      "kind": "chip",
+      "refersTo": "tag-overdue",
+      "description": "Soft-fill pill with a dot and a text label; colour is never the only signal.",
+      "html": "<span class=\"ds-tag\"><span class=\"ds-tag-dot\"></span>Overdue</span>",
+      "css": ".ds-tag{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:999px;background:#f9e1de;color:#9e211b;font:500 12px/20px 'DM Sans Variable',sans-serif;white-space:nowrap}.ds-tag-dot{width:6px;height:6px;border-radius:999px;background:#9e211b}"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat white 24px card with a hairline border and a count badge.",
+      "html": "<section class=\"ds-card\"><h2 class=\"ds-card-title\">Due today <span class=\"ds-count\">12</span></h2><p class=\"ds-card-body\">Worklist rows sit here.</p></section>",
+      "css": ".ds-card{background:#fff;border:1px solid #cfe3ea;border-radius:24px;padding:4px 16px 16px;color:#04222c;font-family:'DM Sans Variable',sans-serif}.ds-card-title{display:flex;align-items:center;gap:8px;min-height:48px;margin:0;font-size:15px;font-weight:600}.ds-count{padding:0 8px;border-radius:999px;background:#c9f1f7;font-size:12px;line-height:20px}.ds-card-body{margin:0;font-size:14px;font-weight:500;color:#3d5a66}"
+    },
+    {
+      "name": "Navigation Item",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "48px pill; the active item is aqua mist.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-on\" href=\"#\">Today</a><a class=\"ds-nav-item\" href=\"#\">Patients</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:4px;width:220px;padding:12px;background:#fff;border:1px solid #cfe3ea;font-family:'DM Sans Variable',sans-serif}.ds-nav-item{display:flex;align-items:center;min-height:48px;padding:0 16px;border-radius:999px;color:#04222c;font-size:15px;text-decoration:none;transition:background-color 150ms ease}.ds-nav-item:hover{background:#e9f4f8}.ds-nav-on{background:#c9f1f7;font-weight:600}.ds-nav-item:focus-visible{outline:2px solid #0b5f8a;outline-offset:2px}"
+    },
+    {
+      "name": "Ocean Hero",
+      "kind": "custom",
+      "refersTo": "panel-ocean",
+      "description": "The one deep-ocean surface of a screen: Teko count, status sub-stat, cyan action. Focus ring switches to mist.",
+      "html": "<section class=\"ds-hero\"><p class=\"ds-hero-line\"><span class=\"ds-hero-num\">14</span><span class=\"ds-hero-title\">Due today</span></p><div class=\"ds-hero-foot\"><span class=\"ds-hero-stat\"><span class=\"ds-hero-dot\"></span><span class=\"ds-hero-num-sm\">3</span> Overdue</span><button class=\"ds-hero-btn\">Calls</button></div></section>",
+      "css": ".ds-hero{box-sizing:border-box;padding:32px;border-radius:40px;background:#0b5f8a;color:#fff;font-family:'DM Sans Variable',sans-serif}.ds-hero-line{display:flex;align-items:baseline;gap:12px;margin:0}.ds-hero-num{font:600 48px/1 Teko,sans-serif}.ds-hero-title{font-size:16px;font-weight:600}.ds-hero-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.2)}.ds-hero-stat{display:flex;align-items:center;gap:10px;font-size:13px;color:#c9f1f7}.ds-hero-dot{width:10px;height:10px;border-radius:999px;background:#ff8a80}.ds-hero-num-sm{font:600 32px/1 Teko,sans-serif;color:#fff}.ds-hero-btn{min-height:44px;padding:0 20px;border:0;border-radius:999px;background:#1ec8e8;color:#04222c;font:600 14px 'DM Sans Variable',sans-serif;cursor:pointer}.ds-hero-btn:hover{background:#12b3d3}.ds-hero-btn:focus-visible{outline:2px solid #c9f1f7;outline-offset:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Bright Clinic Instrument",
+    "overview": "Dantseva is a flat, bright working tool for an orthodontic practice. Depth comes only from layering colour: white cards on an ice canvas, one deep-ocean panel as the single standout. Type is condensed and architectural for titles, plain and medium-weight for everything a person has to read quickly. Every control is a pill; every container is a large soft rectangle.\n\nThe structure comes from the Refero \"Caldera\" style (flat surfaces, condensed display type, pill controls, layering by colour), recoloured by the user to cyan, light blue and white. Only the structure is taken; its name, logo and artwork are not. The look replaces the earlier \"Plum & Cream\" app, and refuses its gradients, glass, dot texture and soft shadows.\n\nThe product is used equally on a front-desk desktop and on a phone or tablet beside the chair, in English, Hindi and Marathi at the same visual weight. Status is always readable without colour.",
+    "keyCharacteristics": [
+      "Flat: no shadows, no gradients, no texture, no blur.",
+      "One action colour (cyan) always carrying deep-sea ink text, never white.",
+      "At most one deep-ocean surface per screen.",
+      "Pill controls, 24px cards, 40px panels.",
+      "Teko for page titles and the landing display headline only.",
+      "Devanagari given taller leading and no negative tracking."
+    ],
+    "rules": [
+      { "name": "The One Action Colour Rule", "body": "Cyan means \"do this\". Every primary action is cyan with ink text; nothing else is cyan except decorative dots on the ocean panel.", "section": "colors" },
+      { "name": "The One Ocean Rule", "body": "At most one deep-ocean surface per screen. Two competing standouts make neither one stand out.", "section": "colors" },
+      { "name": "The Status Is Never Colour Alone Rule", "body": "Overdue, due, on-track and info always carry a text label and a dot.", "section": "colors" },
+      { "name": "The Teko Is For Titles Rule", "body": "Teko appears only on page h1 titles in the app and the display headline on the landing, with the wordmark, auth titles and hero counts as the shipped exceptions. Never for body, labels, buttons or section headings.", "section": "typography" },
+      { "name": "The Devanagari Room Rule", "body": "In Hindi and Marathi: body line-height 1.65, h2 to h4 1.5, Teko h1 1.2 with a little top padding, any leading-* utility forced to 1.6, and letter-spacing 0 everywhere. Devanagari titles use the same Teko face and hierarchy as Latin.", "section": "typography" },
+      { "name": "The No Shadow Rule", "body": "Never add box-shadow, drop-shadow, gradients or backdrop blur to make something lift. Change the surface colour instead.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do use Action Cyan (#1ec8e8) with Deep-Sea Ink (#04222c) text for every primary action.",
+      "Do keep to at most one Deep Ocean (#0b5f8a) surface per screen and add `on-ocean` to it.",
+      "Do make status readable without colour: dot plus label, red/amber/green/blue.",
+      "Do use pills (999px) for controls, 24px for cards and 40px for page panels.",
+      "Do layer by colour: white on ice canvas, surface ladder tints, ocean as the top layer.",
+      "Do give Hindi and Marathi the Devanagari rules: taller leading, zero tracking, the same Teko title hierarchy.",
+      "Do keep hover effects inside `(hover: hover) and (pointer: fine)` and honour reduced motion.",
+      "Do use Teko only for the page h1 in the app and the display headline on the landing."
+    ],
+    "donts": [
+      "Don't add shadows, gradients, glass, blur or dot texture to surfaces.",
+      "Don't put white text on cyan, or use cyan as a text or ring colour on light surfaces.",
+      "Don't add eyebrow labels, kickers, uppercase letter-spaced captions or section numbers.",
+      "Don't use Teko for body copy, buttons, labels or section headings.",
+      "Don't use a second ocean surface or a second action colour on one screen.",
+      "Don't use status colour as the only signal.",
+      "Don't invent clinics, doctors, testimonials or statistics; all demo data stays synthetic."
+    ]
+  }
+}
