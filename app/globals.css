@@ -2,37 +2,41 @@
 @import "../design-system/tailwind.theme.css";
 
 /*
-  Dantseva UI layer — "Plum & Cream".
-  Calm, official, uncluttered: soft cream canvas, white rounded cards, one
-  plum accent. The legacy token names below are kept (900+ usages) but now
-  all resolve to the pc-* design tokens defined once further down.
+  Dantseva UI layer: flat, bright clinic instrument.
+  Caldera structure (flat surfaces, condensed display titles, pill controls,
+  colour-contrast layering) recoloured to cyan, ice and white. No shadows,
+  no gradients, no texture. The legacy token names below are kept (900+
+  usages) but resolve to the pc-* tokens defined once further down.
   Unlayered :root beats @theme. Light mode only.
 */
 :root {
-  /* Installed fonts only; no build-time Google Fonts downloads. */
-  --font-body: "IBM Plex Sans";
-  --font-devanagari: "Noto Sans Devanagari", Mangal;
+  /* Self-hosted via @fontsource (imported in app/layout.tsx); no build-time downloads. */
+  --font-body: "DM Sans Variable";
+  --font-devanagari: "Noto Sans Devanagari Variable", "Nirmala UI", Mangal;
+  --font-display: "Teko", "Noto Sans Devanagari Variable", "Nirmala UI", Mangal, ui-sans-serif, system-ui, sans-serif;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --font-mono-face: "IBM Plex Mono", ui-monospace, monospace;
   --mobile-nav-height: calc(4rem + env(safe-area-inset-bottom));
   --color-canvas: var(--color-pc-canvas);
   --color-background: var(--color-pc-card);
   --color-foreground: var(--color-pc-ink);
-  --color-charcoal: var(--color-pc-muted); /* secondary text — 7.1:1 on white */
-  --color-surface-1: #f8f4ee; /* muted text 6.5:1 */
-  --color-surface-2: #f2ece4; /* muted text 6.0:1 */
-  --color-surface-3: #eae2d8;
-  --color-surface-4: #ded4c8;
+  --color-charcoal: var(--color-pc-muted); /* secondary text — 7.4:1 on white */
+  --color-surface-1: #f3f9fb; /* muted text 6.9:1 */
+  --color-surface-2: #e9f4f8; /* muted text 6.6:1 */
+  --color-surface-3: #dcedf3; /* muted text 6.1:1 */
+  --color-surface-4: #cbe3ec; /* muted text 5.5:1, ink 12.4:1 */
   --color-border: var(--color-pc-line);
-  --color-border-strong: #958aa0; /* form-control boundary — 3.3:1 on white */
+  --color-border-strong: #5f8796; /* form-control boundary — 3.9:1 on white, 3.4:1 on canvas */
   --color-primary: var(--color-pc-plum);
   --color-primary-hover: var(--color-pc-plum-hover);
   --color-primary-foreground: #ffffff;
   --color-primary-surface: var(--color-pc-lilac);
 
-  --color-rail: var(--color-pc-plum);
-  --color-rail-hover: var(--color-pc-plum-hover);
-  --color-rail-text: #e6ddef;
-  --color-rail-accent: var(--color-pc-lilac);
+  --color-rail: #04222c;
+  --color-rail-hover: #0b3542; /* rail text 11.3:1 */
+  --color-rail-text: #d9f3f9; /* 14.3:1 on rail */
+  --color-rail-accent: #1ec8e8; /* 8.3:1 on rail */
 
   /* Status — never color alone; always paired with a text label */
   --color-due: var(--color-pc-risk);
@@ -52,11 +56,11 @@
   --space-28: 16px;
   --space-21: 14px;
 
-  --radius-nav: 10px;
-  --radius-cards: 18px;
-  --radius-buttons: 12px;
+  --radius-nav: 999px;
+  --radius-cards: 24px;
+  --radius-buttons: 999px;
   --radius-badges: 999px;
-  --radius-sections: 22px;
+  --radius-sections: 40px;
 }
 
 @theme inline {
@@ -68,41 +72,35 @@
 }
 
 body {
-  background:
-    radial-gradient(60rem 30rem at 100% -10%, color-mix(in srgb, var(--color-pc-lilac-strong) 50%, transparent), transparent 70%),
-    radial-gradient(40rem 24rem at -10% 110%, color-mix(in srgb, var(--color-pc-brass) 12%, transparent), transparent 70%),
-    linear-gradient(170deg, var(--color-pc-canvas) 0%, var(--color-pc-canvas-to) 100%);
-  background-attachment: fixed;
+  background: var(--color-pc-canvas);
   color: var(--color-foreground);
   font-family: var(--font-body), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
   font-size: 14px;
+  font-weight: 500;
   line-height: 1.5;
+  accent-color: var(--color-ds-ocean);
 }
 
-/*
-  Faint dot-grid texture behind all content. Fixed to the viewport, fades
-  out toward the bottom; cards and tables sit on solid surfaces above it.
-*/
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-image: radial-gradient(circle, rgb(62 42 92 / 0.13) 1px, transparent 1.4px);
-  background-size: 22px 22px;
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 90%);
-  mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 0.55) 45%, transparent 90%);
+/* Browser surfaces carry the palette. */
+::selection {
+  background: var(--color-ds-mist);
+  color: var(--color-pc-ink);
 }
-
-@media print {
-  body::before { display: none; }
+html {
+  scrollbar-color: #9fc3cf var(--color-pc-canvas);
 }
 
 h1, h2, h3, h4 {
   font-family: var(--font-body), var(--font-devanagari), ui-sans-serif, system-ui, sans-serif;
   font-weight: 600;
   letter-spacing: -0.015em;
+}
+/* Teko renders small for its size; component classes set the size. */
+h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1;
 }
 
 /*
@@ -125,7 +123,7 @@ h1, h2, h3, h4 {
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--color-ds-ocean); /* 7.0:1 on white; cyan fails 3:1 as a ring */
   outline-offset: 2px;
 }
 
@@ -136,20 +134,29 @@ h1, h2, h3, h4 {
     caret-color: transparent;
   }
   :where(input, textarea, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]) {
-    caret-color: auto;
+    caret-color: var(--color-ds-ocean);
   }
   button:enabled, select:enabled, input[type="checkbox"]:enabled, input[type="radio"]:enabled {
     cursor: pointer;
   }
-  button, input, select, textarea {
+  button, input, select {
     border-radius: var(--radius-buttons);
   }
+  textarea {
+    border-radius: 20px;
+  }
+  button, [role="button"], a[data-pressable] {
+    transition: transform 160ms var(--ease-out), background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  button:active:not(:disabled), [role="button"]:active, a[data-pressable]:active {
+    transform: scale(0.97);
+  }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea {
-    transition: border-color 0.15s, box-shadow 0.15s;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
   }
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus, select:focus, textarea:focus {
     border-color: var(--color-primary);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-pc-lilac-strong) 70%, transparent);
+    box-shadow: 0 0 0 3px var(--color-ds-mist);
     outline: none;
   }
   input[type="checkbox"], input[type="radio"] {
@@ -168,27 +175,29 @@ h1, h2, h3, h4 {
 }
 
 /* =========================================================================
-   "Plum & Cream" — Today page design tokens.
-   Scoped by name (pc-*) so the rest of the app keeps its current look until
-   it is migrated. Every text/background pair below meets WCAG AA (≥ 4.5:1).
+   Dantseva design tokens (pc-* names kept; values are the cyan and ice world).
+   Scoped by name so utilities like bg-pc-card exist. Every text/background
+   pair below meets WCAG AA (4.5:1 text, 3:1 large text and UI).
    ========================================================================= */
 @theme {
-  --color-pc-canvas: #faf6ec;
-  --color-pc-canvas-to: #f0e8f0;
+  --color-pc-canvas: #e4f2f7;
+  --color-pc-canvas-to: #e4f2f7; /* flat: same as canvas */
   --color-pc-card: #ffffff;
-  --color-pc-line: #e8dfcd;
-  --color-pc-ink: #221b2b; /* 16.7:1 on card */
-  --color-pc-muted: #5d5567; /* 7.1:1 on card */
-  --color-pc-plum: #3e2a5c; /* 12.4:1 with white */
-  --color-pc-plum-hover: #2e1f46;
-  --color-pc-plum-mid: #8c78b3; /* decorative / chart only */
-  --color-pc-lilac: #ebe1f1; /* plum text on lilac 9.8:1 */
-  --color-pc-lilac-strong: #d9c9e6; /* decorative / chart only */
-  --color-pc-brass: #c9a46a; /* decorative only */
+  --color-pc-line: #cfe3ea;
+  --color-pc-ink: #04222c; /* 16.5:1 on card, 14.4:1 on canvas */
+  --color-pc-muted: #3d5a66; /* 7.4:1 on card, 6.4:1 on canvas */
+  --color-pc-plum: #0b5f8a; /* deep ocean: 7.0:1 with white; 7.0:1 as text on card */
+  --color-pc-plum-hover: #084a6c; /* 9.5:1 with white */
+  --color-pc-plum-mid: #4fa9c9; /* decorative / chart only */
+  --color-pc-lilac: #c9f1f7; /* aqua mist: ocean text on mist 5.8:1 */
+  --color-pc-lilac-strong: #9fe3ef; /* decorative / chart only */
+  --color-pc-brass: #1ec8e8; /* decorative only */
 
-  /* Chart series — validated categorical pair (CVD ΔE 24, both ≥3:1 on white) */
-  --color-pc-chart-1: #5b4a8b;
-  --color-pc-chart-2: #b8752a;
+  /* ds-cyan, ds-cyan-hover, ds-ocean, ds-mist: see design-system/tailwind.theme.css */
+
+  /* Chart series: ocean and amber, distinct in hue and lightness for CVD; both >= 3:1 on white */
+  --color-pc-chart-1: #0b5f8a; /* 7.0:1 on white */
+  --color-pc-chart-2: #b8752a; /* 3.7:1 on white */
 
   --color-pc-risk: #874900;
   --color-pc-risk-soft: #fae8cc;
@@ -201,14 +210,9 @@ h1, h2, h3, h4 {
 }
 
 @utility pc-glass {
-  /* Near-opaque instead of backdrop-filter blur: re-blurring the content under the
-     sticky top/bottom bars on every scroll frame was a major source of jank on
-     mid-range phones, and over the flat cream canvas the look is almost identical. */
-  background-color: color-mix(in srgb, var(--color-pc-card) 94%, transparent);
-  border: 1px solid color-mix(in srgb, var(--color-pc-line) 65%, white);
-  box-shadow:
-    0 1px 2px rgb(34 27 43 / 0.04),
-    0 14px 36px -18px rgb(62 42 92 / 0.22);
+  /* Flat card surface: solid white, hairline border, no shadow or blur. */
+  background-color: var(--color-pc-card);
+  border: 1px solid var(--color-pc-line);
 }
 
 .pc-scope {
@@ -220,7 +224,7 @@ h1, h2, h3, h4 {
   to { opacity: 1; transform: none; }
 }
 .pc-rise {
-  animation: pc-rise 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation: pc-rise 200ms var(--ease-out) both;
 }
 
 @keyframes pc-shimmer {
@@ -228,7 +232,7 @@ h1, h2, h3, h4 {
   50% { opacity: 1; }
 }
 .pc-skeleton {
-  background: #f3ecf1;
+  background: var(--color-surface-2);
   animation: pc-shimmer 1.4s ease-in-out infinite;
   border-radius: 10px;
 }
@@ -237,6 +241,7 @@ h1, h2, h3, h4 {
   .pc-rise, .pc-skeleton { animation: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
   .skeleton { animation: none; }
+  button:active:not(:disabled), [role="button"]:active, a[data-pressable]:active { transform: none; }
 }
 
 

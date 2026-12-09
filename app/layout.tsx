@@ -1,4 +1,10 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/dm-sans/wght.css";
+import "@fontsource-variable/noto-sans-devanagari/wght.css";
+import "@fontsource/teko/latin-500.css";
+import "@fontsource/teko/latin-600.css";
+import "@fontsource/teko/devanagari-500.css";
+import "@fontsource/teko/devanagari-600.css";
 import "./globals.css";
 import { getLocale, getT } from "@/lib/i18n/server";
 import { messagesForAreas } from "@/lib/i18n/messages";
