@@ -144,7 +144,6 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
                 <Phone size={15} weight="fill" aria-hidden /> {t("patientDetail.header.call")}
               </a>
             )}
-            {/* Task 5's EditPatientData; the page passes PatientInput's keys plus the row version. */}
             <EditPatientButton
               patient={{
                 id: patient.id,
@@ -158,7 +157,7 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
                 guardianPhone: patient.guardian_phone,
                 referredBy: patient.referred_by,
                 updatedAt: patient.updated_at,
-              } as unknown as Parameters<typeof EditPatientButton>[0]["patient"]}
+              }}
             />
             <Link href={`/patients/${patient.id}/report`} className={buttonSecondary} title={t("patientDetail.header.reportTitle")}>
               <FileText size={16} weight="bold" className="text-[var(--color-primary)]" aria-hidden />
