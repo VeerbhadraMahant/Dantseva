@@ -1,489 +1,252 @@
 "use client";
 
-import { useState } from "react";
-import { flushSync } from "react-dom";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import {
-  Printer,
-  ShareNetwork,
-  ArrowLeft,
-  Heartbeat,
-  ShieldWarning,
-  PhoneCall,
-  Calendar,
-  FirstAid,
-} from "@phosphor-icons/react";
+import { Printer, ShareNetwork, ArrowLeft } from "@phosphor-icons/react";
 import { useLocale, useT } from "@/lib/i18n/provider";
 import { formatDate } from "@/lib/format";
-import { ClinicalPrintSummary } from "@/components/ClinicalPrintSummary";
-import type { CareEventStatus } from "@/lib/supabase/enums";
-import { careEventName, careStatusLabel } from "@/lib/clinicalLabels";
+import { careStatusLabel, followUpRiskLabel } from "@/lib/clinicalLabels";
+import { applianceLabel, eventName, phaseLabel, problemLabel, retainerLabel, visitTypeLabel, angleLabel } from "@/components/case/labels";
+import type { CasePhase } from "@/lib/ortho";
 
 export interface ReportVisit {
   visitDate: string;
-  gaWeeks?: string | null;
-  bpSys: number | null;
-  bpDia: number | null;
-  weight: number | null;
-  weightChange?: number | null;
-  hb: number | null;
-  fhr: number | null;
-  fundalHeight: number | null;
+  visitType: string;
+  upperWire: string | null;
+  lowerWire: string | null;
+  alignerTray: number | null;
   notes: string | null;
 }
 
 export interface ReportCareEvent {
   name: string;
-  kind: string;
-  status: CareEventStatus;
-  skippedReason?: string | null;
-  completedAt?: string | null;
-  dueTo?: string;
+  status: string;
+  skippedReason: string | null;
+  dueFrom: string;
+  dueTo: string;
 }
 
 export interface OnePagePatientReportProps {
   patient: {
     id: string;
-    clinicPatientNo?: string | null;
+    clinicPatientNo: string | null;
     name: string;
-    age?: number | null;
-    phone?: string | null;
-    altPhone?: string | null;
-    address?: string | null;
-    bloodGroup?: string | null;
-    rhNegative: boolean;
-    lmp: string | null;
-    edd: string | null;
-    gaWeeks: number | null;
-    gaDaysRemainder: number | null;
-    trimester: number | null;
-    gravida: number | null;
-    para: number | null;
-    risk: "on_track" | "at_risk" | "lost";
+    age: number | null;
+    contact: string | null;
+    guardianName: string | null;
+    risk: string;
     clinicName?: string;
   };
+  /** The open case, or the most recent one; null when the patient has none. */
+  caseInfo: {
+    phase: string;
+    appliance: string;
+    startDate: string | null;
+    monthsInTreatment: number | null;
+    recallWeeks: number;
+    debondDate: string | null;
+    retainerUpper: string | null;
+    retainerLower: string | null;
+    angleClass: string | null;
+    problems: string[];
+    planNotes: string | null;
+  } | null;
+  nextVisitDate: string | null;
   isDemo?: boolean;
+  /** Newest first. */
   visits: ReportVisit[];
   careEvents: ReportCareEvent[];
-  riskFlags: string[];
 }
 
-export function OnePagePatientReport({
-  patient,
-  isDemo = false,
-  visits,
-  careEvents,
-  riskFlags,
-}: OnePagePatientReportProps) {
+const VISIT_ROWS = 8;
+const EVENT_ROWS = 8;
+
+function Row({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <dt>{label}</dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+export function OnePagePatientReport({ patient, caseInfo, nextVisitDate, isDemo = false, visits, careEvents }: OnePagePatientReportProps) {
   const t = useT();
   const locale = useLocale();
   const d = (iso: string | null | undefined) => (iso ? formatDate(iso, locale) : "—");
+  const dash = t("patientDetail.fact.notRecorded");
   const [copied, setCopied] = useState(false);
-  const [shareError, setShareError] = useState("");
-  const [printMode, setPrintMode] = useState<"summary" | "full">("summary");
+  const [shareError, setShareError] = useState(false);
 
-  const handlePrint = (mode: "summary" | "full") => {
-    flushSync(() => setPrintMode(mode));
-    window.addEventListener("afterprint", () => setPrintMode("summary"), { once: true });
-    window.print();
-  };
-
-  const handleShare = async () => {
-    if (typeof window !== "undefined") {
-      try {
-        setShareError("");
-        await navigator.clipboard.writeText(window.location.href);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 2500);
-      } catch {
-        setShareError("Copy failed; copy the page address manually.");
-      }
+  async function share() {
+    try {
+      setShareError(false);
+      await navigator.clipboard.writeText(window.location.href);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setShareError(true);
     }
-  };
+  }
 
-  const latestVisit = visits[0];
-  const isHighRisk = patient.rhNegative || riskFlags.length > 0;
+  const clinic = patient.clinicName || t("reports.case.defaultClinic");
+  const shownVisits = visits.slice(0, VISIT_ROWS);
+  const shownEvents = careEvents.slice(0, EVENT_ROWS);
+  const action =
+    "inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold transition-colors cursor-pointer";
+  const grid =
+    "clinical-print-grid grid grid-cols-2 gap-x-6 gap-y-2 sm:grid-cols-3 [&_dt]:text-[13px] [&_dt]:text-[var(--color-charcoal)] [&_dd]:font-semibold";
 
   return (
-    <div data-print-mode={printMode} className="min-h-screen bg-[var(--color-surface-1)]/60 text-[var(--color-foreground)] py-6 px-3 sm:px-6 print:min-h-0 print:p-0 print:bg-white">
-      {/* Top Floating Control Bar (Screen Only) */}
-      <div className="max-w-5xl mx-auto mb-4 flex flex-wrap items-center justify-between gap-3 bg-[var(--color-background)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 print:hidden">
-        <div className="flex items-center gap-3">
-          <Link
-            href={`/patients/${patient.id}`}
-            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[var(--color-charcoal)] hover:text-[var(--color-primary)] transition-colors"
-          >
-            <ArrowLeft size={16} weight="bold" />
-            <span>{t("reports.dossier.back")}</span>
-          </Link>
-          <span className="text-[var(--color-border-strong)]">|</span>
-          <span className="text-[12px] font-semibold tracking-wide uppercase text-[var(--color-primary)]">
-            {t("reports.dossier.label")}
-          </span>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={handleShare}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] bg-[var(--color-background)] px-3 py-1.5 text-[12px] font-medium text-[var(--color-charcoal)] hover:border-[var(--color-foreground)] transition-colors cursor-pointer"
-          >
-            <ShareNetwork size={15} />
-            <span>{copied ? t("reports.dossier.linkCopied") : t("reports.dossier.shareLink")}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => handlePrint("summary")}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-ds-cyan)] text-[var(--color-pc-ink)] px-3.5 py-1.5 text-[12px] font-semibold [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] transition-colors cursor-pointer"
-          >
-            <Printer size={15} weight="bold" />
-            <span>{t("reports.dossier.print")}</span>
+    <div className="min-h-screen bg-[var(--color-surface-1)] px-3 py-6 text-[var(--color-foreground)] sm:px-6 print:min-h-0 print:bg-white print:p-0">
+      <div className="mx-auto mb-4 flex max-w-4xl flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link
+          href={`/patients/${patient.id}`}
+          className="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-medium text-[var(--color-primary)] hover:underline"
+        >
+          <ArrowLeft size={16} weight="bold" aria-hidden />
+          {t("reports.case.back")}
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={share} className={`${action} border border-[var(--color-border)] bg-[var(--color-background)]`}>
+            <ShareNetwork size={16} aria-hidden />
+            {copied ? t("reports.case.linkCopied") : t("reports.case.shareLink")}
           </button>
           <button
             type="button"
-            onClick={() => handlePrint("full")}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-border)] px-3.5 py-1.5 text-[12px] font-medium"
+            onClick={() => window.print()}
+            className={`${action} bg-[var(--color-ds-cyan)] text-[var(--color-pc-ink)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)]`}
           >
-            <Printer size={15} />
-            {t("reports.dossier.printFull")}
+            <Printer size={16} weight="bold" aria-hidden />
+            {t("reports.case.print")}
           </button>
         </div>
       </div>
+      {shareError && (
+        <p role="alert" className="mx-auto mb-3 max-w-4xl text-[13px] print:hidden">
+          {t("reports.case.copyFailed")}
+        </p>
+      )}
 
-      {shareError && <p role="alert" className="print:hidden">{shareError}</p>}
-      <ClinicalPrintSummary patient={patient} visits={visits} careEvents={careEvents} riskFlags={riskFlags} isDemo={isDemo} />
-      <div
-        className="rpt-doc print:hidden max-w-5xl mx-auto bg-white border border-[var(--color-border)] rounded-2xl p-6 sm:p-8 print:max-w-none print:border-none print:shadow-none print:p-0 print:rounded-none"
-      >
-        {isDemo && <p className="mb-3 rounded border border-amber-300 bg-amber-50 p-2 font-bold text-amber-900">DEMO — synthetic patient data, not for clinical use</p>}
-        {/* Document Header: Clinical Authority Banner */}
-        <header className="rpt-card border-b-2 border-[var(--color-primary)] pb-4 mb-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-serif text-[18px] sm:text-[22px] font-bold tracking-tight text-[var(--color-primary)]">
-                  DANTSEVA
-                </span>
-                <span className="text-[10px] tracking-widest uppercase font-semibold text-[var(--color-charcoal)] border border-[var(--color-border)] px-1.5 py-0.5 rounded">
-                  PMSMA / FRU
-                </span>
-              </div>
-              <h1 className="text-[15px] sm:text-[17px] font-semibold text-slate-800 tracking-[-0.01em] mt-0.5">
-                {t("reports.dossier.heading")}
-              </h1>
-              <p className="text-[11px] text-[var(--color-charcoal)] mt-0.5">
-                {t("reports.dossier.subtitle", { clinic: patient.clinicName || t("reports.dossier.defaultClinic") })}
-              </p>
-            </div>
-
-            <div className="text-right">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-bold tracking-wide uppercase border mb-1">
-                {isHighRisk ? (
-                  <span className="inline-flex items-center gap-1 text-red-700 bg-red-50 border-red-200 px-2.5 py-0.5 rounded-full">
-                    <ShieldWarning size={14} weight="fill" />
-                    <span>Recorded clinical alerts — review required</span>
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1 text-amber-900 bg-amber-50 border-amber-200 px-2.5 py-0.5 rounded-full">
-                    <ShieldWarning size={14} />
-                    <span>No recorded alerts — clinical review required</span>
-                  </span>
-                )}
-              </div>
-              <p className="text-[10px] text-[var(--color-charcoal)] font-mono">
-                RCH/OPD: <span className="font-semibold text-slate-900">{patient.clinicPatientNo || "Not recorded"}</span>
-              </p>
-            </div>
-          </div>
-
-          {/* Primary Patient Identification Strip */}
-          <div className="mt-3.5 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 print:grid-cols-7 print:gap-1 gap-2 bg-[var(--color-surface-1)] border border-[var(--color-border)] rounded-xl p-3 text-[12px] print:bg-white print:p-2">
-            <div>
-              <span className="text-[10px] uppercase tracking-wider text-[var(--color-charcoal)] block">{t("reports.dossier.mothersName")}</span>
-              <span className="font-semibold text-slate-900 text-[13px]">{patient.name}</span>
-            </div>
-            <div>
-              <span className="text-[10px] uppercase tracking-wider text-[var(--color-charcoal)] block">{t("reports.dossier.ageGpla")}</span>
-              <span className="font-semibold text-slate-900">
-                {patient.age ? t("patientDetail.header.ageYears", { age: patient.age }) : "—"} · G{patient.gravida ?? "Not recorded"} P{patient.para ?? "Not recorded"}
-              </span>
-            </div>
-            <div>
-              <span className="text-[10px] uppercase tracking-wider text-[var(--color-charcoal)] block">{t("reports.dossier.bloodGroup")}</span>
-              <span className={`font-semibold ${patient.rhNegative ? "text-red-700 font-bold" : "text-slate-900"}`}>
-                {patient.bloodGroup || t("common.unknown")}
-                {patient.rhNegative && ` ${t("reports.dossier.rhNeg")}`}
-              </span>
-            </div>
-            <div>
-              <span className="text-[10px] uppercase tracking-wider text-[var(--color-charcoal)] block">{t("reports.dossier.ga")}</span>
-              <span className="font-semibold text-[var(--color-primary)] font-mono">
-                {patient.gaWeeks !== null ? t("clinical.ga.full", { weeks: patient.gaWeeks, days: patient.gaDaysRemainder ?? 0 }) : "—"}
-                {patient.trimester && ` (${t("clinical.trimester.short", { n: patient.trimester })})`}
-              </span>
-            </div>
-            <div>
-              <span className="text-[10px] uppercase tracking-wider text-[var(--color-charcoal)] block">{t("reports.dossier.edd")}</span>
-              <span className="font-semibold text-slate-900 font-mono">{d(patient.edd)}</span>
-            </div>
-            <div>
-              <span className="text-[10px] uppercase tracking-wider text-[var(--color-charcoal)] block">{t("reports.dossier.lmp")}</span>
-              <span className="font-semibold text-slate-900 font-mono">{d(patient.lmp)}</span>
-            </div>
-            <div>
-              <span className="text-[10px] uppercase tracking-wider text-[var(--color-charcoal)] block">{t("reports.dossier.phone")}</span>
-              <span className="font-semibold text-slate-900">{patient.phone || "—"}</span>
-            </div>
-          </div>
+      <article className="clinical-print-summary mx-auto max-w-4xl rounded-2xl border border-[var(--color-border)] bg-white p-6 text-[14px] sm:p-8 print:max-w-none print:rounded-none print:border-0 print:p-0">
+        {isDemo && (
+          <p className="mb-3 rounded-lg bg-[var(--color-surface-1)] px-3 py-2 text-[13px] font-medium">{t("reports.case.demo")}</p>
+        )}
+        <header>
+          <h1 className="text-[22px] font-semibold">{t("reports.case.heading")}</h1>
+          <p className="text-[13px] text-[var(--color-charcoal)]">{t("reports.case.subtitle", { clinic })}</p>
         </header>
 
-        {/* Section 3: Longitudinal Vitals Track (Current Pregnancy) */}
-        <div className="rpt-card border border-[var(--color-border)] rounded-xl p-3.5 bg-white mb-4">
-          <div className="flex items-center justify-between border-b border-[var(--color-border)]/70 pb-2 mb-2.5">
-            <div className="flex items-center gap-2">
-              <Heartbeat size={16} className="text-[var(--color-primary)] shrink-0" />
-              <h2 className="text-[13px] font-bold tracking-tight text-[var(--color-foreground)] uppercase">
-                {t("reports.dossier.s3")}
-              </h2>
-            </div>
-            {latestVisit && (
-              <span className="text-[11px] text-[var(--color-charcoal)]">
-                {t("reports.dossier.latestVisit")} <span className="font-mono font-semibold text-slate-800">{d(latestVisit.visitDate)}</span>
-              </span>
-            )}
-          </div>
+        <section className="py-3">
+          <h2 className="text-[15px]">{t("reports.case.patient")}</h2>
+          <dl className={grid}>
+            <Row label={t("reports.case.patient")}>{patient.name}</Row>
+            <Row label={t("reports.case.recordNo")}>{patient.clinicPatientNo || dash}</Row>
+            <Row label={t("reports.case.age")}>{patient.age !== null ? t("patientDetail.header.ageYears", { age: patient.age }) : dash}</Row>
+            <Row label={t("reports.case.contact")}>{patient.contact || dash}</Row>
+            {patient.guardianName && <Row label={t("reports.case.guardian")}>{patient.guardianName}</Row>}
+            <Row label={t("reports.case.followUp")}>{followUpRiskLabel(patient.risk, t)}</Row>
+          </dl>
+        </section>
 
-          {/* Latest Key Vitals Gauge Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-6 print:grid-cols-6 gap-2 mb-3 print:mb-2 text-center">
-            <div className="bg-[var(--color-surface-1)] p-2 rounded-lg border border-[var(--color-border)]/50">
-              <span className="text-[10px] text-[var(--color-charcoal)] block uppercase">{t("reports.dossier.bp")}</span>
-              <span
-                className={`text-[15px] font-bold font-mono ${
-                  latestVisit?.bpSys && (latestVisit.bpSys >= 140 || (latestVisit.bpDia && latestVisit.bpDia >= 90))
-                    ? "text-red-700"
-                    : latestVisit?.bpSys && latestVisit.bpSys >= 130
-                    ? "text-amber-700"
-                    : "text-slate-900"
-                }`}
-              >
-                {latestVisit?.bpSys && latestVisit?.bpDia ? `${latestVisit.bpSys}/${latestVisit.bpDia}` : "—"}
-              </span>
-              <span className="text-[9px] text-[var(--color-charcoal)] block">mmHg</span>
-            </div>
-
-            <div className="bg-[var(--color-surface-1)] p-2 rounded-lg border border-[var(--color-border)]/50">
-              <span className="text-[10px] text-[var(--color-charcoal)] block uppercase">{t("reports.dossier.hb")}</span>
-              <span
-                className={`text-[15px] font-bold font-mono ${
-                  latestVisit?.hb && latestVisit.hb < 7.0
-                    ? "text-red-700"
-                    : latestVisit?.hb && latestVisit.hb < 11.0
-                    ? "text-amber-700"
-                    : "text-slate-900"
-                }`}
-              >
-                {latestVisit?.hb ? `${latestVisit.hb}` : "Not recorded"}
-              </span>
-              <span className="text-[9px] text-[var(--color-charcoal)] block">g/dL</span>
-            </div>
-
-            <div className="bg-[var(--color-surface-1)] p-2 rounded-lg border border-[var(--color-border)]/50">
-              <span className="text-[10px] text-[var(--color-charcoal)] block uppercase">{t("reports.dossier.weight")}</span>
-              <span className="text-[15px] font-bold font-mono text-slate-900">
-                {latestVisit?.weight ? `${latestVisit.weight}` : "—"}
-              </span>
-              <span className="text-[9px] text-[var(--color-charcoal)] block">kg</span>
-            </div>
-
-            <div className="bg-[var(--color-surface-1)] p-2 rounded-lg border border-[var(--color-border)]/50">
-              <span className="text-[10px] text-[var(--color-charcoal)] block uppercase">{t("reports.dossier.fhr")}</span>
-              <span
-                className={`text-[15px] font-bold font-mono ${
-                  latestVisit?.fhr && (latestVisit.fhr < 110 || latestVisit.fhr > 160)
-                    ? "text-red-700"
-                    : "text-slate-900"
-                }`}
-              >
-                {latestVisit?.fhr ? `${latestVisit.fhr}` : "—"}
-              </span>
-              <span className="text-[9px] text-[var(--color-charcoal)] block">bpm</span>
-            </div>
-
-            <div className="bg-[var(--color-surface-1)] p-2 rounded-lg border border-[var(--color-border)]/50">
-              <span className="text-[10px] text-[var(--color-charcoal)] block uppercase">{t("reports.dossier.fundal")}</span>
-              <span className="text-[15px] font-bold font-mono text-slate-900">
-                {latestVisit?.fundalHeight ? `${latestVisit.fundalHeight}` : "—"}
-              </span>
-              <span className="text-[9px] text-[var(--color-charcoal)] block">cm</span>
-            </div>
-
-            <div className="bg-[var(--color-surface-1)] p-2 rounded-lg border border-[var(--color-border)]/50">
-              <span className="text-[10px] text-[var(--color-charcoal)] block uppercase">{t("reports.dossier.urine")}</span>
-              <span className="text-[13px] font-bold font-mono text-slate-800 mt-0.5 block">Not recorded</span>
-              <span className="text-[9px] text-[var(--color-charcoal)] block">{t("reports.dossier.dipstick")}</span>
-            </div>
-          </div>
-
-          {!latestVisit && <p className="text-amber-800 text-[11px]">No visits recorded.</p>}
-          {/* Vitals History Progression Table */}
-          {visits.length > 0 && (
-            <div className="rpt-card overflow-x-auto print:overflow-visible rounded-lg border border-[var(--color-border)]/70">
-              <table className="w-full text-[11px] text-left">
-                <thead className="bg-[var(--color-surface-1)] text-[10px] uppercase tracking-wider text-[var(--color-charcoal)]">
-                  <tr>
-                    <th className="py-1.5 px-3">{t("common.date")}</th>
-                    <th className="py-1.5 px-2">GA</th>
-                    <th className="py-1.5 px-2">{t("reports.dossier.thBp")}</th>
-                    <th className="py-1.5 px-2">{t("reports.dossier.thWeight")}</th>
-                    <th className="py-1.5 px-2">{t("reports.dossier.thHb")}</th>
-                    <th className="py-1.5 px-2">{t("reports.dossier.thFhr")}</th>
-                    <th className="py-1.5 px-2">{t("reports.dossier.thFh")}</th>
-                    <th className="py-1.5 px-3">{t("reports.dossier.thRemarks")}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-[var(--color-border)]/40 font-mono">
-                  {visits.map((v, idx) => (
-                    <tr key={idx} className="hover:bg-[var(--color-surface-1)]/40">
-                      <td className="py-1.5 px-3 font-semibold text-slate-900 whitespace-nowrap">{d(v.visitDate)}</td>
-                      <td className="py-1.5 px-2 text-slate-700">{v.gaWeeks || "—"}</td>
-                      <td className="py-1.5 px-2">
-                        {v.bpSys && v.bpDia ? (
-                          <span
-                            className={
-                              v.bpSys >= 140 || v.bpDia >= 90
-                                ? "text-red-700 font-bold"
-                                : v.bpSys >= 130
-                                ? "text-amber-700 font-semibold"
-                                : "text-slate-800"
-                            }
-                          >
-                            {v.bpSys}/{v.bpDia}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className="py-1.5 px-2 text-slate-800">{v.weight ?? "—"}</td>
-                      <td className="py-1.5 px-2">
-                        {v.hb ? (
-                          <span className={v.hb < 11.0 ? "text-amber-700 font-bold" : "text-slate-800"}>
-                            {v.hb}
-                          </span>
-                        ) : (
-                          "—"
-                        )}
-                      </td>
-                      <td className="py-1.5 px-2 text-slate-800">{v.fhr ?? "—"}</td>
-                      <td className="py-1.5 px-2 text-slate-800">{v.fundalHeight ?? "—"}</td>
-                      <td className="py-1.5 px-3 font-sans text-slate-700 text-[10px] max-w-44 break-words">
-                        {v.notes || "Not recorded"}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+        <section className="border-t border-[var(--color-border)] py-3">
+          <h2 className="text-[15px]">{t("reports.case.case")}</h2>
+          {caseInfo ? (
+            <dl className={grid}>
+              <Row label={t("reports.case.phase")}>{phaseLabel(caseInfo.phase as CasePhase, t)}</Row>
+              <Row label={t("reports.case.appliance")}>{applianceLabel(caseInfo.appliance, t)}</Row>
+              <Row label={t("reports.case.started")}>{d(caseInfo.startDate)}</Row>
+              {caseInfo.monthsInTreatment !== null && (
+                <Row label={t("reports.case.timeInTreatment")}>{t("common.unit.month", { count: caseInfo.monthsInTreatment })}</Row>
+              )}
+              <Row label={t("reports.case.recall")}>{t("common.unit.week", { count: caseInfo.recallWeeks })}</Row>
+              <Row label={t("reports.case.nextVisit")}>{nextVisitDate ? d(nextVisitDate) : t("reports.case.notBooked")}</Row>
+              {caseInfo.debondDate && <Row label={t("reports.case.debond")}>{d(caseInfo.debondDate)}</Row>}
+              {(caseInfo.retainerUpper || caseInfo.retainerLower) && (
+                <Row label={t("reports.case.retainers")}>
+                  {t("patientDetail.fact.retainersValue", {
+                    upper: caseInfo.retainerUpper ? retainerLabel(caseInfo.retainerUpper, t) : "—",
+                    lower: caseInfo.retainerLower ? retainerLabel(caseInfo.retainerLower, t) : "—",
+                  })}
+                </Row>
+              )}
+              {(caseInfo.angleClass || caseInfo.problems.length > 0 || caseInfo.planNotes) && (
+                <Row label={t("reports.case.diagnosis")}>
+                  {[
+                    caseInfo.angleClass ? angleLabel(caseInfo.angleClass, t) : null,
+                    caseInfo.problems.map((p) => problemLabel(p, t)).join(", ") || null,
+                    caseInfo.planNotes,
+                  ].filter(Boolean).join(" · ")}
+                </Row>
+              )}
+            </dl>
+          ) : (
+            <p>{t("reports.case.noCase")}</p>
           )}
-        </div>
+        </section>
 
-        {/* Section 5 & Section 6: ANC Milestones & PMSMA Clinical Risk Alerts */}
-        <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-4 print:gap-2 mb-4 print:mb-2">
-          {/* Section 5: ANC Care Milestones */}
-          <div className="rpt-card border border-[var(--color-border)] rounded-xl p-3.5 bg-white">
-            <div className="flex items-center gap-2 border-b border-[var(--color-border)]/70 pb-2 mb-2.5">
-              <Calendar size={16} className="text-[var(--color-primary)] shrink-0" />
-              <h2 className="text-[13px] font-bold tracking-tight text-[var(--color-foreground)] uppercase">
-                {t("reports.dossier.s5")}
-              </h2>
-            </div>
+        <section className="border-t border-[var(--color-border)] py-3">
+          <h2 className="text-[15px]">{t("reports.case.history")}</h2>
+          {shownVisits.length === 0 ? (
+            <p>{t("reports.case.noVisits")}</p>
+          ) : (
+            <table className="mt-1 w-full text-left text-[13px]">
+              <thead className="text-[var(--color-charcoal)]">
+                <tr>
+                  <th className="py-1 pr-3 font-medium">{t("reports.case.thDate")}</th>
+                  <th className="py-1 pr-3 font-medium">{t("reports.case.thType")}</th>
+                  <th className="py-1 pr-3 font-medium">{t("reports.case.thWires")}</th>
+                  <th className="py-1 font-medium">{t("reports.case.thNotes")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {shownVisits.map((v, i) => (
+                  <tr key={i} className="border-t border-[var(--color-border)]/70 align-top">
+                    <td className="num whitespace-nowrap py-1 pr-3">{d(v.visitDate)}</td>
+                    <td className="py-1 pr-3">{visitTypeLabel(v.visitType, t)}</td>
+                    <td className="num py-1 pr-3">
+                      {v.alignerTray !== null
+                        ? t("patientDetail.fact.trayOnly", { tray: v.alignerTray })
+                        : v.upperWire || v.lowerWire
+                          ? t("patientDetail.fact.wiresValue", { upper: v.upperWire || "—", lower: v.lowerWire || "—" })
+                          : "—"}
+                    </td>
+                    <td className="py-1">{v.notes || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          {visits.length > VISIT_ROWS && (
+            <p className="mt-1 text-[13px] text-[var(--color-charcoal)]">
+              {t("reports.case.earlierVisits", { count: visits.length - VISIT_ROWS })}
+            </p>
+          )}
+        </section>
 
-            <div className="space-y-1.5 print:space-y-1 text-[11px]">
-              {careEvents.length === 0 && <p className="text-amber-800">No care milestones recorded.</p>}
-              {careEvents.map((ce, cIdx) => (
-                <div
-                  key={cIdx}
-                  className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-[var(--color-surface-1)]/60"
-                >
-                  <span className="font-medium text-slate-800">{careEventName(ce.name, t)}</span>
-                  <span
-                    className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                      ce.status === "done"
-                        ? "bg-emerald-100 text-emerald-800"
-                        : ce.status === "overdue"
-                        ? "bg-red-100 text-red-800"
-                        : "bg-amber-100 text-amber-800"
-                    }`}
-                  >
-                    {careStatusLabel(ce.status, t, ce.skippedReason)}
+        <section className="border-t border-[var(--color-border)] py-3">
+          <h2 className="text-[15px]">{t("reports.case.schedule")}</h2>
+          {shownEvents.length === 0 ? (
+            <p>{t("reports.case.noSchedule")}</p>
+          ) : (
+            <ul className="space-y-1">
+              {shownEvents.map((e, i) => (
+                <li key={i} className="flex flex-wrap justify-between gap-x-4 text-[13px]">
+                  <span>{eventName(e.name, t)}</span>
+                  <span className="num text-[var(--color-charcoal)]">
+                    {d(e.dueTo)} · {careStatusLabel(e.status, t, e.skippedReason)}
                   </span>
-                </div>
+                </li>
               ))}
-            </div>
-          </div>
+            </ul>
+          )}
+        </section>
 
-          {/* Section 6: Clinical Decision Protocol & Risk Flags */}
-          <div className="rpt-card border border-[var(--color-border)] rounded-xl p-3.5 bg-white">
-            <div className="flex items-center gap-2 border-b border-[var(--color-border)]/70 pb-2 mb-2.5">
-              <FirstAid size={16} className="text-[var(--color-primary)] shrink-0" />
-              <h2 className="text-[13px] font-bold tracking-tight text-[var(--color-foreground)] uppercase">
-                {t("reports.dossier.s6")}
-              </h2>
-            </div>
-
-            {riskFlags.length > 0 || isHighRisk ? (
-              <div className="space-y-2">
-                <div className="bg-red-50 border border-red-200 rounded-lg p-2.5 text-[11px]">
-                  <p className="font-bold text-red-900 mb-1 flex items-center gap-1.5">
-                    <ShieldWarning size={14} weight="fill" className="text-red-700" />
-                    <span>{t("reports.dossier.activeFlags")}</span>
-                  </p>
-                  <ul className="list-disc list-inside space-y-0.5 text-red-800">
-                    {riskFlags.map((flag, fIdx) => (
-                      <li key={fIdx}>{flag}</li>
-                    ))}
-                    {patient.rhNegative && riskFlags.length === 0 && <li>{t("clinical.flag.rh_neg")}</li>}
-                  </ul>
-                </div>
-
-              </div>
-            ) : (
-              <div className="bg-amber-50 border border-amber-200 rounded-lg p-4 text-center">
-                <ShieldWarning size={24} className="text-amber-800 mx-auto mb-1.5" />
-                <p className="text-[12px] font-bold text-amber-900">No recorded alerts — risk not established</p>
-                <p className="text-[10px] text-amber-800 mt-0.5">
-                  Missing measurements cannot establish normal clinical status.
-                </p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Document Footer: Emergency 108 Dispatch & Medical Verification Stamp */}
-        <footer className="rpt-card border-t border-[var(--color-border)] pt-3.5 text-[11px] text-[var(--color-charcoal)]">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5 bg-red-50 border border-red-200 px-2.5 py-1 rounded-lg text-red-800 font-bold">
-                <PhoneCall size={14} weight="bold" />
-                <span>{t("reports.dossier.hotline")}</span>
-              </div>
-            </div>
-
-            <div className="text-right">
-              <span className="text-[10px] block font-mono">
-                Clinician verification not recorded
-              </span>
-              <span className="text-[9px] text-slate-400">
-                Clinical review required
-              </span>
-            </div>
-          </div>
+        <footer className="border-t border-[var(--color-border)] pt-3 text-[12px] text-[var(--color-charcoal)]">
+          <p>{t("reports.case.review")}</p>
+          <p>{t("reports.case.footer", { clinic, name: patient.name })}</p>
         </footer>
-        <p className="hidden print:block mt-2 border-t border-slate-300 pt-1 text-[10px] text-slate-600">
-          Dantseva · {patient.clinicName || t("reports.dossier.defaultClinic")} · {patient.name}
-          {patient.clinicPatientNo ? ` · ${patient.clinicPatientNo}` : ""} · Confidential patient record
-        </p>
-      </div>
+      </article>
     </div>
   );
 }

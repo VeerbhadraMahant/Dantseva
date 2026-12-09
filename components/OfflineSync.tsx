@@ -39,7 +39,7 @@ async function send(entry: QueueEntry): Promise<ActionOutcome> {
     const fd = new FormData();
     for (const [k, v] of Object.entries(p)) fd.set(k, v);
     fd.set("clientRequestId", entry.id);
-    return recordVisit(entry.patientId, { error: null }, fd);
+    return recordVisit(entry.patientId, p.caseId ?? "", fd);
   }
   if (p.source === "quick") {
     return quickLogContact(

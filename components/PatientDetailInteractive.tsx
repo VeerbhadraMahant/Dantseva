@@ -10,6 +10,7 @@ import {
   SplitScreenVisitWorkspace,
   type PatientDocument,
 } from "@/components/SplitScreenVisitWorkspace";
+import type { VisitFormProps } from "@/components/VisitForm";
 import { useT } from "@/lib/i18n/provider";
 import {
   SUPPORTED_LANGUAGES,
@@ -17,9 +18,10 @@ import {
 } from "@/lib/whatsapp";
 
 interface PatientDetailInteractiveProps {
-  patientId: string;
   patientName: string;
-  gaLabel: string | null;
+  caseLabel: string | null;
+  /** Absent when the patient has no open case: the split review is then hidden. */
+  visitForm: Omit<VisitFormProps, "appendNotes" | "onSaved"> | null;
   wa: string | null;
   whatsappByLang?: Record<SupportedLanguage, string | null>;
   messagesByLang?: Record<SupportedLanguage, string>;
@@ -28,9 +30,9 @@ interface PatientDetailInteractiveProps {
 }
 
 export function PatientDetailInteractive({
-  patientId,
   patientName,
-  gaLabel,
+  caseLabel,
+  visitForm,
   wa,
   whatsappByLang,
   messagesByLang,
@@ -101,14 +103,16 @@ export function PatientDetailInteractive({
       </div>
 
       {/* Split-Screen Workspace Modal */}
-      <SplitScreenVisitWorkspace
-        patientId={patientId}
-        patientName={patientName}
-        gaLabel={gaLabel}
-        documents={documents}
-        isOpen={splitOpen}
-        onClose={() => setSplitOpen(false)}
-      />
+      {visitForm && (
+        <SplitScreenVisitWorkspace
+          patientName={patientName}
+          caseLabel={caseLabel}
+          documents={documents}
+          isOpen={splitOpen}
+          onClose={() => setSplitOpen(false)}
+          visitForm={visitForm}
+        />
+      )}
 
     </>
   );

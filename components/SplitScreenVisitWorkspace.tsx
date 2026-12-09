@@ -1,25 +1,10 @@
 "use client";
 
-import { useState, useActionState, useEffect, useRef, useTransition } from "react";
-import { toISODate, todayInClinicTimezone } from "@/lib/today";
-import {
-  X,
-  MagnifyingGlassPlus,
-  MagnifyingGlassMinus,
-  FileText,
-  FilePdf,
-  Check,
-  ClipboardText,
-  Columns,
-  Warning,
-} from "@phosphor-icons/react";
-import type { ActionResult } from "@/app/(app)/patients/[id]/actions";
-import { saveVisitAction } from "@/components/offlineActions";
-import { SubmitButton } from "@/components/SubmitButton";
-import { bpFlag, hbFlag, fhrFlag } from "@/lib/clinical";
+import { useEffect, useState } from "react";
+import { X, MagnifyingGlassPlus, MagnifyingGlassMinus, FileText, FilePdf, Check, ClipboardText, Columns } from "@phosphor-icons/react";
+import { VisitForm, type VisitFormProps } from "@/components/VisitForm";
 import { formatShortDate } from "@/lib/format";
 import { useLocale, useT } from "@/lib/i18n/provider";
-import { flagLabel } from "@/lib/clinical";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 export interface PatientDocument {
@@ -34,19 +19,16 @@ export interface PatientDocument {
 }
 
 interface SplitScreenVisitWorkspaceProps {
-  patientId: string;
   patientName: string;
-  gaLabel: string | null;
+  /** Phase and appliance of the case being recorded, shown beside the name. */
+  caseLabel: string | null;
   documents: PatientDocument[];
   initialDocId?: string | null;
   isOpen: boolean;
   onClose: () => void;
+  /** The same visit form as the case page. */
+  visitForm: Omit<VisitFormProps, "appendNotes" | "onSaved">;
 }
-
-const initialState: ActionResult = { error: null };
-const inputClass =
-  "num min-h-9 w-full border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2 py-1 text-[14px] focus:border-[var(--color-primary)]";
-const labelClass = "mb-1 block text-[12px] font-medium text-[var(--color-charcoal)]";
 
 const DOC_TYPE_KEYS: Record<string, MessageKey> = {
   report: "clinical.docTypeLong.report",
@@ -57,68 +39,25 @@ const DOC_TYPE_KEYS: Record<string, MessageKey> = {
   other: "clinical.docTypeLong.other",
 };
 
+const toolButton =
+  "inline-flex h-9 min-w-9 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-2.5 text-[12px] font-medium text-[var(--color-foreground)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--color-border-strong)]";
+
 export function SplitScreenVisitWorkspace({
-  patientId,
-  patientName,
-  gaLabel,
-  documents,
-  initialDocId,
-  isOpen,
-  onClose,
+  patientName, caseLabel, documents, initialDocId, isOpen, onClose, visitForm,
 }: SplitScreenVisitWorkspaceProps) {
   const t = useT();
   const locale = useLocale();
   const docLabel = (type: string) => (DOC_TYPE_KEYS[type] ? t(DOC_TYPE_KEYS[type]) : type);
-  const [selectedDocId, setSelectedDocId] = useState<string>(
-    initialDocId ?? (documents[0]?.id || "")
-  );
+  const [selectedDocId, setSelectedDocId] = useState<string>(initialDocId ?? (documents[0]?.id || ""));
   const [zoom, setZoom] = useState<number>(1);
   const [showOcr, setShowOcr] = useState<boolean>(false);
   const [copiedOcr, setCopiedOcr] = useState<boolean>(false);
+  const [append, setAppend] = useState<{ id: number; text: string } | null>(null);
+  const appendNote = (text: string) => setAppend((prev) => ({ id: (prev?.id ?? 0) + 1, text }));
 
-  // Form states for real-time clinical checks
-  const [bpSys, setBpSys] = useState<string>("");
-  const [bpDia, setBpDia] = useState<string>("");
-  const [hb, setHb] = useState<string>("");
-  const [fhr, setFhr] = useState<string>("");
-  const [notes, setNotes] = useState<string>("");
-
-  const [state, formAction, isPending] = useActionState(saveVisitAction(patientId), initialState);
-  const [, startSubmit] = useTransition();
-
-  // A new result with no error means the visit was saved (or queued): clear the controlled fields and close.
-  // Closing unmounts the form, so the uncontrolled fields restart from their defaults on reopen.
-  const [seenState, setSeenState] = useState(state);
-  if (state !== seenState) {
-    setSeenState(state);
-    if (state.error === null) {
-      setBpSys("");
-      setBpDia("");
-      setHb("");
-      setFhr("");
-      setNotes("");
-    }
-  }
-  const closedFor = useRef(state);
-  useEffect(() => {
-    if (state === closedFor.current) return;
-    closedFor.current = state;
-    if (state.error === null) onClose();
-  }, [state, onClose]);
-
-  // Submit via onSubmit: React resets uncontrolled fields after an action-prop submit even on error.
-  const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    startSubmit(() => formAction(fd));
-  };
-
-  // Handle ESC key to close
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
+      if (e.key === "Escape" && isOpen) onClose();
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
@@ -129,74 +68,38 @@ export function SplitScreenVisitWorkspace({
   const currentDoc = documents.find((d) => d.id === selectedDocId) ?? documents[0];
   const isImage = currentDoc ? /\.(jpe?g|png|webp)$/i.test(currentDoc.storage_path) : false;
 
-  // Real-time clinical alerts
-  const sysNum = bpSys ? parseInt(bpSys, 10) : null;
-  const diaNum = bpDia ? parseInt(bpDia, 10) : null;
-  const hbNum = hb ? parseFloat(hb) : null;
-  const fhrNum = fhr ? parseInt(fhr, 10) : null;
-
-  const currentBpAlert = bpFlag(sysNum, diaNum);
-  const currentHbAlert = hbFlag(hbNum);
-  const currentFhrAlert = fhrFlag(fhrNum);
-
   const handleCopyOcrToNotes = () => {
     if (!currentDoc?.ocr_text || !currentDoc.ocr_reviewed_at) return;
-    const textSnippet = t("visits.split.ocrNotePrefix", { text: currentDoc.ocr_text });
-    setNotes((prev) => (prev ? `${prev}\n${textSnippet}` : textSnippet));
+    appendNote(t("visits.split.ocrNotePrefix", { text: currentDoc.ocr_text }));
     setCopiedOcr(true);
     setTimeout(() => setCopiedOcr(false), 1500);
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={t("visits.split.dialogAria")}
-      className="fixed inset-0 z-50 flex flex-col bg-[rgb(4_34_44/0.6)]"
-    >
-      {/* Workspace Header */}
-      <header className="flex h-14 items-center justify-between border-b border-[var(--color-border-strong)] bg-[var(--color-rail)] px-4 text-white">
-        <div className="flex items-center gap-3">
-          <Columns size={20} className="text-[var(--color-rail-accent)]" aria-hidden />
-          <div>
-            <h2 className="text-[14px] font-semibold flex items-center gap-2">
-              <span>{t("visits.split.title")}</span>
-              <span className="text-[12px] font-normal text-[var(--color-rail-text)]">
-                · {patientName} {gaLabel ? `(${gaLabel})` : ""}
-              </span>
-            </h2>
-          </div>
+    <div role="dialog" aria-modal="true" aria-label={t("visits.split.dialogAria")} className="fixed inset-0 z-50 flex flex-col bg-[var(--color-canvas)]">
+      <header className="flex min-h-14 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-background)] px-4 py-2">
+        <div className="flex min-w-0 items-center gap-3">
+          <Columns size={20} className="shrink-0 text-[var(--color-primary)]" aria-hidden />
+          <h2 className="min-w-0 truncate text-[15px] font-semibold">
+            {t("visits.split.title")}
+            <span className="ml-2 text-[13px] font-medium text-[var(--color-charcoal)]">
+              {patientName}{caseLabel ? ` · ${caseLabel}` : ""}
+            </span>
+          </h2>
         </div>
-
-        {/* Right Header Actions */}
-        <div className="flex items-center gap-3">
-          <span className="hidden sm:inline text-[11px] text-[var(--color-rail-text)]">
-            {t("visits.split.hint")}
-          </span>
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center border border-white/20 text-white hover:bg-white/10"
-            aria-label={t("visits.split.closeAria")}
-            title={t("visits.split.closeTitle")}
-          >
+        <div className="flex shrink-0 items-center gap-3">
+          <span className="hidden text-[12px] text-[var(--color-charcoal)] md:inline">{t("visits.split.hint")}</span>
+          <button type="button" onClick={onClose} className={toolButton} aria-label={t("visits.split.closeAria")} title={t("visits.split.closeTitle")}>
             <X size={18} />
           </button>
         </div>
       </header>
 
-      {/* Main Split Body */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-2 divide-y lg:divide-y-0 lg:divide-x divide-[var(--color-border)] overflow-hidden bg-[var(--color-canvas)]">
-        {/* =========================================================================
-            LEFT HALF: Document Viewer & OCR Drawer
-            ========================================================================= */}
-        <div className="flex flex-col h-full overflow-hidden bg-[var(--color-surface-2)]">
-          {/* Document selection bar */}
+      <div className="grid flex-1 grid-cols-1 overflow-hidden lg:grid-cols-2">
+        <div className="flex h-full flex-col overflow-hidden border-[var(--color-border)] bg-[var(--color-surface-2)] max-lg:max-h-[45vh] lg:border-r">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-background)] px-3 py-2">
-            <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-              <span className="text-[12px] font-medium text-[var(--color-charcoal)]">
-                {t("visits.split.document")}
-              </span>
+            <div className="flex min-w-[200px] flex-1 items-center gap-2">
+              <span className="text-[12px] font-medium text-[var(--color-charcoal)]">{t("visits.split.document")}</span>
               {documents.length > 0 ? (
                 <select
                   value={selectedDocId}
@@ -204,7 +107,7 @@ export function SplitScreenVisitWorkspace({
                     setSelectedDocId(e.target.value);
                     setZoom(1);
                   }}
-                  className="rounded-xl min-h-8 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2 text-[13px] font-medium text-[var(--color-foreground)] flex-1 max-w-xs"
+                  className="min-h-9 max-w-xs flex-1 rounded-full border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 text-[13px] font-medium"
                 >
                   {documents.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -217,52 +120,28 @@ export function SplitScreenVisitWorkspace({
               )}
             </div>
 
-            {/* Viewer Controls */}
             {currentDoc && (
               <div className="flex items-center gap-1">
                 {isImage && (
                   <>
-                    <button
-                      type="button"
-                      onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))}
-                      className="flex h-8 w-8 items-center justify-center border border-[var(--color-border)] bg-[var(--color-background)] hover:bg-[var(--color-surface-1)] text-[var(--color-foreground)]"
-                      title={t("visits.split.zoomOut")}
-                      aria-label={t("visits.split.zoomOut")}
-                    >
+                    <button type="button" onClick={() => setZoom((z) => Math.max(0.6, z - 0.2))} className={toolButton} title={t("visits.split.zoomOut")} aria-label={t("visits.split.zoomOut")}>
                       <MagnifyingGlassMinus size={15} />
                     </button>
-                    <span className="num px-1.5 text-[11px] text-[var(--color-charcoal)]">
-                      {Math.round(zoom * 100)}%
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setZoom((z) => Math.min(2.5, z + 0.2))}
-                      className="flex h-8 w-8 items-center justify-center border border-[var(--color-border)] bg-[var(--color-background)] hover:bg-[var(--color-surface-1)] text-[var(--color-foreground)]"
-                      title={t("visits.split.zoomIn")}
-                      aria-label={t("visits.split.zoomIn")}
-                    >
+                    <span className="num px-1.5 text-[12px] text-[var(--color-charcoal)]">{Math.round(zoom * 100)}%</span>
+                    <button type="button" onClick={() => setZoom((z) => Math.min(2.5, z + 0.2))} className={toolButton} title={t("visits.split.zoomIn")} aria-label={t("visits.split.zoomIn")}>
                       <MagnifyingGlassPlus size={15} />
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setZoom(1)}
-                      className="rounded-xl h-8 px-2 border border-[var(--color-border)] bg-[var(--color-background)] hover:bg-[var(--color-surface-1)] text-[11px] text-[var(--color-charcoal)]"
-                      title={t("visits.split.zoomReset")}
-                    >
+                    <button type="button" onClick={() => setZoom(1)} className={toolButton} title={t("visits.split.zoomReset")}>
                       {t("visits.split.reset")}
                     </button>
                   </>
                 )}
-
                 {currentDoc.ocr_text && (
                   <button
                     type="button"
                     onClick={() => setShowOcr((s) => !s)}
-                    className={`h-8 px-2.5 border text-[11px] font-medium flex items-center gap-1.5 ${
-                      showOcr
-                        ? "border-[var(--color-ds-mist)] bg-[var(--color-ds-mist)] text-[var(--color-foreground)]"
-                        : "border-[var(--color-border)] bg-[var(--color-background)] hover:bg-[var(--color-surface-1)] text-[var(--color-foreground)]"
-                    }`}
+                    aria-pressed={showOcr}
+                    className={`${toolButton} gap-1.5 ${showOcr ? "!border-[var(--color-ds-mist)] !bg-[var(--color-ds-mist)] font-semibold" : ""}`}
                   >
                     <FileText size={14} />
                     {showOcr ? t("visits.split.hideOcr") : t("visits.split.viewOcr")}
@@ -272,75 +151,55 @@ export function SplitScreenVisitWorkspace({
             )}
           </div>
 
-          {/* Document Content Viewport */}
-          <div className="flex-1 overflow-auto p-4 flex items-center justify-center relative">
+          <div className="relative flex flex-1 items-center justify-center overflow-auto p-4">
             {currentDoc ? (
               isImage && currentDoc.url ? (
-                <div
-                  className="transition-transform duration-100 flex items-center justify-center min-h-full"
-                  style={{ transform: `scale(${zoom})`, transformOrigin: "top center" }}
-                >
+                <div className="flex min-h-full items-center justify-center transition-transform duration-100" style={{ transform: `scale(${zoom})`, transformOrigin: "top center" }}>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={currentDoc.url}
-                    alt={t("visits.split.imageAlt")}
-                    className="max-w-full max-h-[70vh] object-contain border border-[var(--color-border)] bg-black"
-                  />
+                  <img src={currentDoc.url} alt={t("visits.split.imageAlt")} className="max-h-[70vh] max-w-full border border-[var(--color-border)] bg-white object-contain" />
                 </div>
               ) : currentDoc.url ? (
-                <div className="w-full h-full min-h-[400px] border border-[var(--color-border)] bg-white ">
-                  <iframe
-                    src={currentDoc.url}
-                    title={t("visits.split.pdfTitle")}
-                    className="w-full h-full min-h-[450px]"
-                  />
+                <div className="h-full min-h-[400px] w-full border border-[var(--color-border)] bg-white">
+                  <iframe src={currentDoc.url} title={t("visits.split.pdfTitle")} className="h-full min-h-[450px] w-full" />
                 </div>
               ) : (
-                <div className="text-center p-8 text-[var(--color-charcoal)]">
+                <div className="p-8 text-center text-[var(--color-charcoal)]">
                   <FilePdf size={48} className="mx-auto mb-2 opacity-50" />
                   <p>{t("visits.split.urlExpired")}</p>
                 </div>
               )
             ) : (
-              <div className="text-center p-8 text-[var(--color-charcoal)] max-w-sm">
+              <div className="max-w-sm p-8 text-center text-[var(--color-charcoal)]">
                 <FileText size={48} className="mx-auto mb-2 opacity-40" />
-                <p className="font-medium text-[14px]">{t("visits.split.noAttached")}</p>
-                <p className="text-[12px] mt-1">
-                  {t("visits.split.noAttachedHint")}
-                </p>
+                <p className="text-[14px] font-medium">{t("visits.split.noAttached")}</p>
+                <p className="mt-1 text-[12px]">{t("visits.split.noAttachedHint")}</p>
               </div>
             )}
 
-            {/* Collapsible OCR Text Panel Drawer */}
             {showOcr && currentDoc?.ocr_text && (
-              <div className="rounded-xl absolute inset-x-3 bottom-3 top-auto max-h-[45%] border border-[var(--color-border-strong)] bg-[var(--color-background)] p-3 z-10 flex flex-col">
-                <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-1.5 mb-2">
-                  <span className="text-[12px] font-medium text-[var(--color-foreground)] flex items-center gap-1.5">
+              <div className="absolute inset-x-3 bottom-3 top-auto z-10 flex max-h-[45%] flex-col rounded-[20px] border border-[var(--color-border-strong)] bg-[var(--color-background)] p-3">
+                <div className="mb-2 flex items-center justify-between gap-2 border-b border-[var(--color-border)] pb-1.5">
+                  <span className="flex items-center gap-1.5 text-[12px] font-medium">
                     <FileText size={14} className="text-[var(--color-primary)]" />
-                    {t("visits.split.ocrLayer")} {!currentDoc.ocr_reviewed_at && "— unverified; review document first"}
+                    {t("visits.split.ocrLayer")}{!currentDoc.ocr_reviewed_at && ` · ${t("visits.split.ocrUnverified")}`}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={handleCopyOcrToNotes}
                       disabled={!currentDoc.ocr_reviewed_at}
-                      title={currentDoc.ocr_reviewed_at ? undefined : "Doctor review required before inserting OCR into notes"}
-                      className="inline-flex items-center gap-1 text-[11px] bg-[var(--color-ds-cyan)] text-[var(--color-pc-ink)] px-2 py-0.5 font-medium [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)]"
+                      title={currentDoc.ocr_reviewed_at ? undefined : t("visits.split.ocrNeedsReview")}
+                      className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[var(--color-ds-cyan)] px-3 text-[12px] font-semibold text-[var(--color-pc-ink)] disabled:cursor-not-allowed disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)]"
                     >
                       {copiedOcr ? <Check size={12} /> : <ClipboardText size={12} />}
                       {copiedOcr ? t("visits.split.ocrCopied") : t("visits.split.ocrInsert")}
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => setShowOcr(false)}
-                      aria-label={t("visits.split.ocrClose")}
-                      className="text-[var(--color-charcoal)] hover:text-black"
-                    >
+                    <button type="button" onClick={() => setShowOcr(false)} aria-label={t("visits.split.ocrClose")} className={toolButton}>
                       <X size={15} />
                     </button>
                   </div>
                 </div>
-                <pre className="flex-1 overflow-auto font-mono text-[11px] leading-relaxed text-[var(--color-charcoal)] whitespace-pre-wrap bg-[var(--color-surface-1)] p-2">
+                <pre className="flex-1 overflow-auto whitespace-pre-wrap rounded-xl bg-[var(--color-surface-1)] p-2 font-mono text-[11px] leading-relaxed text-[var(--color-charcoal)]">
                   {currentDoc.ocr_text}
                 </pre>
               </div>
@@ -348,192 +207,20 @@ export function SplitScreenVisitWorkspace({
           </div>
         </div>
 
-        {/* =========================================================================
-            RIGHT HALF: Consultation Visit Entry Form
-            ========================================================================= */}
-        <div className="flex flex-col h-full overflow-y-auto bg-[var(--color-background)] p-4 sm:p-6">
-          <div className="border-b border-[var(--color-border)] pb-3 mb-4">
-            <h3 className="text-[16px] font-semibold text-[var(--color-foreground)]">
-              {t("visits.split.entryTitle")}
-            </h3>
-            <p className="text-[12px] text-[var(--color-charcoal)]">
-              {t("visits.split.entryHint")}
-            </p>
-          </div>
-
-          {/* Real-time Clinical Alerts Banner */}
-          {(currentBpAlert || currentHbAlert || currentFhrAlert) && (
-            <div className="rounded-xl mb-4 p-2.5 border border-[var(--color-overdue)] bg-[var(--color-overdue-surface)] text-[12px] space-y-1">
-              <div className="font-semibold text-[var(--color-overdue)] flex items-center gap-1.5">
-                <Warning size={15} weight="fill" />
-                {t("visits.split.abnormal")}
-              </div>
-              <ul className="list-disc list-inside text-[var(--color-foreground)] space-y-0.5">
-                {currentBpAlert && <li>{flagLabel(currentBpAlert, t)} ({bpSys}/{bpDia} mmHg)</li>}
-                {currentHbAlert && <li>{flagLabel(currentHbAlert, t)} ({hb} g/dL)</li>}
-                {currentFhrAlert && <li>{flagLabel(currentFhrAlert, t)} ({fhr} bpm)</li>}
-              </ul>
-            </div>
-          )}
-
-          <form onSubmit={onSubmit} className="space-y-4" noValidate>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <div>
-                <label htmlFor="splitVisitDate" className={labelClass}>
-                  {t("visits.form.visitDate")}
-                </label>
-                <input
-                  id="splitVisitDate"
-                  name="visitDate"
-                  type="date"
-                  defaultValue={toISODate(todayInClinicTimezone())}
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="splitBpSys" className={labelClass}>
-                  {t("visits.form.bpSys")}
-                </label>
-                <input
-                  id="splitBpSys"
-                  name="bpSys"
-                  type="number"
-                  value={bpSys}
-                  onChange={(e) => setBpSys(e.target.value)}
-                  className={`${inputClass} ${currentBpAlert ? "border-[var(--color-overdue)] font-semibold" : ""}`}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="splitBpDia" className={labelClass}>
-                  {t("visits.form.bpDia")}
-                </label>
-                <input
-                  id="splitBpDia"
-                  name="bpDia"
-                  type="number"
-                  value={bpDia}
-                  onChange={(e) => setBpDia(e.target.value)}
-                  className={`${inputClass} ${currentBpAlert ? "border-[var(--color-overdue)] font-semibold" : ""}`}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="splitWeight" className={labelClass}>
-                  {t("visits.form.weight")}
-                </label>
-                <input
-                  id="splitWeight"
-                  name="weight"
-                  type="number"
-                  step="0.1"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="splitHb" className={labelClass}>
-                  {t("visits.form.hb")}
-                </label>
-                <input
-                  id="splitHb"
-                  name="hb"
-                  type="number"
-                  step="0.1"
-                  value={hb}
-                  onChange={(e) => setHb(e.target.value)}
-                  className={`${inputClass} ${currentHbAlert ? "border-[var(--color-overdue)] font-semibold" : ""}`}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="splitFhr" className={labelClass}>
-                  {t("visits.form.fhr")}
-                </label>
-                <input
-                  id="splitFhr"
-                  name="fhr"
-                  type="number"
-                  value={fhr}
-                  onChange={(e) => setFhr(e.target.value)}
-                  className={`${inputClass} ${currentFhrAlert ? "border-[var(--color-overdue)] font-semibold" : ""}`}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="splitFundalHeight" className={labelClass}>
-                  {t("visits.form.fundalHeight")}
-                </label>
-                <input
-                  id="splitFundalHeight"
-                  name="fundalHeight"
-                  type="number"
-                  step="0.1"
-                  className={inputClass}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="splitNextVisitDate" className={labelClass}>
-                  {t("visits.form.nextVisit")}
-                </label>
-                <input
-                  id="splitNextVisitDate"
-                  name="nextVisitDate"
-                  type="date"
-                  className={inputClass}
-                />
-              </div>
-            </div>
-
-            {/* Notes Section with Quick Measurement Insertion */}
-            <div>
-              <div className="flex items-center justify-between mb-1">
-                <label htmlFor="splitNotes" className={labelClass}>
-                  {t("visits.split.notes")}
-                </label>
-                {currentDoc && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const prefix = t("visits.split.tagText", { docType: docLabel(currentDoc.doc_type), date: formatShortDate(currentDoc.doc_date ?? currentDoc.created_at, locale) });
-                      setNotes((prev) => (prev ? `${prev}\n${prefix}` : prefix));
-                    }}
-                    className="text-[11px] text-[var(--color-primary)] hover:underline"
-                  >
-                    {t("visits.split.tagDoc")}
-                  </button>
-                )}
-              </div>
-              <textarea
-                id="splitNotes"
-                name="notes"
-                rows={4}
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder={t("visits.split.notesPlaceholder")}
-                className="rounded-xl w-full border border-[var(--color-border-strong)] bg-[var(--color-background)] p-2 text-[13px] font-sans focus:border-[var(--color-primary)] outline-none"
-              />
-            </div>
-
-            {state.error && (
-              <p role="alert" className="text-[13px] text-[var(--color-overdue)] font-medium">
-                {state.error}
-              </p>
-            )}
-
-            <div className="flex items-center justify-between pt-2 border-t border-[var(--color-border)]">
+        <div className="flex h-full flex-col overflow-y-auto bg-[var(--color-background)] p-4 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-3 border-b border-[var(--color-border)] pb-3">
+            <h3 className="text-[15px] font-semibold">{t("visits.form.title")}</h3>
+            {currentDoc && (
               <button
                 type="button"
-                onClick={onClose}
-                className="rounded-xl px-3 py-2 border border-[var(--color-border-strong)] text-[13px] font-medium hover:bg-[var(--color-surface-1)]"
+                onClick={() => appendNote(t("visits.split.tagText", { docType: docLabel(currentDoc.doc_type), date: formatShortDate(currentDoc.doc_date ?? currentDoc.created_at, locale) }))}
+                className="min-h-9 rounded-full px-3 text-[13px] font-medium text-[var(--color-primary)] hover:underline"
               >
-                {t("common.cancel")}
+                {t("visits.split.tagDoc")}
               </button>
-              <SubmitButton pending={isPending}>{t("visits.split.save")}</SubmitButton>
-            </div>
-          </form>
+            )}
+          </div>
+          <VisitForm {...visitForm} appendNotes={append} onSaved={onClose} />
         </div>
       </div>
     </div>

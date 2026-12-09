@@ -12,16 +12,16 @@ import type { ManualContactOutcome } from "@/lib/supabase/enums";
  * be reached the visit is stored in the offline queue (see lib/offlineQueue.ts).
  * Server-returned errors are passed through unchanged.
  */
-export function saveVisitAction(patientId: string) {
-  return async (prev: ActionResult, formData: FormData): Promise<ActionResult> => {
+export function saveVisitAction(patientId: string, caseId: string) {
+  return async (_prev: ActionResult, formData: FormData): Promise<ActionResult> => {
     const r = await submitOrQueue({
       type: "visit",
       patientId,
-      fields: formDataFields(formData),
+      fields: { ...formDataFields(formData), caseId },
       notify: showToast,
       run: (id) => {
         formData.set("clientRequestId", id);
-        return recordVisit(patientId, prev, formData);
+        return recordVisit(patientId, caseId, formData);
       },
     });
     if (!r.error && !r.queued) showToast(offlineT("shell.offline.visitSaved"));
