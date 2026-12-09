@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Dantseva",
     short_name: "Dantseva",
-    description: "Assistive pregnancy tracking and OPD digitisation for OB-GYN practices.",
+    description: "Treatment plans and recall visits for orthodontic practices.",
     start_url: "/today",
     display: "standalone",
     background_color: "#e4f2f7",

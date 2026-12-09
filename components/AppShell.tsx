@@ -29,7 +29,7 @@ function isTypingTarget(t: EventTarget | null) {
 }
 
 /**
- * Owns the desktop sidebar state. The server reads the `ms_sidebar` cookie and
+ * Owns the desktop sidebar state. The server reads the `dantseva_sidebar` cookie and
  * passes the initial value, so the first paint already has the right width.
  * The content offset is a CSS variable on this wrapper (see globals.css), and
  * `children` is a stable prop, so toggling never re-renders the pages.
