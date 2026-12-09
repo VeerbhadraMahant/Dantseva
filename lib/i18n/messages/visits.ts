@@ -58,7 +58,6 @@ export const visits = defineArea({
     "visits.split.tagText": "[Reviewed {docType} dated {date}]: ",
     "visits.split.notesPlaceholder": "Ultrasound biometry observations, lab report findings, supplements prescribed (IFA, calcium), patient complaints…",
     "visits.split.save": "Save visit & update trajectory",
-    "visits.scribe.apply": "Apply to vitals form",
   },
   hi: {
     "visits.error.invalidDate": "सही तारीख़ दर्ज करें।",
@@ -115,7 +114,6 @@ export const visits = defineArea({
     "visits.split.tagText": "[देखा गया: {docType}, दिनांक {date}]: ",
     "visits.split.notesPlaceholder": "अल्ट्रासाउंड बायोमेट्री के अवलोकन, लैब रिपोर्ट के निष्कर्ष, दिए गए सप्लीमेंट (IFA, कैल्शियम), मरीज़ की शिकायतें…",
     "visits.split.save": "विज़िट सहेजें और प्रगति अपडेट करें",
-    "visits.scribe.apply": "वाइटल्स फ़ॉर्म में लागू करें",
   },
   mr: {
     "visits.error.invalidDate": "योग्य तारीख नोंदवा.",
@@ -172,7 +170,6 @@ export const visits = defineArea({
     "visits.split.tagText": "[पाहिले: {docType}, दिनांक {date}]: ",
     "visits.split.notesPlaceholder": "अल्ट्रासाऊंड बायोमेट्रीची निरीक्षणे, लॅब रिपोर्टचे निष्कर्ष, दिलेली पूरके (IFA, कॅल्शियम), रुग्णाच्या तक्रारी…",
     "visits.split.save": "भेट जतन करा आणि प्रगती अपडेट करा",
-    "visits.scribe.apply": "व्हायटल्स फॉर्ममध्ये लागू करा",
   },
 });
 
