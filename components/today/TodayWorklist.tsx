@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId, useMemo, useState, type ReactNode } from "react";
 import { ArrowRight, CaretDown, CheckCircle, Phone, Warning } from "@phosphor-icons/react";
 import { useT } from "@/lib/i18n/provider";
+import { buttonPrimary, buttonSecondary } from "@/components/ui";
 import { Badge, STATUS_BADGE } from "./StatusBadge";
 import type { DayEntry, WorklistDay, WorklistItem, WorklistRow } from "./types";
 
@@ -35,7 +36,7 @@ function WeekStrip({
 }) {
   const t = useT();
   return (
-    <div role="group" aria-label={t("today.week.choose")} className="pc-glass grid grid-cols-7 gap-1 rounded-[24px] p-1.5 sm:gap-2 sm:p-2">
+    <div role="group" aria-label={t("today.week.choose")} className="grid grid-cols-7 gap-1 rounded-[var(--radius-cards)] border border-pc-line bg-pc-card p-1.5 sm:gap-2 sm:p-2">
       {days.map((d) => {
         const active = d.iso === selected;
         const count = d.entries.length;
@@ -51,14 +52,14 @@ function WeekStrip({
               count,
             })}
             onClick={() => onSelect(d.iso)}
-            className={`relative mx-auto flex min-h-[84px] w-full max-w-16 flex-col items-center justify-center gap-1 rounded-full px-1 py-2 transition-[background-color,color,box-shadow,transform] duration-200 ${
+            className={`relative mx-auto flex min-h-[84px] w-full max-w-16 flex-col items-center justify-center gap-1 rounded-full px-1 py-2 transition-colors duration-150 ${
               active
-                ? "bg-pc-plum text-white shadow-[0_10px_24px_-10px_rgb(62_42_92/0.7)]"
-                : "text-pc-muted hover:bg-pc-card/80 motion-safe:hover:-translate-y-0.5"
+                ? "bg-[var(--color-ds-mist)] text-pc-ink"
+                : "text-pc-muted [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-1)]"
             }`}
           >
             <span className="text-[12px] font-medium">{d.isToday ? t("today.week.today") : d.weekday}</span>
-            <span className={`text-[19px] font-semibold leading-none tabular-nums ${active ? "" : "text-pc-ink"}`}>
+            <span className={`text-[19px] font-semibold leading-none tabular-nums text-pc-ink`}>
               {d.dayOfMonth}
             </span>
             <span
@@ -67,8 +68,8 @@ function WeekStrip({
                 count === 0
                   ? "invisible"
                   : active
-                    ? "bg-white text-pc-plum"
-                    : "bg-pc-lilac text-pc-plum"
+                    ? "bg-white text-pc-ink"
+                    : "bg-[var(--color-ds-mist)] text-pc-ink"
               }`}
             >
               {count}
@@ -96,14 +97,12 @@ function Row({
   items,
   expanded,
   onToggle,
-  index,
 }: {
   row: WorklistRow;
   reason: string;
   items: WorklistItem[];
   expanded: boolean;
   onToggle: () => void;
-  index: number;
 }) {
   const t = useT();
   const panelId = useId();
@@ -112,19 +111,18 @@ function Row({
 
   return (
     <li
-      className={`pc-rise border-b border-pc-line/70 last:border-0 transition-colors duration-200 ${expanded ? "bg-pc-lilac/45" : ""}`}
-      style={{ animationDelay: `${Math.min(index, 8) * 35}ms` }}
+      className={`border-b border-pc-line/70 last:border-0 transition-colors duration-150 ${expanded ? "bg-[var(--color-surface-1)]" : ""}`}
     >
       <button
         type="button"
         aria-expanded={expanded}
         aria-controls={panelId}
         onClick={onToggle}
-        className="flex min-h-[68px] w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-pc-lilac/30 sm:px-5"
+        className="flex min-h-[68px] w-full items-center gap-3 px-4 py-3 text-left transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-1)] sm:px-5"
       >
         <span
           aria-hidden
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-pc-lilac text-[13px] font-semibold text-pc-plum"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-ds-mist)] text-[13px] font-semibold text-pc-ink"
         >
           {row.initials}
         </span>
@@ -184,16 +182,14 @@ function Row({
 
             <div className="flex flex-wrap gap-2">
               {row.telHref && (
-                <a
-                  href={row.telHref}
-                  className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-pc-plum px-4 text-[14px] font-semibold text-white transition-colors hover:bg-pc-plum-hover"
-                >
+                <a href={row.telHref} data-pressable className={buttonPrimary}>
                   <Phone size={16} aria-hidden /> {t("today.worklist.call", { phone: row.phone ?? "" })}
                 </a>
               )}
               <Link
                 href={`/patients/${row.id}`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-pc-line bg-pc-card px-4 text-[14px] font-medium transition-colors hover:border-pc-plum"
+                data-pressable
+                className={buttonSecondary}
               >
                 {t("today.worklist.openRecord")} <ArrowRight size={14} aria-hidden />
               </Link>
@@ -260,7 +256,7 @@ export function TodayWorklist({ days, rows, summary }: { days: WorklistDay[]; ro
     <div className="space-y-4">
       <WeekStrip days={days} selected={selected} onSelect={selectDay} />
       {summary}
-      <section aria-labelledby="worklist-title" className="pc-glass overflow-hidden rounded-[24px]">
+      <section aria-labelledby="worklist-title" className="overflow-hidden rounded-[var(--radius-cards)] border border-pc-line bg-pc-card">
         <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-5">
           <h2 id="worklist-title" className="text-[17px] font-semibold">
             {t("today.worklist.title")} <span className="font-normal text-pc-muted">· {dayTitle}</span>
@@ -283,16 +279,16 @@ export function TodayWorklist({ days, rows, summary }: { days: WorklistDay[]; ro
                 type="button"
                 aria-pressed={active}
                 onClick={() => selectFilter(c.id)}
-                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[14px] font-medium transition-colors duration-200 ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-[14px] font-medium transition-colors duration-150 ${
                   active
-                    ? "border-pc-plum bg-pc-plum text-white"
-                    : "border-pc-line bg-pc-card/80 text-pc-ink hover:border-pc-plum"
+                    ? "border-[var(--color-ds-mist)] bg-[var(--color-ds-mist)] text-pc-ink font-semibold"
+                    : "border-pc-line bg-pc-card text-pc-ink [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--color-border-strong)]"
                 }`}
               >
                 {c.label}
                 <span
                   className={`rounded-full px-1.5 text-[12px] font-semibold leading-5 tabular-nums ${
-                    active ? "bg-white/20 text-white" : "bg-pc-lilac text-pc-plum"
+                    active ? "bg-white text-pc-ink" : "bg-[var(--color-ds-mist)] text-pc-ink"
                   }`}
                 >
                   {count}
@@ -307,8 +303,8 @@ export function TodayWorklist({ days, rows, summary }: { days: WorklistDay[]; ro
         </div>
 
         {visible.length === 0 ? (
-          <div key={`${selected}-${filter}-empty`} className="pc-rise flex flex-col items-center gap-2 border-t border-pc-line/70 px-6 py-12 text-center">
-            <CheckCircle size={32} weight="duotone" className="text-pc-active" aria-hidden />
+          <div key={`${selected}-${filter}-empty`} className="flex flex-col items-center gap-2 border-t border-pc-line/70 px-6 py-12 text-center">
+            <CheckCircle size={32} weight="fill" className="text-pc-active" aria-hidden />
             <p className="text-[15px] font-medium">{t("today.worklist.emptyTitle")}</p>
             <p className="max-w-xs text-[13px] text-pc-muted">
               {filter === "all"
@@ -320,13 +316,12 @@ export function TodayWorklist({ days, rows, summary }: { days: WorklistDay[]; ro
           </div>
         ) : (
           <ul key={`${selected}-${filter}`} className="border-t border-pc-line/70">
-            {shown.map(({ entry, row }, i) => (
+            {shown.map(({ entry, row }) => (
               <Row
                 key={row.id}
                 row={row}
                 reason={entry.reasons.join(" · ") || row.summary}
                 items={day?.isToday ? row.openItems : entry.items}
-                index={i}
                 expanded={expanded === row.id}
                 onToggle={() => setExpanded((cur) => (cur === row.id ? null : row.id))}
               />
@@ -338,7 +333,7 @@ export function TodayWorklist({ days, rows, summary }: { days: WorklistDay[]; ro
           <button
             type="button"
             onClick={() => setShowAll((v) => !v)}
-            className="flex min-h-12 w-full items-center justify-center border-t border-pc-line/70 text-[14px] font-semibold text-pc-plum transition-colors hover:bg-pc-lilac/40"
+            className="flex min-h-12 w-full items-center justify-center border-t border-pc-line/70 text-[14px] font-semibold text-pc-plum transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-1)]"
           >
             {showAll ? t("today.worklist.showFewer") : t("today.worklist.showMore", { count: visible.length - PAGE_SIZE })}
           </button>

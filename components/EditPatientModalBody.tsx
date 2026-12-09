@@ -100,7 +100,7 @@ export function EditPatientModal({
 
   return (
     <PatientDetailDialog label={t("patients.edit.dialogLabel")} onClose={onClose}>
-      <div className="relative flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] shadow-2xl">
+      <div className="ds-pop relative flex max-h-full w-full max-w-5xl flex-col overflow-hidden rounded-[var(--radius-cards)] border border-[var(--color-border)] bg-[var(--color-background)] ">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--color-border)] bg-[var(--color-surface-1)] px-5 py-3.5">
           <div className="flex items-center gap-2">

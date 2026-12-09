@@ -28,7 +28,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#3e2a5c",
+  themeColor: "#e4f2f7",
 };
 
 // Client components on public pages (auth forms, LanguageSwitcher) only need these;

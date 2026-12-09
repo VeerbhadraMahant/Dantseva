@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Assistive pregnancy tracking and OPD digitisation for OB-GYN practices.",
     start_url: "/today",
     display: "standalone",
-    background_color: "#faf6ec",
-    theme_color: "#3e2a5c",
+    background_color: "#e4f2f7",
+    theme_color: "#e4f2f7",
     icons: [
       {
         src: "/logo.jpg",

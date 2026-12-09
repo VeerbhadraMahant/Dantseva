@@ -6,18 +6,14 @@ function SubStat({ href, value, label, dot }: { href: string; value: number; lab
   return (
     <Link
       href={href}
-      className="group flex min-h-12 items-center gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-pc-card/70"
+      className="group flex min-h-12 items-center gap-3 rounded-full px-3 py-2 transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10"
     >
       <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${dot}`} />
-      <span>
-        <span className="block text-[22px] font-semibold leading-tight tabular-nums">{value}</span>
-        <span className="block text-[13px] text-pc-muted">{label}</span>
+      <span className="flex items-baseline gap-2">
+        <span className="font-[family-name:var(--font-display)] text-[32px] font-semibold leading-none tabular-nums md:text-[40px]">{value}</span>
+        <span className="text-[13px] text-[var(--color-ds-mist)]">{label}</span>
       </span>
-      <ArrowRight
-        size={14}
-        aria-hidden
-        className="ml-1 text-pc-muted opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
-      />
+      <ArrowRight size={14} aria-hidden className="text-[var(--color-ds-mist)]" />
     </Link>
   );
 }
@@ -39,40 +35,23 @@ export async function HeroCard({
   return (
     <section
       aria-labelledby="hero-title"
-      className="pc-glass relative isolate overflow-hidden rounded-[28px] p-6 md:p-7"
+      className="rounded-[var(--radius-sections)] bg-[var(--color-ds-ocean)] p-5 text-white md:p-8"
     >
-      {/* Decorative: soft wash + concentric rings. No imagery. */}
-      <div
-        aria-hidden
-        className="absolute inset-0 -z-10 bg-[linear-gradient(135deg,color-mix(in_srgb,var(--color-pc-lilac)_85%,transparent)_0%,transparent_60%)]"
-      />
-      <svg
-        aria-hidden
-        viewBox="0 0 200 200"
-        className="absolute -right-14 -top-14 -z-10 h-64 w-64 text-pc-plum opacity-[0.07]"
-        fill="none"
-        stroke="currentColor"
-      >
-        <circle cx="100" cy="100" r="96" strokeWidth="1.5" />
-        <circle cx="100" cy="100" r="72" strokeWidth="1.5" />
-        <circle cx="100" cy="100" r="48" strokeWidth="1.5" />
-      </svg>
-
-      <p id="hero-title" className="text-[12px] font-semibold uppercase tracking-[0.12em] text-pc-muted">
+      <p id="hero-title" className="text-[14px] font-medium text-[var(--color-ds-mist)]">
         {t("today.hero.title")}
       </p>
-      <div className="mt-2 flex items-end gap-3">
-        <span className="text-[76px] font-medium leading-[0.9] tracking-[-0.04em] tabular-nums">{dueToday}</span>
-        <p className="min-w-0 pb-2 text-[13px] text-pc-muted">
+      <div className="mt-1 flex items-end gap-3">
+        <span className="font-[family-name:var(--font-display)] text-[56px] font-semibold leading-[0.9] tabular-nums md:text-[64px]">{dueToday}</span>
+        <p className="min-w-0 pb-1.5 text-[13px] text-[var(--color-ds-mist)]">
           {ofBefore}
-          <span className="font-semibold text-pc-ink tabular-nums">{totalActive}</span>
+          <span className="font-semibold text-white tabular-nums">{totalActive}</span>
           {ofAfter}
         </p>
       </div>
 
-      <div className="-mx-3 mt-5 flex flex-wrap gap-1 border-t border-pc-line/70 pt-3">
-        <SubStat href="/calls?f=overdue" value={overdue} label={t("today.hero.overdue")} dot="bg-pc-overdue" />
-        <SubStat href="/calls?f=at_risk" value={atRisk} label={t("today.hero.atRisk")} dot="bg-pc-risk" />
+      <div className="-mx-3 mt-4 flex flex-wrap gap-x-2 gap-y-1 border-t border-white/20 pt-3">
+        <SubStat href="/calls?f=overdue" value={overdue} label={t("today.hero.overdue")} dot="bg-[#ff8a80]" />
+        <SubStat href="/calls?f=at_risk" value={atRisk} label={t("today.hero.atRisk")} dot="bg-[#ffc266]" />
       </div>
     </section>
   );

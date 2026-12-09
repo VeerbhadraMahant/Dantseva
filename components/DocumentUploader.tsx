@@ -229,7 +229,7 @@ export function DocumentUploader({
       <label
         htmlFor={fileInputId}
         aria-disabled={busy || (!isDemo && !authorized)}
-        className={`flex min-h-10 w-full flex-wrap items-center justify-center gap-2 rounded-[var(--radius-buttons)] bg-[var(--color-primary)] px-[var(--space-21)] py-[var(--space-14)] font-medium text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary-hover)] ${busy || (!isDemo && !authorized) ? "pointer-events-none opacity-60" : "cursor-pointer"}`}
+        className={`flex min-h-10 w-full flex-wrap items-center justify-center gap-2 rounded-full bg-[var(--color-ds-cyan)] px-[var(--space-21)] py-[var(--space-14)] font-medium text-[var(--color-pc-ink)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] ${busy || (!isDemo && !authorized) ? "pointer-events-none opacity-60" : "cursor-pointer"}`}
       >
         <Camera size={20} weight="regular" aria-hidden /> {t("documents.uploader.button")}
       </label>

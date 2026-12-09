@@ -26,7 +26,7 @@ export function PatientDetailDialog({
     <dialog
       ref={dialogRef}
       aria-label={label}
-      className={`fixed inset-0 m-0 h-dvh w-full max-h-none max-w-none items-center justify-center overflow-hidden bg-transparent p-3 backdrop:backdrop-blur-xs open:flex sm:p-5 ${backdropClassName}`}
+      className={`fixed inset-0 m-0 h-dvh w-full max-h-none max-w-none items-center justify-center overflow-hidden bg-transparent p-3 open:flex sm:p-5 ${backdropClassName}`}
       onCancel={(event) => {
         event.preventDefault();
         onClose();

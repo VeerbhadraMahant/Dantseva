@@ -20,7 +20,7 @@ export default async function ScanPage() {
 
       <div className={pageBody}>
         <div className={`mx-auto max-w-xl space-y-5 p-8 text-center ${card}`}>
-          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-primary-surface)] text-[var(--color-primary)]">
+          <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-[var(--color-ds-mist)] text-[var(--color-foreground)]">
             <Camera size={32} weight="bold" />
           </div>
 

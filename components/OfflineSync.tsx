@@ -176,7 +176,7 @@ export function OfflineSync({ userId }: { userId: string }) {
   return (
     <div className="fixed bottom-28 left-3 z-[55] md:left-[calc(var(--sb-w,0rem)+1rem)] flex max-w-[calc(100vw-1.5rem)] flex-col items-start gap-2 md:bottom-4">
       {open && failed.length > 0 && (
-        <div className="w-80 max-w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] p-3 text-[13px] shadow-lg">
+        <div className="w-80 max-w-full rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] p-3 text-[13px] ">
           <p className="mb-2 font-semibold text-[var(--color-foreground)]">{t("shell.offline.failedTitle")}</p>
           <ul className="space-y-2">
             {failed.map((e) => (
@@ -189,7 +189,7 @@ export function OfflineSync({ userId }: { userId: string }) {
                 <div className="mt-1.5 flex gap-2">
                   <button
                     type="button"
-                    className="min-h-9 rounded-lg bg-[var(--color-primary)] px-3 font-semibold text-white"
+                    className="min-h-9 rounded-full bg-[var(--color-ds-cyan)] px-3 font-semibold text-[var(--color-pc-ink)]"
                     onClick={async () => {
                       await getOfflineQueue().retry(e.id);
                       void flushRef.current();
@@ -213,7 +213,7 @@ export function OfflineSync({ userId }: { userId: string }) {
       <div
         role="status"
         aria-live="polite"
-        className="flex items-center gap-2 rounded-full bg-[var(--color-pc-ink)] py-1.5 pl-3 pr-2 text-[12px] font-medium text-white shadow-md"
+        className="flex items-center gap-2 rounded-full bg-[var(--color-pc-ink)] py-1.5 pl-3 pr-2 text-[12px] font-medium text-white "
       >
         {syncing ? (
           <ArrowsClockwise size={14} className="animate-spin" aria-hidden />

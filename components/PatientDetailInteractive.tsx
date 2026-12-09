@@ -77,7 +77,7 @@ export function PatientDetailInteractive({
                   onClick={() => setSelectedLang(l.code)}
                   className={`px-2 py-0.5 text-[11px] font-medium transition-colors ${
                     selectedLang === l.code
-                      ? "bg-[var(--color-primary)] text-white font-semibold"
+                      ? "bg-[var(--color-ds-mist)] text-[var(--color-foreground)] font-semibold"
                       : "text-[var(--color-foreground)] hover:bg-[var(--color-surface-2)]"
                   }`}
                 >

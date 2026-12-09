@@ -65,14 +65,14 @@ export function Toaster() {
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className="pc-rise pointer-events-auto flex items-center gap-3 rounded-2xl bg-[var(--color-pc-ink)] py-2.5 pl-3.5 pr-2 text-[14px] font-medium text-white shadow-[0_18px_40px_-12px_rgb(34_27_43/0.55)]"
+          className="ds-toast pointer-events-auto flex items-center gap-3 rounded-full bg-[var(--color-pc-ink)] py-2 pl-4 pr-2 text-[14px] font-medium text-white "
         >
           <CheckCircle size={20} weight="fill" className="shrink-0 text-[#9fd9b4]" aria-hidden />
           {toast.message}
           <button
             type="button"
             onClick={() => setToasts((list) => list.filter((x) => x.id !== toast.id))}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-white/70 hover:bg-white/10 hover:text-white"
+            className="flex h-11 w-11 items-center justify-center rounded-full text-white/70 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-white/10 [@media(hover:hover)_and_(pointer:fine)]:hover:text-white"
             aria-label={t("shell.toast.dismiss")}
           >
             <X size={16} aria-hidden />

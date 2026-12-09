@@ -155,12 +155,12 @@ export function QRScannerModal({ onClose }: { onClose: () => void }) {
       role="dialog"
       aria-modal="true"
       aria-label={t("patients.qr.dialogLabel")}
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(4_34_44/0.5)] p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="relative w-full max-w-md rounded-2xl bg-[var(--color-background)] shadow-2xl overflow-hidden border border-[var(--color-border)]">
+      <div className="ds-pop relative w-full max-w-md rounded-[var(--radius-cards)] bg-[var(--color-background)] overflow-hidden border border-[var(--color-border)]">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-surface-1)] px-5 py-3.5">
           <div className="flex items-center gap-2">
