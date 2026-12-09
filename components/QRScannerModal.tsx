@@ -186,7 +186,7 @@ export function QRScannerModal({ onClose }: { onClose: () => void }) {
         <div className="p-5 space-y-4">
           {scannedId ? (
             <div className="flex flex-col items-center justify-center py-8 text-center space-y-3">
-              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 animate-bounce">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 ds-pop">
                 <CheckCircle size={36} weight="fill" />
               </div>
               <div>
