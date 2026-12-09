@@ -7,6 +7,7 @@ import { RiskThresholdsForm } from "@/components/settings/RiskThresholdsForm";
 import { ScheduleItemRow } from "@/components/settings/ScheduleItemRow";
 import { StaffInviteForm } from "@/components/settings/StaffInviteForm";
 import { RemoveStaffButton } from "@/components/settings/RemoveStaffButton";
+import { OptionListEditor } from "@/components/settings/OptionListEditor";
 import { MessageTemplatesForm } from "@/components/settings/MessageTemplatesForm";
 import Link from "next/link";
 import { GearSix, UserCircle } from "@phosphor-icons/react/dist/ssr";
@@ -15,8 +16,8 @@ import type { MessageTemplates } from "@/lib/whatsapp";
 import { getT } from "@/lib/i18n/server";
 import { intlLocale } from "@/lib/i18n/intl";
 import { DEMO_SCHEDULE_ITEMS, getDemoDoctorProfile } from "@/lib/demo-data";
-import { CLINICAL_RISK_THRESHOLDS } from "@/lib/clinicalProtocols";
-import { careEventName } from "@/lib/clinicalLabels";
+import { DEFAULT_WIRES, KNOWN_APPLIANCES } from "@/lib/ortho";
+import type { ScheduleAnchor } from "@/lib/schedule";
 
 export default async function SettingsPage() {
   const [me, { t, locale }] = await Promise.all([getCurrentUser(), getT()]);
@@ -29,7 +30,7 @@ export default async function SettingsPage() {
         supabase.from("profiles").select("id, full_name, role").eq("clinic_id", me.clinicId).order("full_name"),
         supabase
           .from("schedule_templates")
-          .select("id, schedule_template_items(id, name, window_start_week, window_end_week, is_critical, sort_order)")
+          .select("id, schedule_template_items(id, name, anchor, offset_start_days, offset_end_days, is_critical, sort_order)")
           .eq("clinic_id", me.clinicId)
           .eq("is_default", true)
           .maybeSingle(),
@@ -43,9 +44,12 @@ export default async function SettingsPage() {
   const items = me.isDemo ? DEMO_SCHEDULE_ITEMS : [...(template?.schedule_template_items ?? [])]
     .sort((a, b) => a.sort_order - b.sort_order)
     .map((item) => ({
-      id: item.id, name: item.name, windowStartWeek: item.window_start_week,
-      windowEndWeek: item.window_end_week, isCritical: item.is_critical,
+      id: item.id, name: item.name, anchor: item.anchor as ScheduleAnchor, offsetStartDays: item.offset_start_days,
+      offsetEndDays: item.offset_end_days, isCritical: item.is_critical,
     }));
+  const wires = clinic?.wire_options ?? [...DEFAULT_WIRES];
+  const appliances = clinic?.appliance_options ?? [...KNOWN_APPLIANCES];
+  const applianceLabels = Object.fromEntries(KNOWN_APPLIANCES.map((code) => [code, t(`settings.appliance.${code}`)]));
   const clinicName = clinic?.name ?? me.clinicName;
   const joined = me.profileCreatedAt ? new Intl.DateTimeFormat(intlLocale(locale), {
     day: "numeric",
@@ -77,8 +81,9 @@ export default async function SettingsPage() {
           <Panel title={t("settings.panel.thresholds")}>
             <fieldset disabled={me.isDemo} className="p-4 pt-1">
               <RiskThresholdsForm
-                atRiskDays={clinic?.risk_at_risk_days ?? CLINICAL_RISK_THRESHOLDS.atRiskDays}
-                lostDays={clinic?.risk_lost_days ?? CLINICAL_RISK_THRESHOLDS.lostDays}
+                atRiskDays={clinic?.risk_at_risk_days ?? 7}
+                lostDays={clinic?.risk_lost_days ?? 30}
+                waitingStartDays={clinic?.waiting_start_days ?? 30}
               />
             </fieldset>
           </Panel>
@@ -110,15 +115,31 @@ export default async function SettingsPage() {
                 <ScheduleItemRow
                   key={item.id}
                   id={item.id}
-                  name={careEventName(item.name, t)}
-                  windowStartWeek={item.windowStartWeek}
-                  windowEndWeek={item.windowEndWeek}
+                  name={item.name}
+                  anchor={item.anchor}
+                  offsetStartDays={item.offsetStartDays}
+                  offsetEndDays={item.offsetEndDays}
                   isCritical={item.isCritical}
                 />
               ))}
             </fieldset>
           </Panel>
 
+          <div className="space-y-5">
+            <Panel title={t("settings.panel.wires")} count={wires.length}>
+              <fieldset disabled={me.isDemo} className="p-4 pt-1">
+                <OptionListEditor kind="wires" initial={wires} />
+              </fieldset>
+            </Panel>
+            <Panel title={t("settings.panel.appliances")} count={appliances.length}>
+              <fieldset disabled={me.isDemo} className="p-4 pt-1">
+                <OptionListEditor kind="appliances" initial={appliances} labels={applianceLabels} />
+              </fieldset>
+            </Panel>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-2">
           <Panel title={t("settings.panel.templates")}>
             <div className="p-4 pt-1">
               <MessageTemplatesForm templates={(clinic?.message_templates ?? {}) as MessageTemplates} readOnly={me.isDemo} />

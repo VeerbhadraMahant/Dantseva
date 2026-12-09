@@ -8,6 +8,7 @@ import { getCurrentUser, type CurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getT } from "@/lib/i18n/server";
 import { setDemoDoctorProfile } from "@/lib/demo-data";
+import { DEFAULT_ORTHO_SCHEDULE } from "@/lib/schedule";
 
 import type { ActionResult } from "@/app/(app)/patients/[id]/actions";
 
@@ -96,6 +97,7 @@ export async function updateClinicDetails(_prev: ActionResult, formData: FormDat
 const riskThresholdsSchema = z.object({
   riskAtRiskDays: z.coerce.number().int().positive().max(90),
   riskLostDays: z.coerce.number().int().positive().max(180),
+  waitingStartDays: z.coerce.number().int().min(1).max(365),
 });
 
 export async function updateRiskThresholds(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
@@ -105,13 +107,17 @@ export async function updateRiskThresholds(_prev: ActionResult, formData: FormDa
 
   const parsed = riskThresholdsSchema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) return { error: t("settings.error.thresholdNumber") };
-  if (parsed.data.riskAtRiskDays >= parsed.data.riskLostDays) {
+  if (parsed.data.riskLostDays <= parsed.data.riskAtRiskDays) {
     return { error: t("settings.error.thresholdOrder") };
   }
 
   const { error: updateError } = await supabase
     .from("clinics")
-    .update({ risk_at_risk_days: parsed.data.riskAtRiskDays, risk_lost_days: parsed.data.riskLostDays })
+    .update({
+      risk_at_risk_days: parsed.data.riskAtRiskDays,
+      risk_lost_days: parsed.data.riskLostDays,
+      waiting_start_days: parsed.data.waitingStartDays,
+    })
     .eq("id", profile.clinic_id);
 
   if (updateError) return { error: updateError.message };
@@ -164,7 +170,7 @@ export async function updateMessageTemplates(_prev: ActionResult, formData: Form
 
   const { error: updateError } = await supabase
     .from("clinics")
-    .update({ message_templates: merged as unknown as import("@/lib/supabase/types").Json })
+    .update({ message_templates: merged as unknown as NonNullable<import("@/lib/supabase/types").Json> })
     .eq("id", profile.clinic_id);
 
   if (updateError) return { error: updateError.message };
@@ -174,37 +180,71 @@ export async function updateMessageTemplates(_prev: ActionResult, formData: Form
 }
 
 const scheduleItemSchema = z.object({
-  itemId: z.uuid(),
-  windowStartWeek: z.coerce.number().min(0).max(45),
-  windowEndWeek: z.coerce.number().min(0).max(45),
+  name: z.string().trim().min(1).max(80),
+  anchor: z.enum(["start", "debond"]),
+  offsetStartDays: z.coerce.number().int().min(0).max(3650),
+  offsetEndDays: z.coerce.number().int().min(0).max(3650),
   isCritical: z.string().optional().transform((v) => v === "on"),
 });
 
-export async function updateScheduleItem(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+export async function updateScheduleItem(id: string, formData: FormData): Promise<ActionResult> {
   const { t } = await getT();
   const { supabase, profile, error } = await requireDoctor(t);
   if (error || !profile) return { error };
 
   const parsed = scheduleItemSchema.safeParse(Object.fromEntries(formData.entries()));
-  if (!parsed.success) return { error: t("settings.error.weeks") };
-  if (parsed.data.windowStartWeek > parsed.data.windowEndWeek) {
-    return { error: t("settings.error.weekOrder") };
+  if (!z.uuid().safeParse(id).success || !parsed.success) return { error: t("settings.error.scheduleInvalid") };
+  if (parsed.data.offsetEndDays < parsed.data.offsetStartDays) {
+    return { error: t("settings.error.scheduleOrder") };
   }
 
-  const { error: updateError } = await supabase
+  // RLS scopes the update to the doctor's own clinic; .select() detects a row that was not touched.
+  const { data: updated, error: updateError } = await supabase
     .from("schedule_template_items")
     .update({
-      window_start_week: parsed.data.windowStartWeek,
-      window_end_week: parsed.data.windowEndWeek,
+      name: parsed.data.name,
+      anchor: parsed.data.anchor,
+      offset_start_days: parsed.data.offsetStartDays,
+      offset_end_days: parsed.data.offsetEndDays,
       is_critical: parsed.data.isCritical,
     })
-    .eq("id", parsed.data.itemId);
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
 
   if (updateError) return { error: updateError.message };
+  if (!updated) return { error: t("settings.error.scheduleInvalid") };
   revalidatePath("/settings");
   revalidatePath("/patients");
   revalidatePath("/today");
   revalidatePath("/calls");
+  return { error: null };
+}
+
+const MAX_OPTIONS = 40;
+const MAX_OPTION_LENGTH = 40;
+
+export async function updateOptionList(kind: "wires" | "appliances", values: string[]): Promise<ActionResult> {
+  const { t } = await getT();
+  const { supabase, profile, error } = await requireDoctor(t);
+  if (error || !profile) return { error };
+
+  if ((kind !== "wires" && kind !== "appliances") || !Array.isArray(values) || values.some((v) => typeof v !== "string")) {
+    return { error: t("settings.error.optionsInvalid") };
+  }
+  const cleaned = [...new Set(values.map((v) => v.trim()).filter(Boolean))];
+  if (cleaned.length > MAX_OPTIONS) return { error: t("settings.error.optionsTooMany", { max: MAX_OPTIONS }) };
+  if (cleaned.some((v) => v.length > MAX_OPTION_LENGTH)) {
+    return { error: t("settings.error.optionsTooLong", { max: MAX_OPTION_LENGTH }) };
+  }
+
+  const { error: updateError } = await supabase
+    .from("clinics")
+    .update(kind === "wires" ? { wire_options: cleaned } : { appliance_options: cleaned })
+    .eq("id", profile.clinic_id);
+
+  if (updateError) return { error: updateError.message };
+  revalidatePath("/settings");
   return { error: null };
 }
 
@@ -279,51 +319,40 @@ export async function removeStaff(staffProfileId: string): Promise<ActionResult>
   return { error: null };
 }
 
-export async function applyStandardFogsiSchedule(): Promise<ActionResult> {
+export async function applyDefaultOrthoSchedule(): Promise<ActionResult> {
   const { t } = await getT();
   const { supabase, profile, error } = await requireDoctor(t);
   if (error || !profile) return { error };
 
-  const { FOGSI_MOHFW_SCHEDULE_ITEMS, CLINICAL_RISK_THRESHOLDS } = await import("@/lib/clinicalProtocols");
-
-  // 1. Update clinic risk thresholds to standard 7 and 21 days
   const { error: clinicErr } = await supabase
     .from("clinics")
-    .update({
-      risk_at_risk_days: CLINICAL_RISK_THRESHOLDS.atRiskDays,
-      risk_lost_days: CLINICAL_RISK_THRESHOLDS.lostDays,
-    })
+    .update({ risk_at_risk_days: 7, risk_lost_days: 30, waiting_start_days: 30 })
     .eq("id", profile.clinic_id);
-
   if (clinicErr) return { error: clinicErr.message };
 
-  // 2. Fetch default schedule template
   const { data: template, error: tmplErr } = await supabase
     .from("schedule_templates")
     .select("id, schedule_template_items(id, code)")
     .eq("clinic_id", profile.clinic_id)
     .eq("is_default", true)
     .maybeSingle();
+  if (tmplErr || !template) return { error: tmplErr?.message || t("settings.error.noTemplate") };
 
-  if (tmplErr || !template) {
-    return { error: tmplErr?.message || t("settings.error.noTemplate") };
-  }
-
-  // 3. Update existing items to match FOGSI windows
   const items = template.schedule_template_items || [];
-  for (const std of FOGSI_MOHFW_SCHEDULE_ITEMS) {
+  for (const std of DEFAULT_ORTHO_SCHEDULE) {
     const existing = items.find((it) => it.code === std.code);
-    if (existing) {
-      const { error: itemErr } = await supabase
-        .from("schedule_template_items")
-        .update({
-          window_start_week: std.windowStartWeek,
-          window_end_week: std.windowEndWeek,
-          is_critical: std.isCritical,
-        })
-        .eq("id", existing.id);
-      if (itemErr) return { error: itemErr.message };
-    }
+    if (!existing) continue;
+    const { error: itemErr } = await supabase
+      .from("schedule_template_items")
+      .update({
+        name: std.name,
+        anchor: std.anchor,
+        offset_start_days: std.offsetStartDays,
+        offset_end_days: std.offsetEndDays,
+        is_critical: std.isCritical,
+      })
+      .eq("id", existing.id);
+    if (itemErr) return { error: itemErr.message };
   }
 
   revalidatePath("/settings");
