@@ -1,43 +1,43 @@
 import { describe, expect, it } from "vitest";
-import { generateSchedule, type ScheduleTemplateItem } from "./schedule";
-import { dateAtWeek } from "./pregnancy";
+import { DEFAULT_ORTHO_SCHEDULE, generateCaseSchedule, type ScheduleTemplateItem } from "./schedule";
 
-const template: ScheduleTemplateItem[] = [
-  { id: "dating_scan", code: "dating_scan", name: "Dating scan", kind: "scan", windowStartWeek: 6, windowEndWeek: 10, condition: null, isCritical: true },
-  { id: "nt_scan", code: "nt_scan", name: "NT scan", kind: "scan", windowStartWeek: 11, windowEndWeek: 13.85, condition: null, isCritical: true },
-  { id: "anomaly_scan", code: "anomaly_scan", name: "Anomaly scan", kind: "scan", windowStartWeek: 18, windowEndWeek: 22, condition: null, isCritical: true },
-  { id: "anti_d", code: "anti_d", name: "Anti-D", kind: "injection", windowStartWeek: 28, windowEndWeek: 28, condition: "rh_negative", isCritical: true },
-];
+const template: ScheduleTemplateItem[] = DEFAULT_ORTHO_SCHEDULE.map((i) => ({ ...i, id: i.code }));
+const today = new Date(2026, 11, 9);
+const iso = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const none = new Set<string>();
 
-describe("generateSchedule", () => {
-  const lmp = new Date(2026, 0, 1);
-
-  it("generates one event per applicable template item, dated from LMP", () => {
-    const today = lmp; // registered on day 1
-    const events = generateSchedule(lmp, template, { rhNegative: false }, today);
-
-    // anti_d excluded: patient is not Rh negative
-    expect(events.map((e) => e.templateItemId)).toEqual(["dating_scan", "nt_scan", "anomaly_scan"]);
-    expect(events[0].dueFrom).toEqual(dateAtWeek(lmp, 6));
-    expect(events[0].dueTo).toEqual(dateAtWeek(lmp, 10));
-    expect(events.every((e) => e.skippedReason === null)).toBe(true);
+describe("generateCaseSchedule", () => {
+  it("generates only progress records from a start date", () => {
+    const ev = generateCaseSchedule({ startDate: "2026-01-01", debondDate: null }, template, none, today);
+    expect(ev.map((e) => e.templateItemId)).toEqual(["progress_records"]);
+    expect(iso(ev[0].dueFrom)).toBe("2026-10-28");
+    expect(iso(ev[0].dueTo)).toBe("2027-01-26");
+    expect(ev[0].skippedReason).toBeNull();
   });
 
-  it("includes Rh-negative-only items when the patient is Rh negative", () => {
-    const today = lmp;
-    const events = generateSchedule(lmp, template, { rhNegative: true }, today);
-    expect(events.map((e) => e.templateItemId)).toContain("anti_d");
+  it("generates retention items and final records from a debond date", () => {
+    const ev = generateCaseSchedule({ startDate: null, debondDate: "2026-12-01" }, template, none, today);
+    expect(ev.map((e) => e.templateItemId)).toEqual([
+      "final_records", "retention_1m", "retention_3m", "retention_6m", "retention_12m", "retention_24m",
+    ]);
+    const m1 = ev.find((e) => e.templateItemId === "retention_1m")!;
+    expect(iso(m1.dueFrom)).toBe("2026-12-29");
+    expect(iso(m1.dueTo)).toBe("2027-01-12");
   });
 
-  it("marks windows that fully closed before registration as a late booking, not due", () => {
-    // Registering at 20 weeks: dating scan (6-10w) and NT scan (11-13.85w)
-    // windows are both fully in the past; anomaly scan (18-22w) is still open.
-    const registeredAt20Weeks = dateAtWeek(lmp, 20);
-    const events = generateSchedule(lmp, template, { rhNegative: false }, registeredAt20Weeks);
+  it("skips items whose window already ended", () => {
+    const ev = generateCaseSchedule({ startDate: null, debondDate: "2024-01-01" }, template, none, today);
+    const by = Object.fromEntries(ev.map((e) => [e.templateItemId, e]));
+    for (const id of ["final_records", "retention_1m", "retention_3m", "retention_6m", "retention_12m", "retention_24m"]) {
+      expect(by[id].skippedReason).toBe("past_at_generation");
+    }
+    expect(iso(by.retention_24m.dueFrom)).toBe("2025-12-24");
+    expect(iso(by.retention_24m.dueTo)).toBe("2026-01-14");
+  });
 
-    const byId = Object.fromEntries(events.map((e) => [e.templateItemId, e]));
-    expect(byId.dating_scan.skippedReason).toBe("late_booking");
-    expect(byId.nt_scan.skippedReason).toBe("late_booking");
-    expect(byId.anomaly_scan.skippedReason).toBeNull();
+  it("does not regenerate existing items", () => {
+    const ev = generateCaseSchedule({ startDate: "2026-01-01", debondDate: null }, template, new Set(["progress_records"]), today);
+    expect(ev).toEqual([]);
   });
 });

@@ -6,10 +6,16 @@
  * client-side without a round trip.
  */
 
+import type { CasePhase } from "./ortho";
+
 export type RiskLevel = "on_track" | "at_risk" | "lost";
 
 export interface RiskInput {
   patientStatus: string;
+  /** false when the patient has no open case */
+  hasOpenCase: boolean;
+  /** phase of the open case; null when unknown or none */
+  phase: CasePhase | null;
   nextVisitDate: Date | null;
   hasOverdueCriticalEvent: boolean;
   /** count of no_answer/wrong_number outcomes among the last 2 contact_log rows */
@@ -26,13 +32,14 @@ function daysLate(dueDate: Date, today: Date): number {
 }
 
 export function computeFollowUpRisk(input: RiskInput): RiskLevel {
-  if (input.patientStatus !== "active") return "on_track";
+  if (!input.hasOpenCase || input.patientStatus !== "active") return "on_track";
 
   const overdueVisitDays = input.nextVisitDate ? daysLate(input.nextVisitDate, input.today) : null;
 
   if (overdueVisitDays !== null && overdueVisitDays > input.riskLostDays) return "lost";
   if (input.hasOverdueCriticalEvent) return "at_risk";
   if (overdueVisitDays !== null && overdueVisitDays > input.riskAtRiskDays) return "at_risk";
+  if (input.phase && ["records", "awaiting_start", "active"].includes(input.phase) && !input.nextVisitDate) return "at_risk";
   if (input.recentContactNoAnswerStreak >= 2) return "at_risk";
 
   return "on_track";

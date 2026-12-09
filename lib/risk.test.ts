@@ -3,6 +3,8 @@ import { computeFollowUpRisk, type RiskInput } from "./risk";
 
 const base: RiskInput = {
   patientStatus: "active",
+  hasOpenCase: true,
+  phase: null,
   nextVisitDate: null,
   hasOverdueCriticalEvent: false,
   recentContactNoAnswerStreak: 0,
@@ -54,5 +56,25 @@ describe("computeFollowUpRisk", () => {
 
   it("a single no-answer is not enough on its own", () => {
     expect(computeFollowUpRisk({ ...base, recentContactNoAnswerStreak: 1 })).toBe("on_track");
+  });
+
+  it("is at_risk when a treatment case has no next visit", () => {
+    expect(computeFollowUpRisk({ ...base, phase: "active" })).toBe("at_risk");
+  });
+
+  it("is lost 31 days past, at_risk 8 days past, on_track 7 days past", () => {
+    const t = base.today;
+    const ago = (n: number) => new Date(t.getFullYear(), t.getMonth(), t.getDate() - n);
+    expect(computeFollowUpRisk({ ...base, phase: "active", nextVisitDate: ago(31) })).toBe("lost");
+    expect(computeFollowUpRisk({ ...base, phase: "active", nextVisitDate: ago(8), riskLostDays: 30 })).toBe("at_risk");
+    expect(computeFollowUpRisk({ ...base, phase: "active", nextVisitDate: ago(7), riskLostDays: 30 })).toBe("on_track");
+  });
+
+  it("is on_track without an open case", () => {
+    expect(computeFollowUpRisk({ ...base, hasOpenCase: false, hasOverdueCriticalEvent: true })).toBe("on_track");
+  });
+
+  it("does not need a next visit in retention", () => {
+    expect(computeFollowUpRisk({ ...base, phase: "retention" })).toBe("on_track");
   });
 });

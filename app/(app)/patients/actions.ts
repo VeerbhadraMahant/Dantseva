@@ -6,7 +6,7 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, isDemoActive } from "@/lib/auth";
-import { generateSchedule, type ScheduleTemplateItem } from "@/lib/schedule";
+import { generateSchedule, type LegacyScheduleTemplateItem } from "@/lib/schedule";
 import { todayInClinicTimezone, toISODate } from "@/lib/today";
 import { normalizeIndianPhone } from "@/lib/whatsapp";
 import { eddFromLmp, lmpField } from "@/lib/pregnancy";
@@ -203,7 +203,7 @@ async function buildScheduleRows(
   if (itemsError) return { rows: [], error: itemsError.message };
   if (!items || items.length === 0) return { rows: [], error: null };
 
-  const scheduleItems: ScheduleTemplateItem[] = items.map((i) => ({
+  const scheduleItems: LegacyScheduleTemplateItem[] = items.map((i) => ({
     id: i.id,
     code: i.code,
     name: i.name,

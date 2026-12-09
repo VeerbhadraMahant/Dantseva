@@ -616,6 +616,8 @@ function computeDemoPatientDetail(id: string, today: Date, todayIso: string) {
   const nextVisitDate = isDeliveredOrClosed ? null : visits.find((visit) => visit.next_visit_date)?.next_visit_date ?? null;
   const followUpRisk = computeFollowUpRisk({
     patientStatus: patientRaw.status ?? "active",
+    hasOpenCase: true,
+    phase: null,
     nextVisitDate: nextVisitDate ? parseLocalDate(nextVisitDate) : null,
     hasOverdueCriticalEvent: careEvents.some((event) =>
       event.status === "overdue" && DEMO_SCHEDULE_ITEMS.some((item) => item.id === event.id && item.isCritical),
