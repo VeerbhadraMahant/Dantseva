@@ -129,7 +129,7 @@ const PatientRow = memo(function PatientRow({
               )}
             </div>
             {(r.clinicNo || r.phone) && (
-              <span className="num -mt-1.5 block whitespace-nowrap text-[12px] text-[var(--color-charcoal)]">
+              <span className="num mt-0.5 block whitespace-nowrap text-[12px] text-[var(--color-charcoal)]">
                 {[r.clinicNo && `#${r.clinicNo}`, r.phone].filter(Boolean).join(" · ")}
               </span>
             )}

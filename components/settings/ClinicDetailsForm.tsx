@@ -34,13 +34,13 @@ export function ClinicDetailsForm({ name, city, phone }: { name: string; city: s
         <label htmlFor="city" className={labelClass}>
           {t("settings.clinic.city")}
         </label>
-        <input id="city" name="city" defaultValue={city ?? ""} className={inputClass} />
+        <input id="city" name="city" defaultValue={city ?? ""} placeholder={t("settings.clinic.cityPlaceholder")} className={inputClass} />
       </div>
       <div>
         <label htmlFor="phone" className={labelClass}>
           {t("settings.clinic.phone")}
         </label>
-        <input id="phone" name="phone" defaultValue={phone ?? ""} className={inputClass} />
+        <input id="phone" name="phone" type="tel" defaultValue={phone ?? ""} placeholder={t("settings.clinic.phonePlaceholder")} className={inputClass} />
       </div>
       {state.error && <p className="sm:col-span-2 text-sm text-[var(--color-overdue)]">{state.error}</p>}
       <div className="sm:col-span-2">

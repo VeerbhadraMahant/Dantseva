@@ -38,6 +38,8 @@ export const settings = defineArea({
     "settings.clinic.name": "Clinic name",
     "settings.clinic.city": "City",
     "settings.clinic.phone": "Phone",
+    "settings.clinic.cityPlaceholder": "e.g. Pune",
+    "settings.clinic.phonePlaceholder": "e.g. 98765 43210",
     "settings.clinic.save": "Save clinic details",
     "settings.clinic.toast": "Clinic details saved",
 
@@ -143,6 +145,8 @@ export const settings = defineArea({
     "settings.clinic.name": "क्लिनिक का नाम",
     "settings.clinic.city": "शहर",
     "settings.clinic.phone": "फ़ोन",
+    "settings.clinic.cityPlaceholder": "जैसे पुणे",
+    "settings.clinic.phonePlaceholder": "जैसे 98765 43210",
     "settings.clinic.save": "क्लिनिक विवरण सहेजें",
     "settings.clinic.toast": "क्लिनिक विवरण सहेजा गया",
 
@@ -248,6 +252,8 @@ export const settings = defineArea({
     "settings.clinic.name": "क्लिनिकचे नाव",
     "settings.clinic.city": "शहर",
     "settings.clinic.phone": "फोन",
+    "settings.clinic.cityPlaceholder": "उदा. पुणे",
+    "settings.clinic.phonePlaceholder": "उदा. 98765 43210",
     "settings.clinic.save": "क्लिनिक तपशील जतन करा",
     "settings.clinic.toast": "क्लिनिक तपशील जतन केला",
 
