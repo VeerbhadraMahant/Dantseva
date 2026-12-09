@@ -1,55 +1,53 @@
 "use client";
 
-import { hasOverdueItems, isAtRisk, isLost } from "@/lib/followUp";
-
 import { memo, useCallback, useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { MagnifyingGlass, CaretUp, CaretDown } from "@phosphor-icons/react";
-import { Tag, SEVERITY_TONE, th, td, card, chipClass, chipCountClass, type Tone } from "@/components/ui";
-import type { ClinicalFlag } from "@/lib/clinical";
+import { Tag, th, td, card, chipClass, chipCountClass, type Tone } from "@/components/ui";
+import { isAtRisk, isLost } from "@/lib/followUp";
+import { KNOWN_APPLIANCES, type CasePhase } from "@/lib/ortho";
 import type { FollowUpRisk } from "@/lib/supabase/enums";
 import { PAGE_SIZE, nextLimit, remainingCount } from "@/lib/paging";
 import { useT } from "@/lib/i18n/provider";
 import type { MessageKey } from "@/lib/i18n/messages";
-import { flagLabel } from "@/lib/clinical";
 
 export interface PatientListRow {
   id: string;
   name: string;
-  phone: string | null;
   clinicNo: string | null;
   age: number | null;
-  gp: string;
-  gaDays: number | null;
-  gaLabel: string;
-  trimester: 1 | 2 | 3 | null;
-  edd: string | null;
-  eddLabel: string;
-  eddInDays: number | null;
+  contact: string | null;
+  /** Phase of the open case; null when the patient has none. */
+  phase: CasePhase | null;
+  appliance: string | null;
   nextVisit: string | null;
   nextVisitLabel: string;
   risk: FollowUpRisk;
   overdueCount: number;
-  flags: ClinicalFlag[];
+  isOverdue: boolean;
+  isDue: boolean;
+  isWaiting: boolean;
+  /** IST date the open case was created. */
   createdAt: string | null;
+  isNew: boolean;
 }
 
-export type PatientFilter = "all" | "t1" | "t2" | "t3" | "overdue" | "at_risk" | "lost" | "alerts" | "term";
+export type PatientFilter = "all" | "due" | "overdue" | "at_risk" | "lost" | "active" | "retention" | "waiting" | "closed";
 
 const FILTERS: { id: PatientFilter; label: MessageKey; test: (r: PatientListRow) => boolean }[] = [
   { id: "all", label: "patients.filter.all", test: () => true },
-  { id: "t1", label: "patients.filter.t1", test: (r) => r.trimester === 1 },
-  { id: "t2", label: "patients.filter.t2", test: (r) => r.trimester === 2 },
-  { id: "t3", label: "patients.filter.t3", test: (r) => r.trimester === 3 },
-  { id: "overdue", label: "patients.filter.overdue", test: (r) => hasOverdueItems(r.overdueCount) },
+  { id: "due", label: "patients.filter.due", test: (r) => r.isDue },
+  { id: "overdue", label: "patients.filter.overdue", test: (r) => r.isOverdue },
   { id: "at_risk", label: "patients.filter.atRisk", test: (r) => isAtRisk(r.risk) },
   { id: "lost", label: "patients.filter.lost", test: (r) => isLost(r.risk) },
-  { id: "alerts", label: "patients.filter.alerts", test: (r) => r.flags.some((f) => f.severity !== "info") },
-  { id: "term", label: "patients.filter.term", test: (r) => r.eddInDays !== null && r.eddInDays <= 30 },
+  { id: "active", label: "patients.filter.active", test: (r) => r.phase === "active" },
+  { id: "retention", label: "patients.filter.retention", test: (r) => r.phase === "retention" },
+  { id: "waiting", label: "patients.filter.waiting", test: (r) => r.isWaiting },
+  { id: "closed", label: "patients.filter.closed", test: (r) => r.phase === null },
 ];
 
-type SortKey = "name" | "ga" | "edd" | "next" | "recent";
+type SortKey = "name" | "next" | "recent";
 
 const RISK: Record<FollowUpRisk, { tone: Tone; label: MessageKey }> = {
   on_track: { tone: "ok", label: "patients.risk.onTrack" },
@@ -58,7 +56,7 @@ const RISK: Record<FollowUpRisk, { tone: Tone; label: MessageKey }> = {
 };
 
 function compare(a: PatientListRow, b: PatientListRow, key: SortKey): number {
-  const nullsLast = (x: string | number | null, y: string | number | null) => {
+  const nullsLast = (x: string | null, y: string | null) => {
     if (x === y) return 0;
     if (x === null) return 1;
     if (y === null) return -1;
@@ -67,22 +65,11 @@ function compare(a: PatientListRow, b: PatientListRow, key: SortKey): number {
   switch (key) {
     case "name":
       return a.name.localeCompare(b.name);
-    case "ga":
-      return nullsLast(a.gaDays, b.gaDays);
-    case "edd":
-      return nullsLast(a.edd, b.edd);
     case "next":
       return nullsLast(a.nextVisit, b.nextVisit);
     case "recent":
-      return nullsLast(a.createdAt, b.createdAt);
+      return (a.createdAt ?? "").localeCompare(b.createdAt ?? "");
   }
-}
-
-
-function isRecentlyAdded(createdAt: string | null): boolean {
-  if (!createdAt) return false;
-  const diff = Date.now() - new Date(createdAt).getTime();
-  return diff >= 0 && diff < 24 * 60 * 60 * 1000;
 }
 
 const PatientRow = memo(function PatientRow({
@@ -95,6 +82,8 @@ const PatientRow = memo(function PatientRow({
   onHover: (id: string) => void;
 }) {
   const t = useT();
+  const known = r.appliance !== null && (KNOWN_APPLIANCES as readonly string[]).includes(r.appliance);
+  const appliance = r.appliance === null ? null : known ? t(`patients.appliance.${r.appliance}` as MessageKey) : r.appliance;
   return (
     <tr
       onClick={(e) => {
@@ -108,7 +97,7 @@ const PatientRow = memo(function PatientRow({
         <div className="flex items-center gap-3">
           <span
             aria-hidden
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-surface)] text-[12px] font-semibold text-[var(--color-primary)]"
+            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-ds-mist)] sm:flex text-[12px] font-semibold text-[var(--color-pc-ink)]"
           >
             {r.name
               .split(/\s+/)
@@ -122,66 +111,35 @@ const PatientRow = memo(function PatientRow({
               <Link href={`/patients/${r.id}`} prefetch={true} className="inline-flex min-h-6 min-w-11 items-center font-semibold hover:underline">
                 {r.name}
               </Link>
-              {isRecentlyAdded(r.createdAt) && (
-                <span className="rounded-md bg-[var(--color-on-track-surface)] border border-[var(--color-on-track)]/30 px-1.5 py-0.5 text-[10px] font-bold text-[var(--color-on-track)] tracking-wide">
+              {r.isNew && (
+                <span className="rounded-full bg-[var(--color-on-track-surface)] px-2 text-[12px] font-medium leading-5 text-[var(--color-on-track)]">
                   {t("patients.table.new")}
                 </span>
               )}
             </div>
-            {(r.clinicNo || r.phone) && (
-              <span className="num mt-0.5 block whitespace-nowrap text-[12px] text-[var(--color-charcoal)]">
-                {[r.clinicNo && `#${r.clinicNo}`, r.phone].filter(Boolean).join(" · ")}
-              </span>
-            )}
+            {r.clinicNo && <span className="num mt-0.5 block whitespace-nowrap text-[12px] text-[var(--color-charcoal)]">#{r.clinicNo}</span>}
           </div>
         </div>
       </td>
-      <td className={`${td} num hidden whitespace-nowrap sm:table-cell`}>
-        {r.age ?? "—"} <span className="text-[var(--color-charcoal)]">· {r.gp}</span>
-      </td>
-      <td className={`${td} num`}>
-        {r.gaLabel}
-        {r.trimester && (
-          <span className="ml-1.5 text-[12px] text-[var(--color-charcoal)]">
-            {t("patients.trimesterShort", { trimester: r.trimester })}
-          </span>
+      <td className={`${td} num hidden whitespace-nowrap sm:table-cell`}>{r.age ?? "—"}</td>
+      <td className={`${td} num hidden whitespace-nowrap md:table-cell`}>{r.contact ?? "—"}</td>
+      <td className={td}>
+        {r.phase ? (
+          <div className="flex flex-col items-start gap-1">
+            <span className="inline-flex items-center whitespace-nowrap rounded-full bg-[var(--color-ds-mist)] px-2.5 text-[12px] font-semibold leading-5 text-[var(--color-pc-ink)]">
+              {t(`patients.phase.${r.phase}` as MessageKey)}
+            </span>
+            <span className="text-[12px] text-[var(--color-charcoal)]">{appliance}</span>
+          </div>
+        ) : (
+          <span className="text-[13px] text-[var(--color-charcoal)]">{t("patients.table.noCase")}</span>
         )}
       </td>
-      <td className={`${td} num hidden whitespace-nowrap sm:table-cell`}>
-        {r.eddLabel}
-        {r.eddInDays !== null && r.eddInDays <= 30 && (
-          <span className={`ml-1.5 text-[12px] ${r.eddInDays < 0 ? "text-[var(--color-overdue)]" : "text-[var(--color-on-track)]"}`}>
-            {r.eddInDays < 0 ? t("patients.daysPast", { count: -r.eddInDays }) : t("patients.daysShort", { count: r.eddInDays })}
-          </span>
-        )}
-      </td>
-      <td className={`${td} num hidden xl:table-cell`}>{r.nextVisitLabel}</td>
+      <td className={`${td} num hidden whitespace-nowrap lg:table-cell`}>{r.nextVisitLabel}</td>
       <td className={td}>
         <div className="flex flex-wrap gap-1">
           <Tag tone={RISK[r.risk].tone}>{t(RISK[r.risk].label)}</Tag>
           {r.overdueCount > 0 && <Tag tone="warning">{t("patients.table.overdueCount", { count: r.overdueCount })}</Tag>}
-          {(() => {
-            const alerts = r.flags.filter((f) => f.severity !== "info");
-            const room = r.overdueCount > 0 ? 0 : 1;
-            const extra = alerts.length - room;
-            return (
-              <>
-                {alerts.slice(0, room).map((f) => (
-                  <Tag key={f.code} tone={SEVERITY_TONE[f.severity]}>
-                    {flagLabel(f, t)}
-                  </Tag>
-                ))}
-                {extra > 0 && (
-                  <span
-                    className="inline-flex items-center rounded-full bg-[var(--color-surface-2)] px-2 text-[12px] font-medium leading-6 text-[var(--color-charcoal)]"
-                    title={alerts.slice(room).map((f) => flagLabel(f, t)).join(", ")}
-                  >
-                    {t("patients.table.moreAlerts", { count: extra })}
-                  </span>
-                )}
-              </>
-            );
-          })()}
         </div>
       </td>
     </tr>
@@ -218,7 +176,7 @@ export function PatientTable({ rows, initialFilter }: { rows: PatientListRow[]; 
         (r) =>
           !q ||
           r.name.toLowerCase().includes(q) ||
-          (digits.length >= 3 && (r.phone ?? "").includes(digits)) ||
+          (digits.length >= 3 && (r.contact ?? "").includes(digits)) ||
           (r.clinicNo ?? "").toLowerCase().includes(q)
       )
       .sort((a, b) => compare(a, b, deferredSort.key) * deferredSort.dir);
@@ -247,7 +205,7 @@ export function PatientTable({ rows, initialFilter }: { rows: PatientListRow[]; 
   return (
     <div className={`overflow-hidden ${card}`}>
       <div className="space-y-3 p-4">
-        <label className="flex min-h-11 w-full max-w-md items-center gap-2 rounded-xl border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 transition-shadow focus-within:border-[var(--color-primary)] focus-within:shadow-[0_0_0_3px_var(--color-pc-lilac)]">
+        <label className="flex min-h-11 w-full max-w-md items-center gap-2 rounded-full border border-[var(--color-border-strong)] bg-[var(--color-background)] px-4 focus-within:border-[var(--color-ds-ocean)]">
           <MagnifyingGlass size={16} className="text-[var(--color-charcoal)]" aria-hidden />
           <input
             type="search"
@@ -255,7 +213,7 @@ export function PatientTable({ rows, initialFilter }: { rows: PatientListRow[]; 
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t("patients.table.searchPlaceholder")}
             aria-label={t("patients.table.searchLabel")}
-            className="min-h-10 flex-1 border-0 bg-transparent text-[14px] shadow-none outline-none focus:shadow-none"
+            className="min-h-10 flex-1 border-0 bg-transparent text-[14px] shadow-none outline-none"
           />
         </label>
         <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label={t("patients.table.filterLabel")}>
@@ -279,10 +237,10 @@ export function PatientTable({ rows, initialFilter }: { rows: PatientListRow[]; 
           <thead>
             <tr>
               {sortHeader("name", t("patients.table.colPatient"))}
-              <th className={`${th} hidden sm:table-cell`}>{t("patients.table.colAgeGp")}</th>
-              {sortHeader("ga", t("patients.table.colGa"))}
-              {sortHeader("edd", t("patients.table.colEdd"), "hidden sm:table-cell")}
-              {sortHeader("next", t("patients.table.colNextVisit"), "hidden xl:table-cell")}
+              <th className={`${th} hidden sm:table-cell`}>{t("patients.table.colAge")}</th>
+              <th className={`${th} hidden md:table-cell`}>{t("patients.table.colContact")}</th>
+              <th className={th}>{t("patients.table.colCase")}</th>
+              {sortHeader("next", t("patients.table.colNextVisit"), "hidden lg:table-cell")}
               <th className={th}>{t("patients.table.colStatus")}</th>
             </tr>
           </thead>
