@@ -6,48 +6,21 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, isDemoActive } from "@/lib/auth";
-import { generateSchedule, type LegacyScheduleTemplateItem } from "@/lib/schedule";
+import { generateCaseSchedule, type ScheduleTemplateItem } from "@/lib/schedule";
 import { todayInClinicTimezone, toISODate } from "@/lib/today";
 import { normalizeIndianPhone } from "@/lib/whatsapp";
-import { eddFromLmp, lmpField } from "@/lib/pregnancy";
-import { addDemoPatient, getDemoStore } from "@/lib/demo-data";
-import type { CareEventKind } from "@/lib/supabase/enums";
+import { addDemoPatient, getDemoStore, type DemoCaseInput } from "@/lib/demo-data";
+import { defaultRecallWeeks, validatePatientInput, type CasePhase, type PatientInput } from "@/lib/ortho";
 import { getT } from "@/lib/i18n/server";
-import type { Translator } from "@/lib/i18n/translate-client";
+import type { MessageKey } from "@/lib/i18n/messages";
 
 import type { ActionResult } from "@/app/(app)/patients/[id]/actions";
 
 export type { ActionResult };
+/** fieldErrors maps form field names to translated messages. */
+export type CreatePatientResult = ActionResult & { fieldErrors?: Record<string, string> };
 
-function makePatientSchema(t: Translator) {
-  return z.object({
-  name: z.string().trim().min(2, t("patients.error.name")),
-  clinicPatientNo: z.string().trim().max(40).optional(),
-  phone: z.string().optional(),
-  altPhone: z.string().optional(),
-  age: z.preprocess(
-    (v) => (v === "" || v === undefined ? null : v),
-    z.coerce.number().int().positive().max(70).nullable().optional()
-  ),
-  address: z.string().optional(),
-  gravida: z.preprocess(
-    (v) => (v === "" || v === undefined ? null : v),
-    z.coerce.number().int().nonnegative().max(20).nullable().optional()
-  ),
-  para: z.preprocess(
-    (v) => (v === "" || v === undefined ? null : v),
-    z.coerce.number().int().nonnegative().max(20).nullable().optional()
-  ),
-  bloodGroup: z.string().optional(),
-  // Unchecked checkboxes are omitted from FormData entirely (not just
-  // undefined-valued), so this key must be .optional() to allow that.
-  rhNegative: z
-    .string()
-    .optional()
-    .transform((v) => v === "on" || v === "true"),
-  lmp: lmpField(t),
-  });
-}
+const CREATE_PHASES: readonly CasePhase[] = ["consultation", "records", "awaiting_start", "active"];
 
 function escapeSearchPattern(value: string): string {
   return value.replace(/[\\%_*]/g, (character) => "\\" + character);
@@ -62,52 +35,103 @@ function normalizedPhone(phone: string | null | undefined): string {
   return normalizeIndianPhone(phone) ?? phone.replace(/\D/g, "");
 }
 
-export async function createPatient(_prev: ActionResult, formData: FormData): Promise<ActionResult> {
+const text = (fd: FormData, key: string): string | null => {
+  const v = fd.get(key);
+  return typeof v === "string" && v.trim() ? v.trim() : null;
+};
+const whole = (fd: FormData, key: string): number | null => {
+  const v = text(fd, key);
+  return v !== null && /^\d+$/.test(v) ? Number(v) : null;
+};
+const isoDate = (v: string | null) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v);
+
+export async function createPatient(_prev: CreatePatientResult, formData: FormData): Promise<CreatePatientResult> {
   const { t } = await getT();
-  const raw = Object.fromEntries(formData.entries());
-  const parsed = makePatientSchema(t).safeParse(raw);
-  if (!parsed.success) {
-    return { error: parsed.error.issues[0].message };
+  const today = todayInClinicTimezone();
+  const patient: PatientInput = {
+    name: text(formData, "name") ?? "",
+    dateOfBirth: text(formData, "dateOfBirth"),
+    sex: text(formData, "sex"),
+    phone: text(formData, "phone"),
+    guardianName: text(formData, "guardianName"),
+    guardianRelation: text(formData, "guardianRelation"),
+    guardianPhone: text(formData, "guardianPhone"),
+    referredBy: text(formData, "referredBy"),
+    clinicPatientNo: text(formData, "clinicPatientNo"),
+  };
+  const phase = (text(formData, "phase") ?? "consultation") as CasePhase;
+  const applianceType = text(formData, "applianceType") ?? "";
+  const consultationDate = text(formData, "consultationDate");
+  const startDate = text(formData, "startDate");
+
+  const keys = validatePatientInput(patient, today);
+  if (!CREATE_PHASES.includes(phase)) keys.phase = "patients.error.phase";
+  if (!applianceType) keys.applianceType = "patients.error.appliance";
+  if (!isoDate(consultationDate)) keys.consultationDate = "patients.error.dateInvalid";
+  if (!isoDate(startDate)) keys.startDate = "patients.error.dateInvalid";
+  else if (phase === "active" && !startDate) keys.startDate = "patients.error.startDateRequired";
+  const failed = Object.entries(keys);
+  if (failed.length) {
+    return {
+      error: t(failed[0][1] as MessageKey),
+      fieldErrors: Object.fromEntries(failed.map(([k, v]) => [k, t(v as MessageKey)])),
+    };
   }
-  const input = parsed.data;
-  const name = normalizedName(input.name);
-  const phone = normalizedPhone(input.phone);
-  const matchesRegistration = (patient: { name: string; phone?: string | null }) =>
-    Boolean(phone && name === normalizedName(patient.name) && phone === normalizedPhone(patient.phone));
 
-  const cookieStore = await cookies();
-  const isDemo = isDemoActive(cookieStore);
+  const recallWeeks = whole(formData, "recallWeeks") || defaultRecallWeeks(applianceType);
+  const aligner = applianceType === "clear_aligners";
+  const caseInput: DemoCaseInput = {
+    phase,
+    applianceType,
+    consultationDate,
+    startDate,
+    recallWeeks,
+    ...(aligner
+      ? {
+          alignerBrand: text(formData, "alignerBrand"),
+          alignerTotalTrays: whole(formData, "alignerTotalTrays"),
+          trayChangeDays: whole(formData, "trayChangeDays") || 14,
+        }
+      : {}),
+  };
 
-  if (isDemo) {
-    if (getDemoStore().patients.some((patient) => (patient.status ?? "active") === "active" && matchesRegistration(patient))) {
-      return { error: t("patients.error.duplicate") };
-    }
-    const newId = addDemoPatient({
-      name: input.name,
-      clinicPatientNo: input.clinicPatientNo || null,
-      phone: input.phone || null,
-      altPhone: input.altPhone || null,
-      age: input.age ?? null,
-      address: input.address || null,
-      gravida: input.gravida ?? null,
-      para: input.para ?? null,
-      bloodGroup: input.bloodGroup || null,
-      rhNegative: input.rhNegative,
-      lmp: input.lmp,
-    });
-
+  const name = normalizedName(patient.name);
+  const phone = normalizedPhone(patient.phone);
+  const matchesRegistration = (p: { name: string; phone?: string | null }) =>
+    Boolean(phone && name === normalizedName(p.name) && phone === normalizedPhone(p.phone));
+  const done = (id: string): never => {
     revalidatePath("/(app)", "layout");
     revalidatePath("/patients");
     revalidatePath("/today");
     revalidatePath("/calls");
-    redirect(`/patients/${newId}`);
+    redirect(`/patients/${id}`);
+  };
+  const mapError = (message: string, code?: string): CreatePatientResult => {
+    if (code === "23505" && /clinic_patient_no/.test(message)) return { error: t("patients.error.duplicateCardNo") };
+    if (message.includes("guardian_required")) return { error: t("patients.error.guardianName") };
+    if (message.includes("dob_in_future")) return { error: t("patients.error.dobFuture") };
+    if (message.includes("name_required")) return { error: t("patients.error.name") };
+    console.error("createPatient error:", message);
+    return { error: t("patients.error.createFailed") };
+  };
+
+  const cookieStore = await cookies();
+  if (isDemoActive(cookieStore)) {
+    if (getDemoStore().patients.some((p) => (p.status ?? "active") === "active" && matchesRegistration(p))) {
+      return { error: t("patients.error.duplicate") };
+    }
+    let id: string;
+    try {
+      id = addDemoPatient(patient, caseInput);
+    } catch (err) {
+      return mapError(err instanceof Error ? err.message : "", (err as { code?: string }).code);
+    }
+    return done(id);
   }
 
-  let createdPatientId: string | null = null;
-
+  let patientId: string;
   try {
     const [supabase, me] = await Promise.all([createClient(), getCurrentUser()]);
-    const profile = { clinic_id: me.clinicId };
     if (phone) {
       const pattern = escapeSearchPattern(name).replaceAll(" ", "%");
       const { data: matches, error } = await supabase.from("patients").select("name, phone")
@@ -116,126 +140,61 @@ export async function createPatient(_prev: ActionResult, formData: FormData): Pr
       if (matches?.some(matchesRegistration)) return { error: t("patients.error.duplicate") };
     }
 
-    const [y, m, d] = input.lmp.split("-").map(Number);
-    const lmpDate = new Date(y, m - 1, d);
-    const calculatedEdd = toISODate(eddFromLmp(lmpDate));
+    // The default template's real item ids; events exist now only for anchors already known.
+    const { data: items, error: itemsError } = await supabase
+      .from("schedule_template_items")
+      .select("id, code, name, kind, anchor, offset_start_days, offset_end_days, is_critical, schedule_templates!inner(is_default)")
+      .eq("schedule_templates.is_default", true);
+    if (itemsError) return { error: t("patients.error.dbConnection") };
+    const template: ScheduleTemplateItem[] = (items ?? []).map((i) => ({
+      id: i.id,
+      code: i.code,
+      name: i.name,
+      kind: i.kind as "visit" | "records",
+      anchor: i.anchor as "start" | "debond",
+      offsetStartDays: i.offset_start_days,
+      offsetEndDays: i.offset_end_days,
+      isCritical: i.is_critical,
+    }));
+    const careEvents = generateCaseSchedule({ startDate, debondDate: null }, template, new Set(), today).map((e) => ({
+      template_item_id: e.templateItemId,
+      name: e.name,
+      kind: e.kind,
+      due_from: toISODate(e.dueFrom),
+      due_to: toISODate(e.dueTo),
+      skipped_reason: e.skippedReason,
+    }));
 
-    const schedule = await buildScheduleRows(supabase, {
-      clinicId: profile.clinic_id,
-      lmp: input.lmp,
-      rhNegative: input.rhNegative,
+    const { data, error } = await supabase.rpc("create_patient_with_case", {
+      p_patient: {
+        name: patient.name,
+        date_of_birth: patient.dateOfBirth,
+        sex: patient.sex,
+        phone: patient.phone,
+        guardian_name: patient.guardianName,
+        guardian_relation: patient.guardianRelation,
+        guardian_phone: patient.guardianPhone,
+        referred_by: patient.referredBy,
+        clinic_patient_no: patient.clinicPatientNo,
+      },
+      p_case: {
+        phase,
+        appliance_type: applianceType,
+        consultation_date: consultationDate,
+        start_date: startDate,
+        recall_weeks: recallWeeks,
+        aligner_brand: caseInput.alignerBrand ?? null,
+        aligner_total_trays: caseInput.alignerTotalTrays ?? null,
+        tray_change_days: caseInput.trayChangeDays ?? null,
+      },
+      p_care_events: careEvents,
     });
-    if (schedule.error) {
-      return { error: schedule.error };
-    }
-
-    // Patient + care events are inserted in one DB transaction.
-    const { data: patientId, error: insertError } = await supabase.rpc(
-      "create_patient_with_schedule",
-      {
-        p_patient: {
-          clinic_id: profile.clinic_id,
-          name: input.name,
-          clinic_patient_no: input.clinicPatientNo || null,
-          phone: input.phone || null,
-          alt_phone: input.altPhone || null,
-          age: input.age ?? null,
-          address: input.address || null,
-          gravida: input.gravida ?? null,
-          para: input.para ?? null,
-          blood_group: input.bloodGroup || null,
-          rh_negative: input.rhNegative,
-          lmp: input.lmp,
-          edd: calculatedEdd,
-          edd_source: "lmp",
-          created_by: me.userId,
-        },
-        p_care_events: schedule.rows,
-      }
-    );
-
-    if (insertError || !patientId) {
-      if (insertError?.code === "23505") return { error: t("patients.error.duplicateCardNo") };
-      return { error: insertError?.message ?? t("patients.error.createFailed") };
-    }
-
-    createdPatientId = patientId;
-  } catch (err: unknown) {
-    console.error("createPatient error:", err);
-    return {
-      error:
-        err instanceof Error
-          ? err.message
-          : t("patients.error.dbConnection"),
-    };
+    if (error || !data) return mapError(error?.message ?? "", error?.code);
+    patientId = data;
+  } catch (err) {
+    return mapError(err instanceof Error ? err.message : "");
   }
-
-  if (createdPatientId) {
-    revalidatePath("/(app)", "layout");
-    revalidatePath("/patients");
-    revalidatePath("/today");
-    revalidatePath("/calls");
-    redirect(`/patients/${createdPatientId}`);
-  }
-
-  return { error: t("patients.error.createFailedFinal") };
-}
-
-async function buildScheduleRows(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  params: { clinicId: string; lmp: string; rhNegative: boolean }
-): Promise<{ rows: import("@/lib/supabase/types").Json[]; error: string | null }> {
-  const { data: template, error: templateError } = await supabase
-    .from("schedule_templates")
-    .select("id")
-    .eq("clinic_id", params.clinicId)
-    .eq("is_default", true)
-    .maybeSingle();
-
-  if (templateError) return { rows: [], error: templateError.message };
-  if (!template) return { rows: [], error: null };
-
-  const { data: items, error: itemsError } = await supabase
-    .from("schedule_template_items")
-    .select("id, code, name, kind, window_start_week, window_end_week, condition, is_critical")
-    .eq("template_id", template.id);
-
-  if (itemsError) return { rows: [], error: itemsError.message };
-  if (!items || items.length === 0) return { rows: [], error: null };
-
-  const scheduleItems: LegacyScheduleTemplateItem[] = items.map((i) => ({
-    id: i.id,
-    code: i.code,
-    name: i.name,
-    kind: i.kind as CareEventKind,
-    windowStartWeek: i.window_start_week,
-    windowEndWeek: i.window_end_week,
-    condition: i.condition,
-    isCritical: i.is_critical,
-  }));
-
-  const [y, m, d] = params.lmp.split("-").map(Number);
-  const lmpDate = new Date(y, m - 1, d);
-  const today = todayInClinicTimezone();
-
-  const careEvents = generateSchedule(
-    lmpDate,
-    scheduleItems,
-    { rhNegative: params.rhNegative },
-    today
-  );
-
-  const rows = careEvents.map((ce) => ({
-    clinic_id: params.clinicId,
-    template_item_id: ce.templateItemId,
-    name: ce.name,
-    kind: ce.kind,
-    due_from: toISODate(ce.dueFrom),
-    due_to: toISODate(ce.dueTo),
-    skipped_reason: ce.skippedReason,
-  }));
-
-  return { rows, error: null };
+  return done(patientId);
 }
 
 export async function resolvePatientCard(raw: string): Promise<string | null> {

@@ -24,21 +24,18 @@ export function EditPatientButton({ patient }: { patient: EditPatientData }) {
     />
   );
 }
+/** Patient fields the edit form shows; names match PatientInput. */
 export interface EditPatientData {
   id: string;
   name: string;
   clinicPatientNo?: string | null;
+  dateOfBirth?: string | null;
+  sex?: string | null;
   phone?: string | null;
-  altPhone?: string | null;
-  age?: number | null;
-  address?: string | null;
-  gravida?: number | null;
-  para?: number | null;
-  bloodGroup?: string | null;
-  rhNegative: boolean;
-  lmp: string | null;
-  edd?: string | null;
-  eddSource?: "lmp" | "scan" | "manual" | null;
+  guardianName?: string | null;
+  guardianRelation?: string | null;
+  guardianPhone?: string | null;
+  referredBy?: string | null;
   /** Row version when the modal was loaded; the save is rejected if the patient changed since. */
   updatedAt?: string;
 }
