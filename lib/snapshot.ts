@@ -3,11 +3,11 @@ import { CLINICAL_UNAVAILABLE, clinicalReadUnavailable } from "@/lib/clinicalRea
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
-import { gestationalAge, type GestationalAge } from "@/lib/pregnancy";
+import { contactPhone, type CasePhase, type VisitType } from "@/lib/ortho";
 import { todayInClinicTimezone, toISODate, WORKLIST_DAYS } from "@/lib/today";
 import { parseLocalDate, daysBetween } from "@/lib/format";
-import { patientFlags, vitalsFlags, sortFlags, type ClinicalFlag } from "@/lib/clinical";
-import type { CareEventStatus, FollowUpRisk } from "@/lib/supabase/enums";
+import type { CareEventStatus, ContactChannel, ContactOutcome, FollowUpRisk, PatientStatus } from "@/lib/supabase/enums";
+import type { RiskLevel } from "@/lib/risk";
 import { isDemoActive } from "@/lib/auth";
 import { getDemoSnapshot } from "@/lib/demo-data";
 import { readAllPages } from "@/lib/paging";
@@ -21,66 +21,109 @@ export interface OpenEvent {
   status: Extract<CareEventStatus, "due" | "overdue" | "upcoming">;
 }
 
+export interface CaseRow {
+  id: string;
+  phase: CasePhase;
+  applianceType: string;
+  alignerTotalTrays: number | null;
+  trayChangeDays: number;
+  recallWeeks: number;
+  consultationDate: string | null;
+  startDate: string | null;
+  debondDate: string | null;
+  /** IST calendar date the case was created (what `waitingToStart` expects). */
+  createdAt: string;
+}
+
 export interface LatestVisit {
+  id: string;
+  caseId: string;
   visitDate: string;
-  bpSys: number | null;
-  bpDia: number | null;
-  hb: number | null;
-  fhr: number | null;
+  visitType: VisitType;
+  upperWire: string | null;
+  lowerWire: string | null;
+  alignerTray: number | null;
+  traysGivenThrough: number | null;
   nextVisitDate: string | null;
 }
 
 export interface PatientRow {
   id: string;
   name: string;
+  clinicPatientNo: string | null;
+  dateOfBirth: string | null;
+  sex: string | null;
   phone: string | null;
-  clinicNo: string | null;
-  age: number | null;
-  gravida: number | null;
-  para: number | null;
-  rhNegative: boolean;
-  lmp: string | null;
-  edd: string | null;
-  ga: GestationalAge | null;
-  risk: FollowUpRisk;
-  noAnswerStreak: number;
-  nextVisitDate: string | null;
+  guardianName: string | null;
+  guardianPhone: string | null;
+  /** The number to call: guardian for minors, own otherwise (lib/ortho contactPhone). */
+  contactPhone: string | null;
+  status: PatientStatus;
+  openCase: CaseRow | null;
+  /** Latest visit of the open case. */
   latestVisit: LatestVisit | null;
-  overdue: OpenEvent[];
-  due: OpenEvent[];
-  upcoming: OpenEvent[];
-  flags: ClinicalFlag[];
-  createdAt: string | null;
+  risk: RiskLevel;
+  /** Next visit date of the open case's latest visit. */
+  nextVisitDate: string | null;
+  noAnswerStreak: number;
+  lastContact: { outcome: ContactOutcome; channel: ContactChannel; at: string } | null;
+  /** Open case events that are due, overdue, or upcoming within the worklist window. */
+  openEvents: OpenEvent[];
 }
 
-function eddIso(lmp: string): string {
-  const d = parseLocalDate(lmp);
-  return toISODate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + 280));
+export interface ClinicSettings {
+  name: string;
+  riskAtRiskDays: number;
+  riskLostDays: number;
+  waitingStartDays: number;
+  wireOptions: string[];
+  applianceOptions: string[];
 }
+
+export interface ClinicSnapshot {
+  clinic: ClinicSettings;
+  rows: PatientRow[];
+  /** Clinic (IST) date, YYYY-MM-DD. */
+  today: string;
+}
+
+/** IST calendar date of a timestamp. */
+const istDate = (stamp: string) => toISODate(todayInClinicTimezone(new Date(stamp)));
 
 /**
  * Fetch the worklist datasets in parallel and share them across the page.
  * RLS scopes every page of each dataset to the caller's clinic.
  */
-export const getClinicSnapshot = cache(async () => {
+export const getClinicSnapshot = cache(async (): Promise<ClinicSnapshot> => {
   const cookieStore = await cookies();
-  const isDemo = isDemoActive(cookieStore);
-  if (isDemo) {
-    return getDemoSnapshot();
-  }
+  if (isDemoActive(cookieStore)) return getDemoSnapshot();
 
   const supabase = await createClient();
   const today = todayInClinicTimezone();
   const weekEnd = new Date(today.getFullYear(), today.getMonth(), today.getDate() + WORKLIST_DAYS - 1);
 
   const logRead = (dataset: string) => (error: unknown): never => { console.error(`snapshot: ${dataset} read failed`, error); throw error; };
-  const [patients, events, risks, visits] = await Promise.all([
+  const [clinic, patients, cases, events, risks, visits, contacts] = await Promise.all([
+    (async () => {
+      const { data, error } = await supabase.from("clinics")
+        .select("name, risk_at_risk_days, risk_lost_days, waiting_start_days, wire_options, appliance_options")
+        .single();
+      if (error || !data) throw error ?? new Error("clinic missing");
+      return data;
+    })().catch(logRead("clinics")),
     readAllPages((after, size) => {
       const query = supabase.from("patients")
-        .select("id, name, phone, clinic_patient_no, age, gravida, para, rh_negative, blood_group, lmp, edd, created_at")
-        .eq("status", "active").order("id").limit(size);
+        .select("id, name, clinic_patient_no, date_of_birth, sex, phone, guardian_name, guardian_phone, status")
+        .order("id").limit(size);
       return after === null ? query : query.gt("id", after);
     }, (row) => row.id).catch(logRead("patients")),
+    readAllPages((after, size) => {
+      const query = supabase.from("cases")
+        .select("id, patient_id, phase, appliance_type, aligner_total_trays, tray_change_days, recall_weeks, consultation_date, start_date, debond_date, created_at")
+        .not("phase", "in", "(completed,discontinued)")
+        .order("id").limit(size);
+      return after === null ? query : query.gt("id", after);
+    }, (row) => row.id).catch(logRead("cases")),
     readAllPages((after, size) => {
       const query = supabase.from("care_event_status")
         .select("id, patient_id, name, kind, due_from, due_to, status")
@@ -94,88 +137,112 @@ export const getClinicSnapshot = cache(async () => {
       return after === null ? query : query.gt("patient_id", after);
     }, (row) => row.patient_id).catch(logRead("patient_followup_risk")),
     readAllPages((after, size) => {
-      const query = supabase.from("latest_visits").select("patient_id, visit_date, bp_sys, bp_dia, hb, fhr, next_visit_date")
+      const query = supabase.from("latest_visits")
+        .select("id, patient_id, case_id, visit_date, visit_type, upper_wire, lower_wire, aligner_tray, trays_given_through, next_visit_date")
+        .order("case_id").limit(size);
+      return after === null ? query : query.gt("case_id", after);
+    }, (row) => row.case_id).catch(logRead("latest_visits")),
+    readAllPages((after, size) => {
+      const query = supabase.from("patient_contact_summary").select("patient_id, last_outcome, last_channel, last_contact_at")
         .order("patient_id").limit(size);
       return after === null ? query : query.gt("patient_id", after);
-    }, (row) => row.patient_id).catch(logRead("latest_visits")),
+    }, (row) => row.patient_id).catch(logRead("patient_contact_summary")),
   ]).catch(() => { throw new Error(CLINICAL_UNAVAILABLE); });
 
   const riskBy = new Map(risks.map((r) => [r.patient_id, r]));
-  const latestVisitBy = new Map<string, LatestVisit>();
-  for (const v of visits) {
-    if (!v.patient_id || !v.visit_date) continue;
-    latestVisitBy.set(v.patient_id, {
-      visitDate: v.visit_date,
-      bpSys: v.bp_sys,
-      bpDia: v.bp_dia,
-      hb: v.hb,
-      fhr: v.fhr,
-      nextVisitDate: v.next_visit_date,
-    });
-  }
+  const contactBy = new Map(contacts.map((c) => [c.patient_id, c]));
+  const caseBy = new Map(cases.map((c) => [c.patient_id, c]));
+  const visitBy = new Map(visits.map((v) => [v.case_id, v]));
   const eventsBy = new Map<string, OpenEvent[]>();
   events.sort((a, b) => (a.due_to ?? "").localeCompare(b.due_to ?? ""));
   for (const e of events) {
     if (!e.patient_id || !e.id) continue;
     const list = eventsBy.get(e.patient_id) ?? [];
-    list.push({
-      id: e.id,
-      name: e.name!,
-      kind: e.kind!,
-      dueFrom: e.due_from!,
-      dueTo: e.due_to!,
-      status: e.status as OpenEvent["status"],
-    });
+    list.push({ id: e.id, name: e.name!, kind: e.kind!, dueFrom: e.due_from!, dueTo: e.due_to!, status: e.status as OpenEvent["status"] });
     eventsBy.set(e.patient_id, list);
   }
 
   patients.sort((a, b) => a.name.localeCompare(b.name));
   const rows: PatientRow[] = patients.map((p) => {
-    const ga = p.lmp ? gestationalAge(parseLocalDate(p.lmp), today) : null;
     const risk = riskBy.get(p.id);
     if (!risk || clinicalReadUnavailable([], risk.risk)) throw new Error(CLINICAL_UNAVAILABLE);
-    const latestVisit = latestVisitBy.get(p.id) ?? null;
-    const open = eventsBy.get(p.id) ?? [];
+    const c = caseBy.get(p.id) ?? null;
+    const v = c ? visitBy.get(c.id) ?? null : null;
+    const last = contactBy.get(p.id);
     return {
       id: p.id,
       name: p.name,
+      clinicPatientNo: p.clinic_patient_no,
+      dateOfBirth: p.date_of_birth,
+      sex: p.sex,
       phone: p.phone,
-      clinicNo: p.clinic_patient_no,
-      age: p.age,
-      gravida: p.gravida,
-      para: p.para,
-      rhNegative: p.rh_negative,
-      lmp: p.lmp,
-      edd: p.edd ?? (p.lmp ? eddIso(p.lmp) : null),
-      ga,
+      guardianName: p.guardian_name,
+      guardianPhone: p.guardian_phone,
+      contactPhone: contactPhone({ phone: p.phone, guardianPhone: p.guardian_phone, dateOfBirth: p.date_of_birth }, today),
+      status: p.status as PatientStatus,
+      openCase: c && {
+        id: c.id,
+        phase: c.phase as CasePhase,
+        applianceType: c.appliance_type,
+        alignerTotalTrays: c.aligner_total_trays,
+        trayChangeDays: c.tray_change_days,
+        recallWeeks: c.recall_weeks,
+        consultationDate: c.consultation_date,
+        startDate: c.start_date,
+        debondDate: c.debond_date,
+        createdAt: istDate(c.created_at),
+      },
+      latestVisit: v && {
+        id: v.id!,
+        caseId: v.case_id!,
+        visitDate: v.visit_date!,
+        visitType: v.visit_type as VisitType,
+        upperWire: v.upper_wire,
+        lowerWire: v.lower_wire,
+        alignerTray: v.aligner_tray,
+        traysGivenThrough: v.trays_given_through,
+        nextVisitDate: v.next_visit_date,
+      },
       risk: risk.risk as FollowUpRisk,
-      noAnswerStreak: risk?.no_answer_streak ?? 0,
-      nextVisitDate: risk?.next_visit_date ?? null,
-      latestVisit,
-      overdue: open.filter((e) => e.status === "overdue"),
-      due: open.filter((e) => e.status === "due"),
-      upcoming: open.filter((e) => e.status === "upcoming"),
-      createdAt: p.created_at ?? null,
-      flags: sortFlags([
-        ...(latestVisit ? vitalsFlags(latestVisit) : []),
-        ...patientFlags({ age: p.age, gravida: p.gravida, rhNegative: p.rh_negative, bloodGroup: p.blood_group, gaWeeks: ga?.weeks ?? null }),
-      ]),
+      nextVisitDate: risk.next_visit_date ?? null,
+      noAnswerStreak: risk.no_answer_streak ?? 0,
+      lastContact: last?.last_outcome && last.last_channel && last.last_contact_at
+        ? { outcome: last.last_outcome as ContactOutcome, channel: last.last_channel as ContactChannel, at: last.last_contact_at }
+        : null,
+      // Events of closed cases are skipped, so any open event belongs to the open case.
+      openEvents: eventsBy.get(p.id) ?? [],
     };
   });
 
-  return { rows, today, todayIso: toISODate(today) };
+  return {
+    clinic: {
+      name: clinic.name,
+      riskAtRiskDays: clinic.risk_at_risk_days,
+      riskLostDays: clinic.risk_lost_days,
+      waitingStartDays: clinic.waiting_start_days,
+      wireOptions: clinic.wire_options,
+      applianceOptions: clinic.appliance_options,
+    },
+    rows,
+    today: toISODate(today),
+  };
 });
 
-/** Days the oldest open overdue item has been overdue (0 if none). */
-export function daysOverdue(row: PatientRow, today: Date): number {
-  if (row.overdue.length === 0) return 0;
-  return Math.max(...row.overdue.map((e) => daysBetween(parseLocalDate(e.dueTo), today)));
+/** Days the oldest overdue item (next visit or scheduled event) is past due; null when nothing is overdue. */
+export function daysOverdue(row: PatientRow, today: Date): number | null {
+  const days = [
+    ...(row.nextVisitDate ? [daysBetween(parseLocalDate(row.nextVisitDate), today)] : []),
+    ...row.openEvents.filter((e) => e.status === "overdue").map((e) => daysBetween(parseLocalDate(e.dueTo), today)),
+  ].filter((d) => d > 0);
+  return days.length ? Math.max(...days) : null;
 }
 
-/** Lower sorts first: lost, then critical clinical flags, then most overdue, then at-risk. */
-export function followUpPriority(row: PatientRow, today: Date): number {
-  if (row.risk === "lost") return 0;
-  if (row.flags.some((f) => f.severity === "critical")) return 1;
-  if (row.overdue.length > 0) return 2 - Math.min(daysOverdue(row, today), 999) / 1000;
-  return 3;
+/**
+ * Lower sorts first: lost, then at risk, then overdue scheduled items, then the rest.
+ * Within a tier the oldest next visit comes first; a case with no next visit goes last.
+ */
+export function followUpPriority(row: PatientRow): number {
+  const tier = row.risk === "lost" ? 0 : row.risk === "at_risk" ? 1 : row.openEvents.some((e) => e.status === "overdue") ? 2 : 3;
+  const order = row.nextVisitDate ? parseLocalDate(row.nextVisitDate).getTime() / 1e13 : 0.99;
+  return tier + order;
 }

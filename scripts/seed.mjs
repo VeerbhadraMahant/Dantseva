@@ -1,12 +1,18 @@
-// Seeds a demo clinic with ~40 synthetic patients spanning trimesters and
-// follow-up states, using the same schedule-generation windows as the app's
-// default ANC template. All data is fabricated — no real patient information.
+// Seeds a demo clinic with about 40 synthetic orthodontic patients covering every case phase and
+// follow-up state, from lib/demo-seed.json (the same dataset the demo mode uses). All data is
+// fabricated; phone numbers start with 90000.
 //
-// Usage: node scripts/seed.mjs
-// Requires NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in .env.
+// Usage: DANTSEVA_SEED_CONFIRM=1 node scripts/seed.mjs
+// Requires NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SECRET_KEY in .env. It writes to that project,
+// so it refuses to run without the confirmation variable.
 
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync } from "node:fs";
+
+if (process.env.DANTSEVA_SEED_CONFIRM !== "1") {
+  console.error("Refusing to seed: this writes synthetic data to the project in .env. Set DANTSEVA_SEED_CONFIRM=1 to proceed.");
+  process.exit(1);
+}
 
 function loadEnv() {
   let text = "";
@@ -31,200 +37,128 @@ const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.
 
 const DEMO_EMAIL = "demo.doctor@dantseva.test";
 const DEMO_PASSWORD = "DemoClinic123!";
+const SPEC = JSON.parse(readFileSync(new URL("../lib/demo-seed.json", import.meta.url), "utf8"));
 
-const FIRST_NAMES = [
-  "Anita", "Priya", "Sunita", "Kavita", "Meena", "Rekha", "Pooja", "Neha", "Divya", "Shweta",
-  "Geeta", "Lata", "Sarita", "Manju", "Nisha", "Kiran", "Usha", "Radha", "Seema", "Vandana",
-];
-const LAST_NAMES = [
-  "Sharma", "Patel", "Reddy", "Singh", "Kumar", "Yadav", "Verma", "Gupta", "Joshi", "Mehta",
-];
-const VILLAGES = ["Shivpur", "Rampur", "Ganeshpuri", "Kothari Nagar", "Lakshmi Colony", "Nehru Ward"];
+// Clinic date in IST, as a UTC-midnight Date so day arithmetic is exact.
+function clinicToday() {
+  const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date()).split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d));
+}
+const TODAY = clinicToday();
+const shift = (date, days) => new Date(date.getTime() + days * 86400000);
+const iso = (date) => date.toISOString().slice(0, 10);
+const day = (ago) => iso(shift(TODAY, -ago));
+const check = (label, { error }) => {
+  if (error) throw new Error(`${label}: ${error.message}`);
+};
 
-function pick(arr) {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-function toISODate(date) {
-  return date.toISOString().slice(0, 10);
-}
-function weeksAgo(weeks) {
-  const d = new Date();
-  d.setDate(d.getDate() - Math.round(weeks * 7));
-  return d;
-}
-function addWeeks(date, weeks) {
-  const d = new Date(date);
-  d.setDate(d.getDate() + Math.round(weeks * 7));
-  return d;
+async function ensureClinic() {
+  const { data: existingUsers } = await supabase.auth.admin.listUsers();
+  const existing = existingUsers?.users.find((u) => u.email === DEMO_EMAIL);
+  if (existing) {
+    const { data: profile } = await supabase.from("profiles").select("clinic_id").eq("id", existing.id).single();
+    console.log(`Demo doctor already exists (clinic ${profile.clinic_id}).`);
+    return profile.clinic_id;
+  }
+
+  const { data: created, error } = await supabase.auth.admin.createUser({ email: DEMO_EMAIL, password: DEMO_PASSWORD, email_confirm: true });
+  if (error) throw error;
+
+  // create_clinic_and_profile() reads auth.uid(), which is null under the secret key,
+  // so the clinic, profile and default schedule are inserted directly.
+  const { data: clinic, error: clinicError } = await supabase.from("clinics").insert({ name: "Demo Clinic" }).select("id").single();
+  if (clinicError) throw clinicError;
+  check("profile", await supabase.from("profiles").insert({ id: created.user.id, clinic_id: clinic.id, full_name: "Dr. Demo", role: "doctor" }));
+
+  const { data: template, error: templateError } = await supabase
+    .from("schedule_templates").insert({ clinic_id: clinic.id, name: "Orthodontic schedule", is_default: true }).select("id").single();
+  if (templateError) throw templateError;
+  const items = [
+    ["progress_records", "Progress records", "records", "start", 300, 390, false, 10],
+    ["final_records", "Final records", "records", "debond", 0, 14, false, 20],
+    ["retention_1m", "Retainer check, 1 month", "visit", "debond", 28, 42, true, 30],
+    ["retention_3m", "Retainer check, 3 months", "visit", "debond", 84, 105, true, 40],
+    ["retention_6m", "Retainer check, 6 months", "visit", "debond", 175, 196, true, 50],
+    ["retention_12m", "Retainer check, 12 months", "visit", "debond", 358, 379, true, 60],
+    ["retention_24m", "Retainer check, 24 months", "visit", "debond", 723, 744, true, 70],
+  ];
+  check("template items", await supabase.from("schedule_template_items").insert(
+    items.map(([code, name, kind, anchor, from, to, critical, sort]) => ({
+      template_id: template.id, code, name, kind, anchor, offset_start_days: from, offset_end_days: to, is_critical: critical, sort_order: sort,
+    })),
+  ));
+  console.log(`Created demo doctor: ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
+  return clinic.id;
 }
 
 async function main() {
-  console.log("Ensuring demo doctor account...");
-  let clinicId;
-  const { data: existingUsers } = await supabase.auth.admin.listUsers();
-  let user = existingUsers?.users.find((u) => u.email === DEMO_EMAIL);
+  const clinicId = await ensureClinic();
 
-  if (!user) {
-    const { data: created, error } = await supabase.auth.admin.createUser({
-      email: DEMO_EMAIL,
-      password: DEMO_PASSWORD,
-      email_confirm: true,
-    });
-    if (error) throw error;
-    user = created.user;
-
-    // create_clinic_and_profile() reads auth.uid(), which is null under a
-    // service-role call — so seed the clinic/profile/template directly
-    // instead of using that RPC (it's meant for the signed-in user).
-    const { data: newClinic, error: clinicError } = await supabase
-      .from("clinics")
-      .insert({ name: "Demo Clinic" })
-      .select("id")
-      .single();
-    if (clinicError) throw clinicError;
-    clinicId = newClinic.id;
-
-    await supabase.from("profiles").insert({
-      id: user.id,
-      clinic_id: clinicId,
-      full_name: "Dr. Demo",
-      role: "doctor",
-    });
-
-    const { data: template } = await supabase
-      .from("schedule_templates")
-      .insert({ clinic_id: clinicId, name: "Default ANC Schedule", is_default: true })
-      .select("id")
-      .single();
-
-    const items = [
-      ["booking", "Booking visit + labs (CBC, blood group/Rh, TSH, HIV, HBsAg, VDRL, HCV, urine, RBS)", "test", 6, 12, null, true, 10],
-      ["dating_scan", "Dating / viability scan", "scan", 6, 10, null, true, 20],
-      ["nt_scan", "NT scan + double marker", "scan", 11, 13.85, null, true, 30],
-      ["anomaly_scan", "Anomaly scan (TIFFA)", "scan", 18, 22, null, true, 40],
-      ["td_1", "Td dose 1", "injection", 16, 24, null, false, 50],
-      ["td_2", "Td dose 2", "injection", 20, 28, null, false, 60],
-      ["ogtt", "OGTT", "test", 24, 28, null, true, 70],
-      ["repeat_cbc", "Repeat CBC", "test", 28, 28, null, false, 80],
-      ["anti_d", "Anti-D injection", "injection", 28, 28, "rh_negative", true, 90],
-      ["tdap", "Tdap", "injection", 27, 36, null, false, 100],
-      ["growth_scan_1", "Growth scan + Doppler", "scan", 28, 32, null, true, 110],
-      ["growth_scan_2", "Growth scan + Doppler", "scan", 34, 36, null, true, 120],
-    ];
-    await supabase.from("schedule_template_items").insert(
-      items.map(([code, name, kind, ws, we, condition, critical, sort]) => ({
-        template_id: template.id,
-        code,
-        name,
-        kind,
-        window_start_week: ws,
-        window_end_week: we,
-        condition,
-        is_critical: critical,
-        sort_order: sort,
-      }))
-    );
-    console.log(`Created demo doctor: ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
-  } else {
-    const { data: profile } = await supabase.from("profiles").select("clinic_id").eq("id", user.id).single();
-    clinicId = profile.clinic_id;
-    console.log(`Demo doctor already exists (clinic ${clinicId}).`);
-  }
-
-  const { count: existingPatients } = await supabase
-    .from("patients")
-    .select("*", { count: "exact", head: true })
-    .eq("clinic_id", clinicId);
-  if (existingPatients > 0) {
-    console.log(`Clinic already has ${existingPatients} patients — skipping (seed is not additive; delete them first to reseed).`);
+  const { count } = await supabase.from("patients").select("*", { count: "exact", head: true }).eq("clinic_id", clinicId);
+  if (count > 0) {
+    console.log(`Clinic already has ${count} patients; skipping (the seed is not additive, delete them first to reseed).`);
     return;
   }
 
-  const { data: template } = await supabase
-    .from("schedule_templates")
-    .select("id")
-    .eq("clinic_id", clinicId)
-    .eq("is_default", true)
-    .single();
-  const { data: items } = await supabase
-    .from("schedule_template_items")
-    .select("*")
-    .eq("template_id", template.id);
+  const { data: template } = await supabase.from("schedule_templates").select("id").eq("clinic_id", clinicId).eq("is_default", true).single();
+  const { data: items } = await supabase.from("schedule_template_items").select("*").eq("template_id", template.id);
 
   console.log("Seeding synthetic patients...");
-  const PATIENT_COUNT = 40;
   let created = 0;
-
-  for (let i = 0; i < PATIENT_COUNT; i++) {
-    const name = `${pick(FIRST_NAMES)} ${pick(LAST_NAMES)}`;
-    const lmpWeeksAgo = 2 + Math.random() * 36; // spans all trimesters + some near-term
-    const lmp = weeksAgo(lmpWeeksAgo);
-    const rhNegative = Math.random() < 0.15;
-    const phone = `9${Math.floor(100000000 + Math.random() * 899999999)}`;
-
-    const { data: patient, error: patientError } = await supabase
-      .from("patients")
-      .insert({
-        clinic_id: clinicId,
-        name,
-        phone,
-        address: pick(VILLAGES),
-        age: 20 + Math.floor(Math.random() * 15),
-        gravida: 1 + Math.floor(Math.random() * 3),
-        para: Math.floor(Math.random() * 2),
-        blood_group: pick(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]),
-        rh_negative: rhNegative,
-        lmp: toISODate(lmp),
-        edd_source: "lmp",
-        status: "active",
-      })
-      .select("id")
-      .single();
+  for (const s of SPEC) {
+    const dob = iso(new Date(Date.UTC(TODAY.getUTCFullYear() - s.ageYears, TODAY.getUTCMonth(), TODAY.getUTCDate() - s.sinceBday)));
+    const { data: patient, error: patientError } = await supabase.from("patients").insert({
+      clinic_id: clinicId, clinic_patient_no: `OR-${s.key.slice(-2)}`, name: s.name, phone: s.phone, date_of_birth: dob, sex: s.sex,
+      guardian_name: s.guardian?.name ?? null, guardian_relation: s.guardian?.relation ?? null, guardian_phone: s.guardian?.phone ?? null,
+      status: s.status,
+    }).select("id").single();
     if (patientError) {
-      console.error(`Failed to create patient ${i}:`, patientError.message);
+      console.error(`Failed to create ${s.name}:`, patientError.message);
       continue;
     }
 
-    const careEvents = items
-      .filter((item) => item.condition !== "rh_negative" || rhNegative)
-      .map((item) => {
-        const dueFrom = addWeeks(lmp, item.window_start_week);
-        const dueTo = addWeeks(lmp, item.window_end_week);
-        return {
-          clinic_id: clinicId,
-          patient_id: patient.id,
-          template_item_id: item.id,
-          name: item.name,
-          kind: item.kind,
-          due_from: toISODate(dueFrom),
-          due_to: toISODate(dueTo),
-          // A well-run clinic keeps up with critical items more than routine
-          // ones; this keeps most patients on_track while still leaving a
-          // realistic minority overdue (an "at risk" critical item only
-          // needs to slip once, so completion must be high to avoid nearly
-          // every longer-along patient tripping the overdue_critical check).
-          completed_at:
-            dueTo < new Date() && Math.random() < (item.is_critical ? 0.88 : 0.5)
-              ? new Date().toISOString()
-              : null,
-        };
-      });
-    await supabase.from("care_events").insert(careEvents);
-
-    // ~20% of patients get a stale next-visit date, to populate at-risk/lost states.
-    if (Math.random() < 0.2) {
-      const daysStale = Math.random() < 0.5 ? 10 : 30;
-      const staleDate = new Date();
-      staleDate.setDate(staleDate.getDate() - daysStale);
-      await supabase.from("visits").insert({
-        patient_id: patient.id,
-        clinic_id: clinicId,
-        visit_date: toISODate(staleDate),
-        next_visit_date: toISODate(staleDate),
-        notes: "Synthetic seed data.",
-      });
+    const closed = s.phase === "completed" || s.phase === "discontinued";
+    const { data: kase, error: caseError } = await supabase.from("cases").insert({
+      clinic_id: clinicId, patient_id: patient.id, phase: s.phase, appliance_type: s.appliance,
+      aligner_brand: s.appliance === "clear_aligners" ? "Synthetic Aligners" : null, aligner_total_trays: s.alignerTotal,
+      tray_change_days: s.trayDays, recall_weeks: s.recall,
+      consultation_date: s.consultAgo === null ? null : day(s.consultAgo), start_date: s.startAgo === null ? null : day(s.startAgo),
+      debond_date: s.debondAgo === null ? null : day(s.debondAgo), closed_date: closed ? day(s.closedAgo ?? 0) : null,
+      retainer_upper: s.retainers?.upper ?? null, retainer_lower: s.retainers?.lower ?? null,
+      discontinued_reason: s.phase === "discontinued" ? s.reason : null,
+    }).select("id").single();
+    if (caseError) {
+      console.error(`Failed to create the case of ${s.name}:`, caseError.message);
+      continue;
     }
 
+    if (s.visits.length) {
+      check("visits", await supabase.from("visits").insert(s.visits.map((v) => ({
+        clinic_id: clinicId, patient_id: patient.id, case_id: kase.id, visit_date: day(v.ago), visit_type: v.type,
+        upper_wire: v.upper ?? null, lower_wire: v.lower ?? null, aligner_tray: v.tray ?? null, trays_given_through: v.given ?? null,
+        next_visit_date: v.next === null ? null : iso(shift(TODAY, v.next)),
+      }))));
+    }
+
+    // One event per template item whose anchor is known; items already in `done` are completed.
+    const anchors = { start: s.startAgo, debond: s.debondAgo };
+    const events = items.filter((item) => anchors[item.anchor] !== null).map((item) => {
+      const base = shift(TODAY, -anchors[item.anchor]);
+      const dueFrom = iso(shift(base, item.offset_start_days));
+      const done = s.done.includes(item.code);
+      return {
+        clinic_id: clinicId, patient_id: patient.id, case_id: kase.id, template_item_id: item.id, name: item.name, kind: item.kind,
+        due_from: dueFrom, due_to: iso(shift(base, item.offset_end_days)),
+        completed_at: done ? `${dueFrom}T05:00:00Z` : null, skipped_reason: !done && closed ? "case_closed" : null,
+      };
+    });
+    if (events.length) check("care events", await supabase.from("care_events").insert(events));
+
+    if (s.contacts.length) {
+      check("contacts", await supabase.from("contact_log").insert(s.contacts.map((c) => ({
+        clinic_id: clinicId, patient_id: patient.id, channel: c.channel, outcome: c.outcome, created_at: `${day(c.ago)}T06:00:00Z`,
+      }))));
+    }
     created++;
   }
 

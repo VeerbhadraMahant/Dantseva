@@ -12,8 +12,8 @@ export function hasOverdueItems(count: number): boolean {
   return count > 0;
 }
 
-export function needsFollowUp(patient: { risk: FollowUpRisk; overdue: readonly unknown[] }): boolean {
-  return isAtRisk(patient.risk) || isLost(patient.risk) || hasOverdueItems(patient.overdue.length);
+export function needsFollowUp(patient: { risk: FollowUpRisk; openEvents: readonly { status: string }[] }): boolean {
+  return isAtRisk(patient.risk) || isLost(patient.risk) || hasOverdueItems(patient.openEvents.filter((e) => e.status === "overdue").length);
 }
 
 export function isManualContact(outcome: string): boolean {

@@ -1,137 +1,208 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import {
   addDemoPatient,
-  getDemoPatientDetail,
-  markDemoCareEventDone,
-  recordDemoVisit,
-  logDemoContact,
-  getDemoDocuments,
   addDemoDocument,
   assignDemoDocument,
   deleteDemoDocument,
+  getDemoDocuments,
+  getDemoPatientDetail,
+  getDemoSnapshot,
+  getDemoStore,
+  logDemoContact,
+  markDemoCareEventDone,
+  openDemoCase,
+  recordDemoVisit,
+  resetDemoStore,
+  saveDemoCase,
+  updateDemoPatient,
 } from "./demo-data";
+import { alignersRunningOut, waitingToStart, ageOn, type CasePhase } from "./ortho";
+import { parseLocalDate, daysBetween } from "./format";
+import { todayInClinicTimezone, toISODate } from "./today";
 
-describe("Demo Data Operations (Zero-Fetch Local Evaluation)", () => {
-  it("leaves unrecorded demographics and visits blank and rejects unknown patient IDs", () => {
-    const id = addDemoPatient({ name: "Synthetic blank intake", lmp: "2026-09-01", rhNegative: false });
-    expect(getDemoPatientDetail(id)).toMatchObject({
-      patient: { id, age: null, gravida: null, para: null, clinic_patient_no: null },
-      visits: [],
+beforeAll(() => resetDemoStore());
+afterAll(() => resetDemoStore());
+
+const today = () => todayInClinicTimezone();
+const iso = (offset: number) => {
+  const t = today();
+  return toISODate(new Date(t.getFullYear(), t.getMonth(), t.getDate() + offset));
+};
+const adult = { name: "Synthetic Adult", dateOfBirth: "1990-04-02", sex: "female", phone: "9000099001", guardianName: null, guardianRelation: null, guardianPhone: null, referredBy: null, clinicPatientNo: null };
+
+describe("synthetic practice", () => {
+  it("has about 40 patients, every phase and every follow-up state", () => {
+    const { rows, clinic, today: todayIso } = getDemoSnapshot();
+    expect(rows.length).toBeGreaterThanOrEqual(38);
+    const t = parseLocalDate(todayIso);
+    const phases = new Set<CasePhase>(getDemoStore().cases.map((c) => c.phase));
+    for (const p of ["consultation", "records", "awaiting_start", "active", "retention", "completed", "discontinued"] as const) {
+      expect(phases.has(p)).toBe(true);
+    }
+    expect(rows.some((r) => r.risk === "lost")).toBe(true);
+    expect(rows.some((r) => r.risk === "at_risk")).toBe(true);
+    expect(rows.some((r) => r.nextVisitDate === todayIso)).toBe(true);
+    expect(rows.some((r) => r.openEvents.some((e) => /^Retainer check/.test(e.name) && (e.status === "due" || e.status === "overdue")))).toBe(true);
+    expect(rows.some((r) => r.openCase && alignersRunningOut({
+      trayReached: r.latestVisit?.alignerTray ?? null,
+      trayChangeDays: r.openCase.trayChangeDays,
+      lastVisitDate: r.latestVisit?.visitDate ?? null,
+      traysInHand: r.latestVisit?.traysGivenThrough ?? r.openCase.alignerTotalTrays,
+      nextVisitDate: r.nextVisitDate,
+    }))).toBe(true);
+    expect(rows.some((r) => r.openCase && waitingToStart(r.openCase, t, clinic.waitingStartDays))).toBe(true);
+    expect(rows.some((r) => r.openCase === null)).toBe(true);
+    // An active case with no booked visit is at risk.
+    expect(rows.some((r) => r.openCase?.phase === "active" && r.nextVisitDate === null && r.risk === "at_risk")).toBe(true);
+  });
+
+  it("keeps siblings on one guardian phone as two people, and flags a minor turning 18", () => {
+    const { patients } = getDemoStore();
+    const byPhone = new Map<string, typeof patients>();
+    for (const p of patients) if (p.guardianPhone) byPhone.set(p.guardianPhone, [...(byPhone.get(p.guardianPhone) ?? []), p]);
+    const siblings = [...byPhone.values()].find((g) => g.length >= 2);
+    expect(siblings).toBeDefined();
+    expect(new Set(siblings!.map((p) => p.personId)).size).toBe(siblings!.length);
+
+    const t = today();
+    const soon = patients.filter((p) => {
+      if (ageOn(p.dateOfBirth, t) !== 17) return false;
+      const d = parseLocalDate(p.dateOfBirth!);
+      const next = new Date(t.getFullYear(), d.getMonth(), d.getDate());
+      if (next < t) next.setFullYear(t.getFullYear() + 1);
+      return daysBetween(t, next) <= 30;
     });
+    expect(soon.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("uses only synthetic 90000 phone numbers", () => {
+    for (const p of getDemoStore().patients) {
+      for (const phone of [p.phone, p.guardianPhone, p.altPhone]) if (phone) expect(phone.startsWith("90000")).toBe(true);
+    }
+  });
+});
+
+describe("store operations apply the database rules", () => {
+  it("rejects a minor without a guardian and a missing name", () => {
+    const minor = { ...adult, dateOfBirth: iso(-365 * 10) };
+    expect(() => addDemoPatient(minor, { applianceType: "metal_braces" })).toThrow("guardian_required");
+    expect(() => addDemoPatient({ ...adult, name: "  " }, { applianceType: "metal_braces" })).toThrow("name_required");
+    expect(() => addDemoPatient({ ...adult, dateOfBirth: iso(5) }, { applianceType: "metal_braces" })).toThrow("dob_in_future");
+  });
+
+  it("creates a patient with one open case and the progress records event when started", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Started" }, { applianceType: "metal_braces", phase: "active", startDate: iso(-10) });
+    const detail = getDemoPatientDetail(id)!;
+    expect(detail.cases).toHaveLength(1);
+    expect(detail.openCase?.phase).toBe("active");
+    expect(detail.openCase?.recall_weeks).toBe(6);
+    expect(detail.careEvents.map((e) => e.name)).toEqual(["Progress records"]);
     expect(getDemoPatientDetail("no-such-synthetic-patient")).toBeNull();
   });
 
-  it("registers a new demo patient and computes valid gestational age and ANC schedule", () => {
-    const newId = addDemoPatient({
-      name: "Rani Mukherjee",
-      clinicPatientNo: "ANC-999",
-      phone: "9876543210",
-      age: 27,
-      gravida: 2,
-      para: 1,
-      bloodGroup: "O+",
-      rhNegative: false,
-      lmp: "2026-08-15",
-    });
-
-    expect(newId).toBeDefined();
-    expect(newId).toContain("rani-mukherjee");
-
-    const detail = getDemoPatientDetail(newId);
-    expect(detail).not.toBeNull();
-    expect(detail?.patient.name).toBe("Rani Mukherjee");
-    expect(detail?.patient.clinic_patient_no).toBe("ANC-999");
-    expect(detail?.patient.lmp).toBe("2026-08-15");
-    expect(detail?.careEvents.length).toBeGreaterThanOrEqual(7);
+  it("links the same person and separates siblings", () => {
+    const a = addDemoPatient({ ...adult, name: "Synthetic Twin" }, { applianceType: "metal_braces" });
+    const b = addDemoPatient({ ...adult, name: " synthetic twin " }, { applianceType: "metal_braces" });
+    const guardian = { guardianName: "Synthetic Parent", guardianRelation: "Mother", guardianPhone: "9000099002", phone: null };
+    const dob = iso(-365 * 9);
+    const s1 = addDemoPatient({ ...adult, ...guardian, name: "Synthetic Kid One", dateOfBirth: dob }, { applianceType: "metal_braces" });
+    const s2 = addDemoPatient({ ...adult, ...guardian, name: "Synthetic Kid Two", dateOfBirth: dob }, { applianceType: "metal_braces" });
+    const person = (id: string) => getDemoPatientDetail(id)!.patient.person_id;
+    expect(person(a)).toBe(person(b));
+    expect(person(s1)).not.toBe(person(s2));
   });
 
-  it("marks care events as done and updates demo patient chart", () => {
-    const newId = addDemoPatient({
-      name: "Deepa Shah",
-      lmp: "2026-09-01",
-      rhNegative: false,
-    });
-
-    markDemoCareEventDone("ce-1", newId);
-    const detail = getDemoPatientDetail(newId);
-    const ce1 = detail?.careEvents.find((e) => e.id === "ce-1");
-    expect(ce1?.status).toBe("done");
+  it("moves phase and dates from a visit and replays one visit once", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Start" }, { applianceType: "metal_braces", phase: "awaiting_start", consultationDate: iso(-5) });
+    const caseId = getDemoPatientDetail(id)!.openCase!.id;
+    const visit = { visitDate: iso(0), visitType: "start" as const, nextVisitDate: iso(42) };
+    const first = recordDemoVisit(caseId, visit, "11111111-1111-4111-8111-111111111111");
+    const again = recordDemoVisit(caseId, visit, "11111111-1111-4111-8111-111111111111");
+    expect(again).toBe(first);
+    const detail = getDemoPatientDetail(id)!;
+    expect(detail.visits).toHaveLength(1);
+    expect(detail.openCase).toMatchObject({ phase: "active", start_date: iso(0) });
+    expect(detail.careEvents.map((e) => e.name)).toEqual(["Progress records"]);
   });
 
-  it("records visits and updates vitals history in demo mode", () => {
-    const newId = addDemoPatient({
-      name: "Ananya Sen",
-      lmp: "2026-07-20",
-      rhNegative: false,
-    });
-
-    recordDemoVisit(newId, {
-      visitDate: "2026-10-15",
-      bpSys: 118,
-      bpDia: 78,
-      weight: 59.2,
-      hb: 11.8,
-      fhr: 146,
-      fundalHeight: 24,
-      notes: "Normal progress",
-      nextVisitDate: "2026-11-01",
-    });
-
-    const detail = getDemoPatientDetail(newId);
-    expect(detail?.visits.length).toBeGreaterThanOrEqual(1);
-    expect(detail?.visits[0].bp_sys).toBe(118);
-    expect(detail?.visits[0].weight).toBe(59.2);
+  it("requires a next visit while the case is awaiting, records or active", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Adjust" }, { applianceType: "metal_braces", phase: "active", startDate: iso(-30) });
+    const caseId = getDemoPatientDetail(id)!.openCase!.id;
+    expect(() => recordDemoVisit(caseId, { visitType: "adjustment" })).toThrow("next_visit_required");
+    expect(() => recordDemoVisit("no-such-case", { visitType: "adjustment", nextVisitDate: iso(7) })).toThrow("case_not_found");
   });
 
-  it("logs contact events in demo mode", () => {
-    const newId = addDemoPatient({
-      name: "Sneha Nair",
-      lmp: "2026-06-10",
-      rhNegative: false,
-    });
-
-    logDemoContact(newId, "whatsapp", "reached", "Confirmed scan appointment");
-    const detail = getDemoPatientDetail(newId);
-    expect(detail?.contacts.length).toBeGreaterThanOrEqual(1);
-    expect(detail?.contacts[0].outcome).toBe("reached");
+  it("debond creates the retention events and needs no next visit", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Debond" }, { applianceType: "metal_braces", phase: "active", startDate: iso(-400) });
+    const caseId = getDemoPatientDetail(id)!.openCase!.id;
+    recordDemoVisit(caseId, { visitType: "debond", visitDate: iso(0) });
+    const detail = getDemoPatientDetail(id)!;
+    expect(detail.openCase).toMatchObject({ phase: "retention", debond_date: iso(0) });
+    expect(detail.careEvents.filter((e) => e.name.startsWith("Retainer check"))).toHaveLength(5);
+    expect(detail.risk.risk).toBe("on_track");
   });
 
-  it("adds, searches, and assigns demo documents to patients", () => {
-    const doc = addDemoDocument({
-      docType: "scan",
-      source: "camera",
-      ocrText: "Test Ultrasound Scan Report Normal Placenta",
-      ocrStatus: "done",
-    });
+  it("rejects a second open case, then allows one after the first closes", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Second" }, { applianceType: "metal_braces" });
+    expect(() => openDemoCase(id, { applianceType: "clear_aligners" })).toThrowError(expect.objectContaining({ code: "23505" }));
+    const first = getDemoPatientDetail(id)!.openCase!;
+    saveDemoCase(first.id, { phase: "completed" }, first.updated_at);
+    const second = openDemoCase(id, { applianceType: "clear_aligners" });
+    const detail = getDemoPatientDetail(id)!;
+    expect(detail.cases).toHaveLength(2);
+    expect(detail.openCase?.id).toBe(second);
+    expect(detail.openCase?.recall_weeks).toBe(8);
+  });
 
-    expect(doc.id).toBeDefined();
-    expect(doc.doc_type).toBe("scan");
+  it("closes a case: closed date, events skipped, optimistic lock", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Close" }, { applianceType: "metal_braces", phase: "active", startDate: iso(-20) });
+    const c = getDemoPatientDetail(id)!.openCase!;
+    expect(() => saveDemoCase(c.id, { phase: "discontinued" }, c.updated_at)).toThrow("discontinued_reason_required");
+    expect(() => saveDemoCase(c.id, { phase: "completed" }, "2000-01-01T00:00:00.000Z")).toThrow("stale_case");
+    saveDemoCase(c.id, { phase: "discontinued", discontinuedReason: "Moved" }, c.updated_at);
+    const detail = getDemoPatientDetail(id)!;
+    expect(detail.openCase).toBeNull();
+    expect(detail.cases[0]).toMatchObject({ phase: "discontinued", closed_date: iso(0) });
+    expect(detail.careEvents[0]).toMatchObject({ status: "skipped", skipped_reason: "case_closed" });
+  });
 
-    const found = getDemoDocuments(undefined, "ultrasound");
-    expect(found.some((d) => d.id === doc.id)).toBe(true);
+  it("updates a patient with the guardian rule and the optimistic lock", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Edit" }, { applianceType: "metal_braces" });
+    const p = getDemoPatientDetail(id)!.patient;
+    expect(() => updateDemoPatient(id, { dateOfBirth: iso(-365 * 8) })).toThrow("guardian_required");
+    expect(() => updateDemoPatient(id, { phone: "9000099003" }, "2000-01-01T00:00:00.000Z")).toThrow("stale_patient");
+    updateDemoPatient(id, { phone: "9000099003" }, p.updated_at);
+    expect(getDemoPatientDetail(id)!.patient.phone).toBe("9000099003");
+    expect(() => updateDemoPatient("no-such", { phone: "1" })).toThrow("patient_not_found");
+  });
 
-    const assigned = assignDemoDocument(doc.id, "p1-pooja-deshmukh", "scan", "2026-09-22", "ce-p1-overdue-1");
-    expect(assigned).toBe(true);
+  it("marks a care event done and undoes it", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Records" }, { applianceType: "metal_braces", phase: "active", startDate: iso(-320) });
+    const event = getDemoPatientDetail(id)!.careEvents[0];
+    expect(event.status).toBe("due");
+    markDemoCareEventDone(event.id, iso(0));
+    expect(getDemoPatientDetail(id)!.careEvents[0].status).toBe("done");
+    markDemoCareEventDone(event.id, null);
+    expect(getDemoPatientDetail(id)!.careEvents[0].status).toBe("due");
+  });
 
+  it("logs contacts", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Contact" }, { applianceType: "metal_braces" });
+    logDemoContact(id, "whatsapp", "reached", "Confirmed appointment");
+    expect(getDemoPatientDetail(id)!.contacts[0].outcome).toBe("reached");
+  });
+});
+
+describe("documents", () => {
+  it("adds, searches, assigns and deletes demo documents", () => {
+    const patientId = getDemoStore().patients[0].id;
+    const doc = addDemoDocument({ docType: "scan", source: "camera", ocrText: "Test panoramic radiograph report", ocrStatus: "done" });
+    expect(getDemoDocuments(undefined, "panoramic").some((d) => d.id === doc.id)).toBe(true);
+    expect(assignDemoDocument(doc.id, patientId, "scan", "2026-09-22")).toBe(true);
     const updated = getDemoDocuments().find((d) => d.id === doc.id);
-    expect(updated?.patient_id).toBe("p1-pooja-deshmukh");
-    expect(updated?.patients?.name).toBe("Pooja Deshmukh");
-  });
-
-  it("deletes demo documents and removes them from the store", () => {
-    const doc = addDemoDocument({
-      docType: "report",
-      source: "camera",
-      patientId: "p1-pooja-deshmukh",
-      ocrText: "Temporary document to delete",
-      ocrStatus: "done",
-    });
-
-    expect(getDemoDocuments().some((d) => d.id === doc.id)).toBe(true);
-
-    const deleted = deleteDemoDocument(doc.id);
-    expect(deleted).toEqual({ patientId: "p1-pooja-deshmukh", docType: "report" });
-    expect(getDemoDocuments().some((d) => d.id === doc.id)).toBe(false);
+    expect(updated?.patient_id).toBe(patientId);
+    expect(updated?.patients?.name).toBe(getDemoStore().patients[0].name);
+    expect(deleteDemoDocument(doc.id)).toEqual({ patientId, docType: "scan" });
     expect(deleteDemoDocument("missing-doc-id")).toBeNull();
   });
 });

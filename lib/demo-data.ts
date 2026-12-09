@@ -1,67 +1,116 @@
 import fs from "node:fs";
 import path from "node:path";
-import { todayInClinicTimezone, toISODate } from "@/lib/today";
-import { addDays, gestationalAge } from "@/lib/pregnancy";
+import { todayInClinicTimezone, toISODate, WORKLIST_DAYS } from "@/lib/today";
 import { parseLocalDate } from "@/lib/format";
-import { patientFlags, vitalsFlags, sortFlags } from "@/lib/clinical";
-import { CLINICAL_RISK_THRESHOLDS } from "@/lib/clinicalProtocols";
 import { isManualContact } from "@/lib/followUp";
 import { computeFollowUpRisk } from "@/lib/risk";
-import type { PatientRow, OpenEvent, LatestVisit } from "@/lib/snapshot";
+import {
+  contactPhone,
+  DEFAULT_WIRES,
+  KNOWN_APPLIANCES,
+  defaultRecallWeeks,
+  isOpenPhase,
+  nextVisitRequired,
+  phaseAfterVisit,
+  validatePatientInput,
+  type CasePhase,
+  type PatientInput,
+  type Rating,
+  type VisitType,
+} from "@/lib/ortho";
+import { DEFAULT_ORTHO_SCHEDULE, generateCaseSchedule, type ScheduleTemplateItem } from "@/lib/schedule";
+import type { CaseRow, ClinicSnapshot, LatestVisit, OpenEvent, PatientRow } from "@/lib/snapshot";
 import type { Database } from "@/lib/supabase/types";
-import type { CareEventStatus, FollowUpRisk, ContactOutcome } from "@/lib/supabase/enums";
+import type { CareEventStatus, ContactOutcome, PatientStatus } from "@/lib/supabase/enums";
+import seedSpec from "./demo-seed.json";
 
-export interface DemoPatientRaw {
+type Tables = Database["public"]["Tables"];
+
+const DEMO_CLINIC_ID = "00000000-0000-0000-0000-000000000002";
+/** Same defaults as the clinics table. */
+export const DEMO_CLINIC = { name: "Dantseva Demo Clinic", riskAtRiskDays: 7, riskLostDays: 30, waitingStartDays: 30 };
+
+export interface DemoPatientRecord {
   id: string;
+  clinicPatientNo: string | null;
   name: string;
-  clinicPatientNo?: string | null;
-  phone?: string | null;
-  altPhone?: string | null;
-  address?: string | null;
-  age?: number | null;
-  gravida?: number | null;
-  para?: number | null;
-  bloodGroup?: string | null;
-  rhNegative: boolean;
-  weeksPregnant: number;
-  lmp?: string | null;
-  edd?: string | null;
-  risk: FollowUpRisk;
-  noAnswerStreak: number;
-  status?: "active" | "delivered" | "closed";
-  pregnancyStatus?: "active" | "delivered" | "closed";
-  deliveryDate?: string;
-  deliveryMode?: "NVD" | "LSCS";
-  birthWeightKg?: number;
-  closedAt?: string;
-  closedBy?: string;
-  latestVisit?: {
-    daysAgo: number;
-    bpSys: number;
-    bpDia: number;
-    hb: number;
-    fhr: number;
-  };
-  overdueEvents?: { name: string; kind: string; daysOverdue: number }[];
-  dueEvents?: { name: string; kind: string; dueInDays: number }[];
-  createdAt?: string;
+  phone: string | null;
+  altPhone: string | null;
+  address: string | null;
+  dateOfBirth: string | null;
+  sex: string | null;
+  guardianName: string | null;
+  guardianRelation: string | null;
+  guardianPhone: string | null;
+  referredBy: string | null;
+  status: PatientStatus;
+  personId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface DemoCaseRecord {
+  id: string;
+  patientId: string;
+  phase: CasePhase;
+  applianceType: string;
+  alignerBrand: string | null;
+  alignerTotalTrays: number | null;
+  trayChangeDays: number;
+  recallWeeks: number;
+  angleClass: string | null;
+  overjetMm: number | null;
+  overbiteMm: number | null;
+  problems: string[];
+  problemNotes: string | null;
+  extractions: string[];
+  estimatedMonths: number | null;
+  planNotes: string | null;
+  consultationDate: string | null;
+  startDate: string | null;
+  debondDate: string | null;
+  closedDate: string | null;
+  retainerUpper: string | null;
+  retainerLower: string | null;
+  retentionInstructions: string | null;
+  discontinuedReason: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface DemoVisitRecord {
   id: string;
   patient_id: string;
+  case_id: string;
   visit_date: string;
-  bp_sys: number | null;
-  bp_dia: number | null;
-  weight: number | null;
-  hb: number | null;
-  fhr: number | null;
-  fundal_height: number | null;
+  visit_type: VisitType;
+  upper_wire: string | null;
+  lower_wire: string | null;
+  elastics: string | null;
+  brackets_rebonded: string[];
+  aligner_tray: number | null;
+  trays_given_through: number | null;
+  oral_hygiene: Rating | null;
+  compliance: Rating | null;
   notes: string | null;
   next_visit_date: string | null;
   created_at: string;
   /** Offline-queue idempotency key; a replay with the same key is ignored. */
   client_request_id?: string;
+}
+
+export interface DemoCareEventRecord {
+  id: string;
+  patientId: string;
+  caseId: string;
+  /** Code of the schedule template item (its id in the demo template). */
+  templateItemId: string;
+  name: string;
+  kind: "visit" | "records";
+  dueFrom: string;
+  dueTo: string;
+  completedAt: string | null;
+  skippedReason: string | null;
 }
 
 export interface DemoContactRecord {
@@ -98,11 +147,15 @@ interface DemoDoctorProfile {
 }
 
 export interface DemoStoreState {
+  /** Bumped when the shape changes; an older file is discarded. */
+  version: 2;
+  /** IST date the dataset was generated for; a new day regenerates it so dates stay relative to today. */
+  seededOn: string;
   doctorProfile?: DemoDoctorProfile;
-  patients: DemoPatientRaw[];
-  completedEvents: Record<string, string[]>;
-  completedEventDates?: Record<string, Record<string, string>>;
-  visits: Record<string, DemoVisitRecord[]>;
+  patients: DemoPatientRecord[];
+  cases: DemoCaseRecord[];
+  visits: DemoVisitRecord[];
+  careEvents: DemoCareEventRecord[];
   contacts: Record<string, DemoContactRecord[]>;
   documents: DemoDocumentRecord[];
 }
@@ -111,217 +164,134 @@ const STORE_FILE_PATH = process.env.DANTSEVA_DEMO_STORE_PATH ?? path.join(proces
 
 declare global {
   var __dantseva_demo_store__: DemoStoreState | undefined;
-  var __dantseva_demo_snapshot_cache__: { rows: PatientRow[]; today: Date; todayIso: string } | null | undefined;
+  var __dantseva_demo_snapshot_cache__: ClinicSnapshot | null | undefined;
   var __dantseva_demo_detail_cache__: Map<string, { todayIso: string; data: unknown }> | undefined;
 }
 
-const INITIAL_RAW_DEMO_PATIENTS: DemoPatientRaw[] = [
-  {
-    id: "p1-pooja-deshmukh",
-    name: "Pooja Deshmukh",
-    clinicPatientNo: "ANC-101",
-    phone: "9820123456",
-    altPhone: "9820199999",
-    address: "Shivpur Colony, Pune",
-    age: 26,
-    gravida: 2,
-    para: 1,
-    bloodGroup: "B+",
-    rhNegative: false,
-    weeksPregnant: 21.5,
-    risk: "at_risk",
-    noAnswerStreak: 0,
-    latestVisit: { daysAgo: 14, bpSys: 118, bpDia: 76, hb: 10.4, fhr: 146 },
-    overdueEvents: [{ name: "Anomaly Scan (TIFFA)", kind: "scan", daysOverdue: 5 }],
-    dueEvents: [{ name: "Td Dose 2", kind: "injection", dueInDays: 3 }],
-  },
-  {
-    id: "p2-sunita-verma",
-    name: "Sunita Verma",
-    clinicPatientNo: "ANC-102",
-    phone: "9845012345",
-    altPhone: "9845098765",
-    address: "Ganeshpuri, Ward 4",
-    age: 31,
-    gravida: 1,
-    para: 0,
-    bloodGroup: "O+",
-    rhNegative: false,
-    weeksPregnant: 28.2,
-    risk: "at_risk",
-    noAnswerStreak: 1,
-    latestVisit: { daysAgo: 21, bpSys: 138, bpDia: 88, hb: 9.8, fhr: 142 },
-    overdueEvents: [],
-    dueEvents: [{ name: "OGTT Sugar Screening", kind: "test", dueInDays: 2 }],
-  },
-  {
-    id: "p3-kavita-patel",
-    name: "Kavita Patel",
-    clinicPatientNo: "ANC-103",
-    phone: "9712345678",
-    address: "Lakshmi Nagar, Surat",
-    age: 24,
-    gravida: 1,
-    para: 0,
-    bloodGroup: "A+",
-    rhNegative: false,
-    weeksPregnant: 12.8,
-    risk: "on_track",
-    noAnswerStreak: 0,
-    latestVisit: { daysAgo: 7, bpSys: 110, bpDia: 70, hb: 12.2, fhr: 154 },
-    overdueEvents: [],
-    dueEvents: [{ name: "NT Scan + Double Marker", kind: "scan", dueInDays: 4 }],
-  },
-  {
-    id: "p4-priya-sharma",
-    name: "Priya Sharma",
-    clinicPatientNo: "ANC-104",
-    phone: "9811122233",
-    address: "Nehru Ward, Flat 302",
-    age: 28,
-    gravida: 2,
-    para: 0,
-    bloodGroup: "O-",
-    rhNegative: true,
-    weeksPregnant: 27.5,
-    risk: "on_track",
-    noAnswerStreak: 0,
-    latestVisit: { daysAgo: 10, bpSys: 114, bpDia: 74, hb: 11.0, fhr: 140 },
-    overdueEvents: [],
-    dueEvents: [{ name: "Anti-D Prophylaxis Injection", kind: "injection", dueInDays: 4 }],
-  },
-  {
-    id: "p5-rekha-yadav",
-    name: "Rekha Yadav",
-    clinicPatientNo: "ANC-105",
-    phone: "9833344455",
-    address: "Rampur Basti",
-    age: 33,
-    gravida: 3,
-    para: 2,
-    bloodGroup: "B-",
-    rhNegative: true,
-    weeksPregnant: 34.2,
-    risk: "at_risk",
-    noAnswerStreak: 2,
-    latestVisit: { daysAgo: 28, bpSys: 142, bpDia: 92, hb: 8.9, fhr: 138 },
-    overdueEvents: [{ name: "Growth Scan + Doppler (34w)", kind: "scan", daysOverdue: 9 }],
-    dueEvents: [],
-  },
-  {
-    id: "p6-anita-joshi",
-    name: "Anita Joshi",
-    clinicPatientNo: "ANC-106",
-    phone: "9876543210",
-    address: "Kothari Compound",
-    age: 29,
-    gravida: 1,
-    para: 0,
-    bloodGroup: "AB+",
-    rhNegative: false,
-    weeksPregnant: 36.4,
-    risk: "on_track",
-    noAnswerStreak: 0,
-    latestVisit: { daysAgo: 4, bpSys: 120, bpDia: 78, hb: 11.8, fhr: 144 },
-    overdueEvents: [],
-    dueEvents: [{ name: "Weekly Non-Stress Test (NST)", kind: "test", dueInDays: 3 }],
-  },
-  {
-    id: "p7-meena-kumari",
-    name: "Meena Kumari",
-    clinicPatientNo: "ANC-107",
-    phone: "9988776655",
-    address: "Shivaji Nagar",
-    age: 22,
-    gravida: 1,
-    para: 0,
-    bloodGroup: "A-",
-    rhNegative: true,
-    weeksPregnant: 8.5,
-    risk: "on_track",
-    noAnswerStreak: 0,
-    latestVisit: { daysAgo: 5, bpSys: 112, bpDia: 72, hb: 12.0, fhr: 160 },
-    overdueEvents: [],
-    dueEvents: [{ name: "Dating / Viability Scan", kind: "scan", dueInDays: 5 }],
-  },
-  {
-    id: "p8-neha-singh",
-    name: "Neha Singh",
-    clinicPatientNo: "ANC-108",
-    phone: "9123456789",
-    address: "Adarsh Nagar",
-    age: 27,
-    gravida: 2,
-    para: 1,
-    bloodGroup: "O+",
-    rhNegative: false,
-    weeksPregnant: 23.1,
-    risk: "lost",
-    noAnswerStreak: 3,
-    latestVisit: { daysAgo: 38, bpSys: 122, bpDia: 80, hb: 10.2, fhr: 140 },
-    overdueEvents: [{ name: "Anomaly Scan (TIFFA)", kind: "scan", daysOverdue: 16 }],
-    dueEvents: [],
-  },
-  {
-    id: "p9-divya-nair",
-    name: "Divya Nair",
-    clinicPatientNo: "ANC-109",
-    phone: "9822001122",
-    address: "MG Road, Flat 4B",
-    age: 30,
-    gravida: 1,
-    para: 0,
-    bloodGroup: "B+",
-    rhNegative: false,
-    weeksPregnant: 19.4,
-    risk: "on_track",
-    noAnswerStreak: 0,
-    latestVisit: { daysAgo: 12, bpSys: 116, bpDia: 74, hb: 11.4, fhr: 148 },
-    overdueEvents: [],
-    dueEvents: [{ name: "Anomaly Scan (TIFFA)", kind: "scan", dueInDays: 6 }],
-  },
-  {
-    id: "p10-shweta-kulkarni",
-    name: "Shweta Kulkarni",
-    clinicPatientNo: "ANC-110",
-    phone: "9899001122",
-    address: "Model Colony, Pune",
-    age: 32,
-    gravida: 2,
-    para: 1,
-    bloodGroup: "A+",
-    rhNegative: false,
-    weeksPregnant: 31.0,
-    risk: "on_track",
-    noAnswerStreak: 0,
-    latestVisit: { daysAgo: 8, bpSys: 124, bpDia: 82, hb: 10.8, fhr: 136 },
-    overdueEvents: [],
-    dueEvents: [{ name: "Growth Scan (32w)", kind: "scan", dueInDays: 7 }],
-  },
-];
+// ---------------------------------------------------------------------------
+// Schedule template (the clinic default; Task 8 edits the real one in settings)
+// ---------------------------------------------------------------------------
 
-export const DEMO_SCHEDULE_ITEMS = [
-  { id: "ce-1", name: "Booking visit + Labs", kind: "test", windowStartWeek: 6, windowEndWeek: 10, isCritical: false },
-  { id: "ce-2", name: "Dating / Viability scan", kind: "scan", windowStartWeek: 7, windowEndWeek: 11, isCritical: false },
-  { id: "ce-3", name: "NT Scan + Double Marker", kind: "scan", windowStartWeek: 11, windowEndWeek: 14, isCritical: false },
-  { id: "ce-4", name: "Anomaly Scan (TIFFA)", kind: "scan", windowStartWeek: 18, windowEndWeek: 22, isCritical: true },
-  { id: "ce-5", name: "Td Dose 1", kind: "injection", windowStartWeek: 20, windowEndWeek: 24, isCritical: false },
-  { id: "ce-6", name: "OGTT Sugar Screening", kind: "test", windowStartWeek: 24, windowEndWeek: 28, isCritical: true },
-  { id: "ce-cbc", name: "Repeat CBC", kind: "test", windowStartWeek: 28, windowEndWeek: 28, isCritical: false },
-  { id: "ce-rh", name: "Anti-D Prophylaxis (28w)", kind: "injection", windowStartWeek: 28, windowEndWeek: 30, isCritical: true },
-  { id: "ce-7", name: "Growth Scan + Doppler (32w)", kind: "scan", windowStartWeek: 32, windowEndWeek: 36, isCritical: false },
-];
+export const DEMO_SCHEDULE_ITEMS: ScheduleTemplateItem[] = DEFAULT_ORTHO_SCHEDULE.map((item) => ({ ...item, id: item.code }));
+const CRITICAL_ITEMS = new Set(DEMO_SCHEDULE_ITEMS.filter((item) => item.isCritical).map((item) => item.id));
+
+const iso = (date: Date) => toISODate(date);
+const shift = (base: Date, days: number) => new Date(base.getFullYear(), base.getMonth(), base.getDate() + days);
+/** IST calendar date of a timestamp. */
+const istDate = (stamp: string) => iso(todayInClinicTimezone(new Date(stamp)));
+const digits10 = (value: string | null | undefined) => (value ?? "").replace(/\D/g, "").slice(-10);
+
+let idCounter = 0;
+const nextId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${(idCounter++).toString(36)}`;
+
+function eventStatus(e: { completedAt: string | null; skippedReason: string | null; dueFrom: string; dueTo: string }, todayIso: string): CareEventStatus {
+  if (e.completedAt) return "done";
+  if (e.skippedReason) return "skipped";
+  if (todayIso > e.dueTo) return "overdue";
+  if (todayIso >= e.dueFrom) return "due";
+  return "upcoming";
+}
+
+/** Events for anchors that are known but not yet generated for the case (once per case and item). */
+function newCareEvents(c: DemoCaseRecord, existing: DemoCareEventRecord[], generatedOn: Date): DemoCareEventRecord[] {
+  const have = new Set(existing.filter((e) => e.caseId === c.id).map((e) => e.templateItemId));
+  return generateCaseSchedule({ startDate: c.startDate, debondDate: c.debondDate }, DEMO_SCHEDULE_ITEMS, have, generatedOn).map((g) => ({
+    id: `${c.id}:${g.templateItemId}`,
+    patientId: c.patientId,
+    caseId: c.id,
+    templateItemId: g.templateItemId,
+    name: g.name,
+    kind: g.kind as "visit" | "records",
+    dueFrom: iso(g.dueFrom),
+    dueTo: iso(g.dueTo),
+    completedAt: null,
+    skippedReason: g.skippedReason,
+  }));
+}
+
+// ---------------------------------------------------------------------------
+// Synthetic practice (lib/demo-seed.json is shared with scripts/seed.mjs)
+// ---------------------------------------------------------------------------
+
+interface SeedVisit { ago: number; type: VisitType; next: number | null; upper?: string; lower?: string; tray?: number; given?: number | null }
+interface SeedPatient {
+  key: string; name: string; ageYears: number; sinceBday: number; sex: string; phone: string | null;
+  guardian: { name: string; relation: string; phone: string } | null;
+  status: PatientStatus; phase: CasePhase; appliance: string; alignerTotal: number | null; trayDays: number; recall: number;
+  consultAgo: number | null; startAgo: number | null; debondAgo: number | null; closedAgo: number | null; reason: string | null;
+  retainers: { upper: string; lower: string } | null; done: string[]; visits: SeedVisit[];
+  contacts: { ago: number; outcome: ContactOutcome; channel: "call" | "whatsapp" }[];
+}
+
+function buildSeedStore(today: Date): DemoStoreState {
+  const day = (ago: number) => iso(shift(today, -ago));
+  const stamp = (ago: number, time = "04:30:00") => `${day(ago)}T${time}Z`;
+  const store: DemoStoreState = {
+    version: 2, seededOn: iso(today), patients: [], cases: [], visits: [], careEvents: [], contacts: {},
+    documents: JSON.parse(JSON.stringify(INITIAL_DEMO_DOCUMENTS)),
+  };
+
+  for (const s of seedSpec as unknown as SeedPatient[]) {
+    const createdAgo = s.consultAgo ?? s.startAgo ?? 0;
+    const dob = iso(new Date(today.getFullYear() - s.ageYears, today.getMonth(), today.getDate() - s.sinceBday));
+    store.patients.push({
+      id: s.key, clinicPatientNo: `OR-${s.key.slice(-2)}`, name: s.name, phone: s.phone, altPhone: null, address: null,
+      dateOfBirth: dob, sex: s.sex, guardianName: s.guardian?.name ?? null, guardianRelation: s.guardian?.relation ?? null,
+      guardianPhone: s.guardian?.phone ?? null, referredBy: null, status: s.status, personId: `person-${s.key}`,
+      createdAt: stamp(createdAgo), updatedAt: stamp(createdAgo),
+    });
+
+    const c: DemoCaseRecord = {
+      id: `${s.key}-c1`, patientId: s.key, phase: s.phase, applianceType: s.appliance,
+      alignerBrand: s.appliance === "clear_aligners" ? "Synthetic Aligners" : null, alignerTotalTrays: s.alignerTotal,
+      trayChangeDays: s.trayDays, recallWeeks: s.recall, angleClass: null, overjetMm: null, overbiteMm: null, problems: [],
+      problemNotes: null, extractions: [], estimatedMonths: null, planNotes: null,
+      consultationDate: s.consultAgo === null ? null : day(s.consultAgo),
+      startDate: s.startAgo === null ? null : day(s.startAgo),
+      debondDate: s.debondAgo === null ? null : day(s.debondAgo),
+      closedDate: s.closedAgo === null ? null : day(s.closedAgo),
+      retainerUpper: s.retainers?.upper ?? null, retainerLower: s.retainers?.lower ?? null, retentionInstructions: null,
+      discontinuedReason: s.reason, createdAt: stamp(createdAgo), updatedAt: stamp(createdAgo),
+    };
+    store.cases.push(c);
+
+    s.visits.forEach((v, i) => store.visits.push({
+      id: `${s.key}-v${i + 1}`, patient_id: s.key, case_id: c.id, visit_date: day(v.ago), visit_type: v.type,
+      upper_wire: v.upper ?? null, lower_wire: v.lower ?? null, elastics: null, brackets_rebonded: [],
+      aligner_tray: v.tray ?? null, trays_given_through: v.given ?? null, oral_hygiene: null, compliance: null, notes: null,
+      next_visit_date: v.next === null ? null : iso(shift(today, v.next)), created_at: stamp(v.ago, `05:${String(i % 60).padStart(2, "0")}:00`),
+    }));
+
+    // Each anchor generates its events when it becomes known, as in the database.
+    const events = [
+      ...(s.startAgo === null ? [] : newCareEvents({ ...c, debondDate: null }, [], shift(today, -s.startAgo))),
+      ...(s.debondAgo === null ? [] : newCareEvents({ ...c, startDate: null }, [], shift(today, -s.debondAgo))),
+    ];
+    for (const e of events) {
+      if (s.done.includes(e.templateItemId)) e.completedAt = e.dueFrom;
+      else if (!isOpenPhase(s.phase)) e.skippedReason = "case_closed";
+      store.careEvents.push(e);
+    }
+
+    if (s.contacts.length) {
+      store.contacts[s.key] = s.contacts.map((contact, i) => ({
+        id: `c-seed-${s.key}-${i}`, channel: contact.channel, outcome: contact.outcome, notes: null, created_at: stamp(contact.ago, "06:00:00"),
+      }));
+    }
+  }
+  return store;
+}
 
 export const INITIAL_DEMO_DOCUMENTS: DemoDocumentRecord[] = [
   {
     id: "doc-demo-1",
     clinic_id: "demo-clinic-id",
     doc_type: "scan",
-    doc_date: "2026-09-15",
+    doc_date: "2026-11-15",
     source: "camera",
     storage_path: "demo/inbox/doc-demo-1.jpg",
     ocr_status: "done",
-    ocr_text: "OBSTETRIC ULTRASOUND REPORT\nPatient: Pooja Deshmukh | GA: 20w 4d\nSingle intrauterine gestation. FHR: 146 bpm. Placenta: Posterior. No gross anomalies detected.",
+    ocr_text: "PANORAMIC RADIOGRAPH (OPG) REPORT\nSynthetic patient | all permanent teeth erupted except 18, 28, 38, 48.\nNo periapical pathology. Mild crowding lower anterior segment.",
     created_at: new Date(Date.now() - 3600000 * 24 * 2).toISOString(),
     patient_id: null,
   },
@@ -329,11 +299,11 @@ export const INITIAL_DEMO_DOCUMENTS: DemoDocumentRecord[] = [
     id: "doc-demo-2",
     clinic_id: "demo-clinic-id",
     doc_type: "report",
-    doc_date: "2026-09-18",
+    doc_date: "2026-11-18",
     source: "whatsapp",
     storage_path: "demo/inbox/doc-demo-2.jpg",
     ocr_status: "done",
-    ocr_text: "PATHOLOGY LAB REPORT\nHemoglobin: 9.8 g/dL (Mild Anemia)\nBlood Group: B Rh Positive\nBlood Sugar (Random): 112 mg/dL\nUrine Routine: Albumin Nil",
+    ocr_text: "CEPHALOMETRIC ANALYSIS\nSNA 82, SNB 78, ANB 4 (skeletal Class II tendency).\nOverjet 6 mm, overbite 4 mm. Upper incisor proclined.",
     created_at: new Date(Date.now() - 3600000 * 12).toISOString(),
     patient_id: null,
   },
@@ -341,40 +311,29 @@ export const INITIAL_DEMO_DOCUMENTS: DemoDocumentRecord[] = [
     id: "doc-demo-3",
     clinic_id: "demo-clinic-id",
     doc_type: "register_page",
-    doc_date: "2026-09-20",
+    doc_date: "2026-11-20",
     source: "camera",
     storage_path: "demo/opd-register/doc-demo-3.jpg",
     ocr_status: "done",
-    ocr_text: "OPD REGISTER - DANTSEVA CLINIC\nDate: 2026-09-20\n1. Sunita Verma - ANC Checkup - BP 110/70 - Hb 11.2\n2. Kavita Shinde - ANC 34w - Normal\n3. Rekha Patil - First Trimester Intake",
+    ocr_text: "OPD REGISTER - DANTSEVA CLINIC\nDate: 2026-11-20\n1. Synthetic Patient A - adjustment - 0.016 NiTi upper\n2. Synthetic Patient B - aligner check - tray 8\n3. Synthetic Patient C - new consultation",
     created_at: new Date(Date.now() - 3600000 * 6).toISOString(),
     patient_id: null,
   },
 ];
 
-function initFreshStore(): DemoStoreState {
-  const store: DemoStoreState = {
-    patients: JSON.parse(JSON.stringify(INITIAL_RAW_DEMO_PATIENTS)),
-    completedEvents: {},
-    visits: {},
-    contacts: {},
-    documents: JSON.parse(JSON.stringify(INITIAL_DEMO_DOCUMENTS)),
-  };
-  return store;
-}
+// ---------------------------------------------------------------------------
+// Store
+// ---------------------------------------------------------------------------
 
 export function getDemoStore(): DemoStoreState {
-  if (globalThis.__dantseva_demo_store__) {
-    return globalThis.__dantseva_demo_store__;
-  }
+  const todayIso = iso(todayInClinicTimezone());
+  const cached = globalThis.__dantseva_demo_store__;
+  if (cached && cached.seededOn === todayIso) return cached;
 
   try {
     if (fs.existsSync(STORE_FILE_PATH)) {
-      const data = fs.readFileSync(STORE_FILE_PATH, "utf8");
-      const parsed = JSON.parse(data) as DemoStoreState;
-      if (parsed && Array.isArray(parsed.patients)) {
-        if (!Array.isArray(parsed.documents)) {
-          parsed.documents = JSON.parse(JSON.stringify(INITIAL_DEMO_DOCUMENTS));
-        }
+      const parsed = JSON.parse(fs.readFileSync(STORE_FILE_PATH, "utf8")) as DemoStoreState;
+      if (parsed && parsed.version === 2 && parsed.seededOn === todayIso && Array.isArray(parsed.patients)) {
         globalThis.__dantseva_demo_store__ = parsed;
         return parsed;
       }
@@ -383,8 +342,8 @@ export function getDemoStore(): DemoStoreState {
     // If reading fails, fall back to fresh
   }
 
-  const fresh = initFreshStore();
-  globalThis.__dantseva_demo_store__ = fresh;
+  const fresh = buildSeedStore(todayInClinicTimezone());
+  invalidateDemoCache();
   saveDemoStore(fresh);
   return fresh;
 }
@@ -399,7 +358,7 @@ export function saveDemoStore(store: DemoStoreState): void {
 }
 
 export function getDemoDoctorProfile(): DemoDoctorProfile {
-  return getDemoStore().doctorProfile ?? { fullName: "Dr. Demo", degree: "MBBS, MD", yearsOfExperience: 12 };
+  return getDemoStore().doctorProfile ?? { fullName: "Dr. Demo", degree: "BDS, MDS", yearsOfExperience: 12 };
 }
 
 export function setDemoDoctorProfile(profile: DemoDoctorProfile): void {
@@ -407,289 +366,375 @@ export function setDemoDoctorProfile(profile: DemoDoctorProfile): void {
 }
 
 export function resetDemoStore(): void {
-  const fresh = initFreshStore();
-  saveDemoStore(fresh);
+  saveDemoStore(buildSeedStore(todayInClinicTimezone()));
   invalidateDemoCache();
 }
 
-// Backward compatibility proxy for any code accessing RAW_DEMO_PATIENTS
-export const RAW_DEMO_PATIENTS: DemoPatientRaw[] = new Proxy([] as DemoPatientRaw[], {
-  get(_target, prop) {
-    const store = getDemoStore();
-    return Reflect.get(store.patients, prop);
-  },
-  set(_target, prop, value) {
-    const store = getDemoStore();
-    const result = Reflect.set(store.patients, prop, value);
-    saveDemoStore(store);
-    return result;
-  },
-});
-
 export function invalidateDemoCache(): void {
   globalThis.__dantseva_demo_snapshot_cache__ = null;
-  if (globalThis.__dantseva_demo_detail_cache__) {
-    globalThis.__dantseva_demo_detail_cache__.clear();
-  }
+  globalThis.__dantseva_demo_detail_cache__?.clear();
 }
 
-export function getDemoSnapshot(): { rows: PatientRow[]; today: Date; todayIso: string } {
-  const today = todayInClinicTimezone();
-  const todayIso = toISODate(today);
-
-  if (globalThis.__dantseva_demo_snapshot_cache__ && globalThis.__dantseva_demo_snapshot_cache__.todayIso === todayIso) {
-    return globalThis.__dantseva_demo_snapshot_cache__;
-  }
-
-  const store = getDemoStore();
-  // Delivered or closed pregnancies are excluded from the active worklist & follow-up queues
-  const activePatients = store.patients.filter((p) => !p.status || p.status === "active");
-
-  const rows: PatientRow[] = activePatients.map((p) => {
-    const lmpDate = p.lmp ? parseLocalDate(p.lmp) : new Date(today);
-    if (!p.lmp) lmpDate.setDate(lmpDate.getDate() - Math.round(p.weeksPregnant * 7));
-    const lmpIso = p.lmp || toISODate(lmpDate);
-
-    const eddDate = new Date(lmpDate);
-    eddDate.setDate(eddDate.getDate() + 280);
-    const edd = p.edd || toISODate(eddDate);
-
-    const lmpParsed = parseLocalDate(lmpIso);
-    const ga = gestationalAge(lmpParsed, today);
-
-    const detail = getDemoPatientDetail(p.id);
-    if (!detail) throw new Error("Demo patient detail unavailable");
-    const open = detail.careEvents.flatMap((event): OpenEvent[] =>
-      event.status === "due" || event.status === "overdue" || event.status === "upcoming"
-        ? [{
-            id: event.id, name: event.name, kind: event.kind,
-            dueFrom: event.due_from, dueTo: event.due_to, status: event.status,
-          }]
-        : [],
-    );
-    const visit = detail.visits[0];
-    const latestVisit: LatestVisit | null = visit ? {
-      visitDate: visit.visit_date,
-      bpSys: visit.bp_sys,
-      bpDia: visit.bp_dia,
-      hb: visit.hb,
-      fhr: visit.fhr,
-      nextVisitDate: detail.risk.next_visit_date,
-    } : null;
-
-    const flags = sortFlags([
-      ...(latestVisit ? vitalsFlags({ bpSys: latestVisit.bpSys, bpDia: latestVisit.bpDia, hb: latestVisit.hb, fhr: latestVisit.fhr }) : []),
-      ...patientFlags({
-        age: p.age ?? null,
-        gravida: p.gravida ?? null,
-        rhNegative: p.rhNegative,
-        bloodGroup: p.bloodGroup ?? null,
-        gaWeeks: ga?.weeks ?? null,
-      }),
-    ]);
-
-    return {
-      id: p.id,
-      name: p.name,
-      phone: p.phone ?? null,
-      clinicNo: p.clinicPatientNo ?? null,
-      age: p.age ?? null,
-      gravida: p.gravida ?? null,
-      para: p.para ?? null,
-      rhNegative: p.rhNegative,
-      lmp: lmpIso,
-      edd,
-      ga,
-      risk: detail.risk.risk,
-      noAnswerStreak: detail.risk.no_answer_streak,
-      nextVisitDate: detail.risk.next_visit_date,
-      latestVisit,
-      overdue: open.filter((event) => event.status === "overdue"),
-      due: open.filter((event) => event.status === "due"),
-      upcoming: open.filter((event) => event.status === "upcoming"),
-      flags,
-      createdAt: p.createdAt ?? "2026-04-01T08:00:00Z",
-    };
-  });
-
-  globalThis.__dantseva_demo_snapshot_cache__ = { rows, today, todayIso };
-  return globalThis.__dantseva_demo_snapshot_cache__;
+/** Write the store and drop derived caches. */
+function commit(store: DemoStoreState): void {
+  saveDemoStore(store);
+  invalidateDemoCache();
 }
 
-function computeDemoPatientDetail(id: string, today: Date, todayIso: string) {
-  const store = getDemoStore();
-  const patientRaw = store.patients.find((p) => p.id === id);
-  if (!patientRaw) return null;
+// ---------------------------------------------------------------------------
+// Derived state: follow-up risk, snapshot rows, patient detail
+// ---------------------------------------------------------------------------
 
-  const lmpDate = patientRaw.lmp ? parseLocalDate(patientRaw.lmp) : new Date(today);
-  if (!patientRaw.lmp) {
-    lmpDate.setDate(lmpDate.getDate() - Math.round(patientRaw.weeksPregnant * 7));
+function patientContacts(store: DemoStoreState, patientId: string): DemoContactRecord[] {
+  return (store.contacts[patientId] ?? [])
+    .map((contact): DemoContactRecord =>
+      contact.channel === "whatsapp" && contact.outcome === "reached" &&
+      (contact.notes === "Automated WhatsApp reminder sent" || /^Automated (reminder sent:|Bot reminder sent \()/.test(contact.notes ?? ""))
+        ? { ...contact, outcome: "automated_reminder" }
+        : contact,
+    )
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+function latestVisitOf(store: DemoStoreState, caseId: string): DemoVisitRecord | null {
+  let latest: DemoVisitRecord | null = null;
+  for (const v of store.visits) {
+    if (v.case_id !== caseId) continue;
+    if (!latest || v.visit_date > latest.visit_date || (v.visit_date === latest.visit_date && v.created_at > latest.created_at)) latest = v;
   }
-  const lmpIso = patientRaw.lmp || toISODate(lmpDate);
+  return latest;
+}
 
-  const eddDate = new Date(lmpDate);
-  eddDate.setDate(eddDate.getDate() + 280);
-  const eddIso = patientRaw.edd || toISODate(eddDate);
+function openCaseOf(store: DemoStoreState, patientId: string): DemoCaseRecord | null {
+  return store.cases.find((c) => c.patientId === patientId && isOpenPhase(c.phase)) ?? null;
+}
 
-  const addWeeks = (w: number) => {
-    const d = new Date(lmpDate);
-    d.setDate(d.getDate() + w * 7);
-    return toISODate(d);
-  };
-
-  const completedList = store.completedEvents[patientRaw.id] ?? [];
-  const completedSet = new Set(completedList);
-
-  const rawEvents = DEMO_SCHEDULE_ITEMS
-    .filter((item) => item.id !== "ce-rh" || patientRaw.rhNegative)
-    .map((item) => ({
-      id: item.id, name: item.name, kind: item.kind,
-      due_from: addWeeks(item.windowStartWeek), due_to: addWeeks(item.windowEndWeek),
-    }));
-
-  const seeded = INITIAL_RAW_DEMO_PATIENTS.some((patient) => patient.id === patientRaw.id);
-  const dateOffset = (days: number) =>
-    toISODate(new Date(today.getFullYear(), today.getMonth(), today.getDate() + days));
-  const fixtureEvents = seeded ? [
-    ...(patientRaw.overdueEvents ?? []).map((e, i) => ({
-      ...e, id: `ovd-${patientRaw.id}-${i}`, from: -e.daysOverdue - 7, to: -e.daysOverdue,
-    })),
-    ...(patientRaw.dueEvents ?? []).map((e, i) => ({
-      ...e, id: `due-${patientRaw.id}-${i}`, from: -2, to: e.dueInDays,
-    })),
-  ] : [];
-  const eventKey = (name: string) => name.toLowerCase().split(" (")[0].replace(" injection", "");
-  const fixtureByName = new Map(fixtureEvents.map((event) => [eventKey(event.name), event]));
-  const schedule = rawEvents.map((event) => {
-    const fixture = fixtureByName.get(eventKey(event.name));
-    fixtureByName.delete(eventKey(event.name));
-    return fixture
-      ? { ...event, due_from: dateOffset(fixture.from), due_to: dateOffset(fixture.to), oldId: fixture.id }
-      : { ...event, oldId: null };
-  });
-  const careEvents = [
-    ...schedule,
-    ...[...fixtureByName.values()].map((event) => ({
-      id: event.id, name: event.name, kind: event.kind,
-      due_from: dateOffset(event.from), due_to: dateOffset(event.to), oldId: null,
-    })),
-  ].map(({ oldId, ...event }) => {
-    const completed = completedSet.has(event.id) || (oldId !== null && completedSet.has(oldId)) ||
-      completedSet.has(event.name) ||
-      (seeded && (event.id === "ce-1" || event.id === "ce-2" || event.id === "ce-3") && event.due_to < todayIso);
-    const missed = !completed && !seeded && patientRaw.createdAt
-      && event.due_to < toISODate(todayInClinicTimezone(new Date(patientRaw.createdAt)));
-    const status: CareEventStatus = completed ? "done"
-      : missed ? "skipped"
-      : event.due_to < todayIso ? "overdue"
-      : event.due_from <= todayIso ? "due"
-      : "upcoming";
-    return {
-      ...event,
-      completed_at: completed ? store.completedEventDates?.[patientRaw.id]?.[event.id] ?? (event.due_from < todayIso ? event.due_from : todayIso) : null,
-      skipped_reason: missed ? "late_booking" : null,
-      status,
-    };
-  }).sort((a, b) => a.due_from.localeCompare(b.due_from));
-
-  const seedVisit = patientRaw.latestVisit;
-  const customVisits = store.visits[patientRaw.id] ?? [];
-  const visits = [...customVisits, ...(seeded && seedVisit ? [{
-    id: "v-1",
-    patient_id: patientRaw.id,
-    visit_date: dateOffset(-seedVisit.daysAgo),
-    bp_sys: seedVisit.bpSys,
-    bp_dia: seedVisit.bpDia,
-    hb: seedVisit.hb,
-    fhr: seedVisit.fhr,
-    weight: 58.5,
-    fundal_height: 22,
-    notes: "Fetal movements good. Prescribed iron & calcium tablets.",
-    next_visit_date: dateOffset(patientRaw.id === "p2-sunita-verma" ? -10 : patientRaw.risk === "lost" ? -25 : 14),
-    created_at: `${dateOffset(-seedVisit.daysAgo)}T04:30:00Z`,
-  }] : [])].sort((a, b) => b.visit_date.localeCompare(a.visit_date) || b.created_at.localeCompare(a.created_at));
-
-  const isDeliveredOrClosed = patientRaw.status === "delivered" || patientRaw.status === "closed";
-  const contacts = getDemoPatientContacts(patientRaw, today);
-  const noAnswerStreak = contacts.filter((contact) => isManualContact(contact.outcome)).slice(0, 2)
-    .filter(({ outcome }) => outcome === "no_answer" || outcome === "wrong_number").length;
-  const nextVisitDate = isDeliveredOrClosed ? null : visits.find((visit) => visit.next_visit_date)?.next_visit_date ?? null;
-  const followUpRisk = computeFollowUpRisk({
-    patientStatus: patientRaw.status ?? "active",
-    hasOpenCase: true,
-    phase: null,
+function deriveFor(store: DemoStoreState, p: DemoPatientRecord, today: Date) {
+  const todayIso = iso(today);
+  const openCase = openCaseOf(store, p.id);
+  const latest = openCase ? latestVisitOf(store, openCase.id) : null;
+  const events = store.careEvents.filter((e) => e.patientId === p.id).map((e) => ({ ...e, status: eventStatus(e, todayIso) }));
+  const contacts = patientContacts(store, p.id);
+  const noAnswerStreak = contacts.filter((c) => isManualContact(c.outcome)).slice(0, 2)
+    .filter((c) => c.outcome === "no_answer" || c.outcome === "wrong_number").length;
+  const nextVisitDate = openCase ? latest?.next_visit_date ?? null : null;
+  const risk = computeFollowUpRisk({
+    patientStatus: p.status,
+    hasOpenCase: openCase !== null,
+    phase: openCase?.phase ?? null,
     nextVisitDate: nextVisitDate ? parseLocalDate(nextVisitDate) : null,
-    hasOverdueCriticalEvent: careEvents.some((event) =>
-      event.status === "overdue" && DEMO_SCHEDULE_ITEMS.some((item) => item.id === event.id && item.isCritical),
-    ),
+    hasOverdueCriticalEvent: !!openCase && events.some((e) => e.caseId === openCase.id && e.status === "overdue" && CRITICAL_ITEMS.has(e.templateItemId)),
     recentContactNoAnswerStreak: noAnswerStreak,
     today,
-    riskAtRiskDays: CLINICAL_RISK_THRESHOLDS.atRiskDays,
-    riskLostDays: CLINICAL_RISK_THRESHOLDS.lostDays,
+    riskAtRiskDays: DEMO_CLINIC.riskAtRiskDays,
+    riskLostDays: DEMO_CLINIC.riskLostDays,
   });
+  return { openCase, latest, events, contacts, noAnswerStreak, nextVisitDate, risk };
+}
 
-  const result = {
-    patient: {
-      id: patientRaw.id,
-      clinic_id: "00000000-0000-0000-0000-000000000002",
-      clinic_patient_no: patientRaw.clinicPatientNo ?? null,
-      name: patientRaw.name,
-      phone: patientRaw.phone ?? null,
-      alt_phone: patientRaw.altPhone || null,
-      address: patientRaw.address ?? null,
-      age: patientRaw.age ?? null,
-      gravida: patientRaw.gravida ?? null,
-      para: patientRaw.para ?? null,
-      blood_group: patientRaw.bloodGroup ?? null,
-      rh_negative: patientRaw.rhNegative,
-      lmp: lmpIso,
-      edd: eddIso,
-      edd_source: "lmp",
-      status: patientRaw.status || "active",
-      pregnancy_status: patientRaw.pregnancyStatus || patientRaw.status || "active",
-      delivery_date: patientRaw.deliveryDate || null,
-      delivery_mode: patientRaw.deliveryMode || null,
-      birth_weight_kg: patientRaw.birthWeightKg || null,
-      closed_at: patientRaw.closedAt || null,
-      closed_by: patientRaw.closedBy || null,
-      created_at: patientRaw.createdAt ?? "2026-05-01T10:00:00Z",
-      updated_at: new Date().toISOString(),
+export function getDemoSnapshot(): ClinicSnapshot {
+  const today = todayInClinicTimezone();
+  const todayIso = iso(today);
+  const cached = globalThis.__dantseva_demo_snapshot_cache__;
+  if (cached && cached.today === todayIso) return cached;
+
+  const store = getDemoStore();
+  const weekEnd = iso(shift(today, WORKLIST_DAYS - 1));
+  const rows: PatientRow[] = store.patients.map((p) => {
+    const d = deriveFor(store, p, today);
+    const caseRow: CaseRow | null = d.openCase && {
+      id: d.openCase.id, phase: d.openCase.phase, applianceType: d.openCase.applianceType,
+      alignerTotalTrays: d.openCase.alignerTotalTrays, trayChangeDays: d.openCase.trayChangeDays, recallWeeks: d.openCase.recallWeeks,
+      consultationDate: d.openCase.consultationDate, startDate: d.openCase.startDate, debondDate: d.openCase.debondDate,
+      createdAt: istDate(d.openCase.createdAt),
+    };
+    const latestVisit: LatestVisit | null = d.latest && {
+      id: d.latest.id, caseId: d.latest.case_id, visitDate: d.latest.visit_date, visitType: d.latest.visit_type,
+      upperWire: d.latest.upper_wire, lowerWire: d.latest.lower_wire, alignerTray: d.latest.aligner_tray,
+      traysGivenThrough: d.latest.trays_given_through, nextVisitDate: d.latest.next_visit_date,
+    };
+    const openEvents: OpenEvent[] = d.events
+      .filter((e) => d.openCase && e.caseId === d.openCase.id)
+      .filter((e) => e.status === "due" || e.status === "overdue" || (e.status === "upcoming" && e.dueTo <= weekEnd))
+      .sort((a, b) => a.dueTo.localeCompare(b.dueTo))
+      .map((e) => ({ id: e.id, name: e.name, kind: e.kind, dueFrom: e.dueFrom, dueTo: e.dueTo, status: e.status as OpenEvent["status"] }));
+    const last = d.contacts[0];
+    return {
+      id: p.id, name: p.name, clinicPatientNo: p.clinicPatientNo, dateOfBirth: p.dateOfBirth, sex: p.sex, phone: p.phone,
+      guardianName: p.guardianName, guardianPhone: p.guardianPhone,
+      contactPhone: contactPhone({ phone: p.phone, guardianPhone: p.guardianPhone, dateOfBirth: p.dateOfBirth }, today),
+      status: p.status, openCase: caseRow, latestVisit, risk: d.risk, nextVisitDate: d.nextVisitDate, noAnswerStreak: d.noAnswerStreak,
+      lastContact: last ? { outcome: last.outcome, channel: last.channel, at: last.created_at } : null, openEvents,
+    };
+  }).sort((a, b) => a.name.localeCompare(b.name));
+
+  const snapshot: ClinicSnapshot = {
+    clinic: {
+      name: DEMO_CLINIC.name, riskAtRiskDays: DEMO_CLINIC.riskAtRiskDays, riskLostDays: DEMO_CLINIC.riskLostDays,
+      waitingStartDays: DEMO_CLINIC.waitingStartDays, wireOptions: [...DEFAULT_WIRES], applianceOptions: [...KNOWN_APPLIANCES],
     },
-    careEvents: isDeliveredOrClosed
-      ? careEvents.map((ce) => (ce.completed_at ? ce : { ...ce, status: "skipped" as CareEventStatus, skipped_reason: "Pregnancy closed / delivered" }))
-      : careEvents,
-    visits,
-    documents: (store.documents ?? []).filter((d) => d.patient_id === patientRaw.id),
-    contacts,
-    risk: {
-      risk: followUpRisk,
-      next_visit_date: nextVisitDate,
-      no_answer_streak: isDeliveredOrClosed ? 0 : noAnswerStreak,
-    },
+    rows, today: todayIso,
   };
+  globalThis.__dantseva_demo_snapshot_cache__ = snapshot;
+  return snapshot;
+}
 
-  return result;
+type PatientRowDb = Tables["patients"]["Row"];
+type CaseRowDb = Tables["cases"]["Row"];
+type VisitRowDb = Tables["visits"]["Row"];
+
+const toPatientRow = (p: DemoPatientRecord): PatientRowDb => ({
+  id: p.id, clinic_id: DEMO_CLINIC_ID, clinic_patient_no: p.clinicPatientNo, name: p.name, phone: p.phone, alt_phone: p.altPhone,
+  address: p.address, date_of_birth: p.dateOfBirth, sex: p.sex, guardian_name: p.guardianName, guardian_relation: p.guardianRelation,
+  guardian_phone: p.guardianPhone, referred_by: p.referredBy, status: p.status, person_id: p.personId,
+  phone_digits: digits10(p.phone) || null, guardian_phone_digits: digits10(p.guardianPhone) || null,
+  created_by: null, created_at: p.createdAt, updated_at: p.updatedAt,
+});
+
+const toCaseRow = (c: DemoCaseRecord): CaseRowDb => ({
+  id: c.id, clinic_id: DEMO_CLINIC_ID, patient_id: c.patientId, phase: c.phase, angle_class: c.angleClass, overjet_mm: c.overjetMm,
+  overbite_mm: c.overbiteMm, problems: c.problems, problem_notes: c.problemNotes, appliance_type: c.applianceType,
+  aligner_brand: c.alignerBrand, aligner_total_trays: c.alignerTotalTrays, tray_change_days: c.trayChangeDays,
+  extractions: c.extractions, estimated_months: c.estimatedMonths, plan_notes: c.planNotes, consultation_date: c.consultationDate,
+  start_date: c.startDate, debond_date: c.debondDate, closed_date: c.closedDate, recall_weeks: c.recallWeeks,
+  retainer_upper: c.retainerUpper, retainer_lower: c.retainerLower, retention_instructions: c.retentionInstructions,
+  discontinued_reason: c.discontinuedReason, created_by: null, created_at: c.createdAt, updated_at: c.updatedAt,
+});
+
+/** Demo visits shaped like `visits` table rows, for pages that share live-data rendering. */
+export function demoVisitsToRecords(visits: DemoVisitRecord[]): VisitRowDb[] {
+  return visits.map((v) => ({
+    id: v.id, patient_id: v.patient_id, case_id: v.case_id, clinic_id: DEMO_CLINIC_ID, visit_date: v.visit_date,
+    visit_type: v.visit_type, upper_wire: v.upper_wire, lower_wire: v.lower_wire, elastics: v.elastics,
+    brackets_rebonded: v.brackets_rebonded, aligner_tray: v.aligner_tray, trays_given_through: v.trays_given_through,
+    oral_hygiene: v.oral_hygiene, compliance: v.compliance, notes: v.notes, next_visit_date: v.next_visit_date,
+    client_request_id: v.client_request_id ?? null, created_by: null, created_at: v.created_at,
+  }));
+}
+
+function computeDemoPatientDetail(id: string, today: Date) {
+  const store = getDemoStore();
+  const p = store.patients.find((x) => x.id === id);
+  if (!p) return null;
+  const d = deriveFor(store, p, today);
+  const cases = store.cases.filter((c) => c.patientId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
+  return {
+    patient: toPatientRow(p),
+    cases: cases.map(toCaseRow),
+    openCase: d.openCase ? toCaseRow(d.openCase) : null,
+    careEvents: d.events.map((e) => ({
+      id: e.id, case_id: e.caseId, patient_id: e.patientId, template_item_id: e.templateItemId, name: e.name, kind: e.kind,
+      due_from: e.dueFrom, due_to: e.dueTo, completed_at: e.completedAt, skipped_reason: e.skippedReason, status: e.status,
+    })).sort((a, b) => a.due_from.localeCompare(b.due_from) || a.id.localeCompare(b.id)),
+    visits: store.visits.filter((v) => v.patient_id === id)
+      .sort((a, b) => b.visit_date.localeCompare(a.visit_date) || b.created_at.localeCompare(a.created_at)),
+    documents: store.documents.filter((doc) => doc.patient_id === id),
+    contacts: d.contacts,
+    risk: { risk: d.risk, next_visit_date: d.nextVisitDate, no_answer_streak: d.noAnswerStreak, case_id: d.openCase?.id ?? null, phase: d.openCase?.phase ?? null },
+  };
 }
 
 export type DemoPatientDetailResult = NonNullable<ReturnType<typeof computeDemoPatientDetail>>;
 
 export function getDemoPatientDetail(id: string): DemoPatientDetailResult | null {
   const today = todayInClinicTimezone();
-  const todayIso = toISODate(today);
-
-  if (!globalThis.__dantseva_demo_detail_cache__) {
-    globalThis.__dantseva_demo_detail_cache__ = new Map();
-  }
-
-  const cached = globalThis.__dantseva_demo_detail_cache__.get(id);
-  if (cached && cached.todayIso === todayIso) {
-    return cached.data as DemoPatientDetailResult;
-  }
-
-  const result = computeDemoPatientDetail(id, today, todayIso);
-  if (result) globalThis.__dantseva_demo_detail_cache__.set(id, { todayIso, data: result });
+  const todayIso = iso(today);
+  const cache = (globalThis.__dantseva_demo_detail_cache__ ??= new Map());
+  const cached = cache.get(id);
+  if (cached && cached.todayIso === todayIso) return cached.data as DemoPatientDetailResult;
+  const result = computeDemoPatientDetail(id, today);
+  if (result) cache.set(id, { todayIso, data: result });
   return result;
 }
+
+// ---------------------------------------------------------------------------
+// Store operations: the same rules as the database functions
+// ---------------------------------------------------------------------------
+
+export type DemoPatientInput = PatientInput & { altPhone?: string | null; address?: string | null };
+export type DemoPatientChanges = Partial<DemoPatientInput> & { status?: PatientStatus };
+export type DemoCaseInput = Partial<Omit<DemoCaseRecord, "id" | "patientId" | "createdAt" | "updatedAt">> & { applianceType: string };
+export interface DemoVisitInput {
+  visitDate?: string;
+  visitType: VisitType;
+  upperWire?: string | null;
+  lowerWire?: string | null;
+  elastics?: string | null;
+  bracketsRebonded?: string[];
+  alignerTray?: number | null;
+  traysGivenThrough?: number | null;
+  oralHygiene?: Rating | null;
+  compliance?: Rating | null;
+  notes?: string | null;
+  nextVisitDate?: string | null;
+}
+
+const clean = (v: string | null | undefined) => v?.trim() || null;
+
+function assertPatientRules(input: PatientInput, today: Date): void {
+  const errors = validatePatientInput(input, today);
+  if (errors.name) throw new Error("name_required");
+  if (errors.dateOfBirth) throw new Error(errors.dateOfBirth === "patients.error.dobFuture" ? "dob_in_future" : "invalid_date_of_birth");
+  if (errors.guardianName || errors.guardianPhone) throw new Error("guardian_required");
+}
+
+function contactDigits(p: { phone: string | null; guardianPhone: string | null; dateOfBirth: string | null }, today: Date): string | null {
+  return digits10(contactPhone(p, today)) || null;
+}
+
+function buildCase(patientId: string, input: DemoCaseInput, today: Date): DemoCaseRecord {
+  const appliance = input.applianceType.trim();
+  if (!appliance) throw new Error("appliance_required");
+  const phase = input.phase ?? "consultation";
+  if (phase === "discontinued" && !clean(input.discontinuedReason)) throw new Error("discontinued_reason_required");
+  const now = new Date().toISOString();
+  return {
+    id: nextId("c"), patientId, phase, applianceType: appliance,
+    alignerBrand: clean(input.alignerBrand), alignerTotalTrays: input.alignerTotalTrays ?? null, trayChangeDays: input.trayChangeDays ?? 14,
+    recallWeeks: input.recallWeeks ?? defaultRecallWeeks(appliance), angleClass: input.angleClass ?? null,
+    overjetMm: input.overjetMm ?? null, overbiteMm: input.overbiteMm ?? null, problems: input.problems ?? [],
+    problemNotes: clean(input.problemNotes), extractions: input.extractions ?? [], estimatedMonths: input.estimatedMonths ?? null,
+    planNotes: clean(input.planNotes), consultationDate: input.consultationDate || null, startDate: input.startDate || null,
+    debondDate: input.debondDate || null, closedDate: isOpenPhase(phase) ? null : input.closedDate || iso(today),
+    retainerUpper: clean(input.retainerUpper), retainerLower: clean(input.retainerLower),
+    retentionInstructions: clean(input.retentionInstructions), discontinuedReason: phase === "discontinued" ? clean(input.discontinuedReason) : null,
+    createdAt: now, updatedAt: now,
+  };
+}
+
+/** The partial unique index cases_one_open_per_patient raises 23505; the app maps it to case_already_open. */
+function duplicateOpenCase(): Error {
+  return Object.assign(new Error('duplicate key value violates unique constraint "cases_one_open_per_patient"'), { code: "23505" });
+}
+
+export function addDemoPatient(input: DemoPatientInput, caseInput: DemoCaseInput): string {
+  const store = getDemoStore();
+  const today = todayInClinicTimezone();
+  assertPatientRules(input, today);
+
+  const record: DemoPatientRecord = {
+    id: `p-demo-${input.name.trim().toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-") || "patient"}-${nextId("x").slice(2)}`,
+    clinicPatientNo: clean(input.clinicPatientNo), name: input.name.trim(), phone: clean(input.phone), altPhone: clean(input.altPhone),
+    address: clean(input.address), dateOfBirth: clean(input.dateOfBirth), sex: clean(input.sex), guardianName: clean(input.guardianName),
+    guardianRelation: clean(input.guardianRelation), guardianPhone: clean(input.guardianPhone), referredBy: clean(input.referredBy),
+    status: "active", personId: nextId("person"), createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+  };
+  // Same clinic, name, date of birth and contact number: one person.
+  const contact = contactDigits(record, today);
+  const match = contact === null ? undefined : [...store.patients].reverse().find((o) =>
+    o.name.trim().toLowerCase() === record.name.toLowerCase() && o.dateOfBirth === record.dateOfBirth && contactDigits(o, today) === contact);
+  if (match) record.personId = match.personId;
+
+  const c = buildCase(record.id, caseInput, today);
+  store.patients.unshift(record);
+  store.cases.push(c);
+  store.careEvents.push(...newCareEvents(c, store.careEvents, today));
+  commit(store);
+  return record.id;
+}
+
+export function updateDemoPatient(patientId: string, changes: DemoPatientChanges, expectedUpdatedAt?: string): void {
+  const store = getDemoStore();
+  const p = store.patients.find((x) => x.id === patientId);
+  if (!p) throw new Error("patient_not_found");
+  if (expectedUpdatedAt !== undefined && p.updatedAt !== expectedUpdatedAt) throw new Error("stale_patient");
+
+  const next = { ...p };
+  for (const [key, value] of Object.entries(changes)) {
+    if (value !== undefined) (next as Record<string, unknown>)[key] = typeof value === "string" && key !== "status" && key !== "name" ? clean(value) : value;
+  }
+  assertPatientRules(next as PatientInput, todayInClinicTimezone());
+  next.name = next.name.trim();
+  Object.assign(p, next, { updatedAt: new Date().toISOString() });
+  commit(store);
+}
+
+export function saveDemoCase(caseId: string, changes: Partial<DemoCaseInput>, expectedUpdatedAt?: string): void {
+  const store = getDemoStore();
+  const c = store.cases.find((x) => x.id === caseId);
+  if (!c) throw new Error("case_not_found");
+  if (expectedUpdatedAt !== undefined && c.updatedAt !== expectedUpdatedAt) throw new Error("stale_case");
+  const today = todayInClinicTimezone();
+
+  const merged: DemoCaseRecord = { ...c };
+  for (const [key, value] of Object.entries(changes)) if (value !== undefined) (merged as unknown as Record<string, unknown>)[key] = value;
+  if (!merged.applianceType.trim()) throw new Error("appliance_required");
+  const closed = !isOpenPhase(merged.phase);
+  if (merged.phase === "discontinued" && !clean(merged.discontinuedReason)) throw new Error("discontinued_reason_required");
+  if (!closed && store.cases.some((o) => o.id !== c.id && o.patientId === c.patientId && isOpenPhase(o.phase))) throw duplicateOpenCase();
+  merged.closedDate = closed ? merged.closedDate || iso(today) : null;
+  if (merged.phase !== "discontinued") merged.discontinuedReason = null;
+  merged.updatedAt = new Date().toISOString();
+
+  Object.assign(c, merged);
+  if (closed) {
+    for (const e of store.careEvents) if (e.caseId === c.id && !e.completedAt && !e.skippedReason) e.skippedReason = "case_closed";
+  } else {
+    store.careEvents.push(...newCareEvents(c, store.careEvents, today));
+  }
+  commit(store);
+}
+
+export function openDemoCase(patientId: string, caseInput: DemoCaseInput): string {
+  const store = getDemoStore();
+  if (!store.patients.some((p) => p.id === patientId)) throw new Error("patient_not_found");
+  const today = todayInClinicTimezone();
+  const c = buildCase(patientId, caseInput, today);
+  if (isOpenPhase(c.phase) && openCaseOf(store, patientId)) throw duplicateOpenCase();
+  store.cases.push(c);
+  store.careEvents.push(...newCareEvents(c, store.careEvents, today));
+  commit(store);
+  return c.id;
+}
+
+export function recordDemoVisit(caseId: string, v: DemoVisitInput, clientRequestId?: string): string {
+  const store = getDemoStore();
+  if (clientRequestId) {
+    const seen = store.visits.find((x) => x.client_request_id === clientRequestId);
+    if (seen) return seen.id;
+  }
+  const c = store.cases.find((x) => x.id === caseId);
+  if (!c) throw new Error("case_not_found");
+  if (!isOpenPhase(c.phase)) throw new Error("case_closed");
+
+  const today = todayInClinicTimezone();
+  const visitDate = v.visitDate || iso(today);
+  const next = v.nextVisitDate || null;
+  const phase = phaseAfterVisit(c.phase, v.visitType);
+  if (nextVisitRequired(phase) && !next) throw new Error("next_visit_required");
+
+  if (phase !== c.phase) {
+    c.phase = phase;
+    if (v.visitType === "start") c.startDate ??= visitDate;
+    if (v.visitType === "debond") c.debondDate = visitDate;
+    c.updatedAt = new Date().toISOString();
+    store.careEvents.push(...newCareEvents(c, store.careEvents, today));
+  }
+
+  const id = nextId("v");
+  store.visits.push({
+    id, patient_id: c.patientId, case_id: c.id, visit_date: visitDate, visit_type: v.visitType,
+    upper_wire: clean(v.upperWire), lower_wire: clean(v.lowerWire), elastics: clean(v.elastics),
+    brackets_rebonded: v.bracketsRebonded ?? [], aligner_tray: v.alignerTray ?? null, trays_given_through: v.traysGivenThrough ?? null,
+    oral_hygiene: v.oralHygiene ?? null, compliance: v.compliance ?? null, notes: clean(v.notes), next_visit_date: next,
+    created_at: new Date().toISOString(), ...(clientRequestId ? { client_request_id: clientRequestId } : {}),
+  });
+  commit(store);
+  return id;
+}
+
+/** `value` is the completion date; null undoes it. Unknown ids are ignored. */
+export function markDemoCareEventDone(careEventId: string, value: string | null): void {
+  const store = getDemoStore();
+  const e = store.careEvents.find((x) => x.id === careEventId);
+  if (!e) return;
+  e.completedAt = value;
+  commit(store);
+}
+
+// ---------------------------------------------------------------------------
+// Contacts
+// ---------------------------------------------------------------------------
 
 export function logDemoBatchContacts(
   patientIds: string[],
@@ -703,161 +748,22 @@ export function logDemoBatchContacts(
 
   for (const pid of patientIds) {
     const patient = store.patients.find((p) => p.id === pid);
-    if (!patient || patient.status === "delivered" || patient.status === "closed") {
+    if (!patient || patient.status !== "active") {
       skippedCount++;
       continue;
     }
-
     loggedCount++;
-    const contacts = store.contacts[pid] ?? [];
-    contacts.unshift({
+    (store.contacts[pid] ??= []).unshift({
       id: `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       channel,
       outcome,
       notes: notes || "Logged via Batch Follow-up",
       created_at: new Date().toISOString(),
     });
-    store.contacts[pid] = contacts;
   }
 
-  saveDemoStore(store);
-  invalidateDemoCache();
+  commit(store);
   return { error: null, loggedCount, skippedCount };
-}
-
-/** Manual contact attempts in the last 30 days (IST); automated reminders are not attempts. */
-export function getDemoContactStats(): { reached: number; total: number; successRate: number } {
-  const since = Date.parse(`${toISODate(addDays(todayInClinicTimezone(), -30))}T00:00:00+05:30`);
-  const contacts = getDemoContacts().filter((contact) => isManualContact(contact.outcome) && Date.parse(contact.createdAt) >= since);
-  const reached = contacts.filter((contact) => contact.outcome === "reached" || contact.outcome === "will_visit").length;
-  const total = contacts.length;
-  const successRate = total > 0 ? Math.round((reached / total) * 100) : 0;
-  return { reached, total, successRate };
-}
-
-export function getDemoDeliveriesThisMonthCount(): number {
-  const store = getDemoStore();
-  const today = todayInClinicTimezone();
-  const currentYearMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
-  return store.patients.filter(
-    (p) => (p.status === "delivered" || p.status === "closed") && p.deliveryDate?.startsWith(currentYearMonth)
-  ).length;
-}
-
-export function addDemoPatient(data: {
-  name: string;
-  clinicPatientNo?: string | null;
-  phone?: string | null;
-  altPhone?: string | null;
-  age?: number | null;
-  address?: string | null;
-  gravida?: number | null;
-  para?: number | null;
-  bloodGroup?: string | null;
-  rhNegative: boolean;
-  lmp: string;
-  edd?: string | null;
-}): string {
-  const store = getDemoStore();
-  const today = todayInClinicTimezone();
-  const lmpDate = parseLocalDate(data.lmp);
-  const ga = gestationalAge(lmpDate, today);
-  const weeksPregnant = Math.max(0.1, ga.days / 7);
-
-  const cleanName = data.name.trim().toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/-+/g, "-") || "patient";
-  const id = `p-demo-${cleanName}-${Date.now().toString(36)}`;
-
-  const eddDate = new Date(lmpDate);
-  eddDate.setDate(eddDate.getDate() + 280);
-  const edd = data.edd || toISODate(eddDate);
-
-  const newPatient: DemoPatientRaw = {
-    id,
-    name: data.name.trim(),
-    clinicPatientNo: data.clinicPatientNo || null,
-    phone: data.phone || null,
-    altPhone: data.altPhone || undefined,
-    address: data.address || null,
-    age: data.age ?? null,
-    gravida: data.gravida ?? null,
-    para: data.para ?? null,
-    bloodGroup: data.bloodGroup || null,
-    rhNegative: data.rhNegative,
-    weeksPregnant: Number(weeksPregnant.toFixed(1)),
-    lmp: data.lmp,
-    edd,
-    risk: "on_track",
-    noAnswerStreak: 0,
-    status: "active",
-    pregnancyStatus: "active",
-    createdAt: new Date().toISOString(),
-  };
-
-  store.patients.unshift(newPatient);
-  saveDemoStore(store);
-  invalidateDemoCache();
-  return id;
-}
-
-export function markDemoCareEventDone(careEventId: string, patientId: string, completedAt?: string): void {
-  const store = getDemoStore();
-  const current = store.completedEvents[patientId] ?? [];
-  if (!current.includes(careEventId)) {
-    store.completedEvents[patientId] = [...current, careEventId];
-    if (completedAt) {
-      const dates = store.completedEventDates ??= {};
-      (dates[patientId] ??= {})[careEventId] = completedAt;
-    }
-  }
-  saveDemoStore(store);
-  invalidateDemoCache();
-}
-
-export function undoDemoCareEvent(careEventId: string, patientId: string): void {
-  const store = getDemoStore();
-  store.completedEvents[patientId] = (store.completedEvents[patientId] ?? []).filter((id) => id !== careEventId);
-  const dates = store.completedEventDates?.[patientId];
-  if (dates) delete dates[careEventId];
-  saveDemoStore(store);
-  invalidateDemoCache();
-}
-
-export function recordDemoVisit(
-  patientId: string,
-  v: {
-    visitDate: string;
-    bpSys: number | null;
-    bpDia: number | null;
-    weight: number | null;
-    hb: number | null;
-    fhr: number | null;
-    fundalHeight: number | null;
-    notes: string | null;
-    nextVisitDate: string | null;
-  },
-  clientRequestId?: string
-): void {
-  const store = getDemoStore();
-  if (clientRequestId && (store.visits[patientId] ?? []).some((x) => x.client_request_id === clientRequestId)) return;
-  const visits = store.visits[patientId] ?? [];
-  visits.unshift({
-    id: `v-${Date.now().toString(36)}`,
-    patient_id: patientId,
-    visit_date: v.visitDate,
-    bp_sys: v.bpSys,
-    bp_dia: v.bpDia,
-    weight: v.weight,
-    hb: v.hb,
-    fhr: v.fhr,
-    fundal_height: v.fundalHeight,
-    notes: v.notes,
-    next_visit_date: v.nextVisitDate,
-    created_at: new Date().toISOString(),
-    ...(clientRequestId ? { client_request_id: clientRequestId } : {}),
-  });
-  store.visits[patientId] = visits;
-  saveDemoStore(store);
-  invalidateDemoCache();
 }
 
 export function logDemoContact(
@@ -869,8 +775,7 @@ export function logDemoContact(
 ): void {
   const store = getDemoStore();
   if (clientRequestId && (store.contacts[patientId] ?? []).some((x) => x.client_request_id === clientRequestId)) return;
-  const contacts = store.contacts[patientId] ?? [];
-  contacts.unshift({
+  (store.contacts[patientId] ??= []).unshift({
     id: `c-${Date.now().toString(36)}`,
     channel,
     outcome,
@@ -878,55 +783,13 @@ export function logDemoContact(
     created_at: new Date().toISOString(),
     ...(clientRequestId ? { client_request_id: clientRequestId } : {}),
   });
-  store.contacts[patientId] = contacts;
-  saveDemoStore(store);
-  invalidateDemoCache();
-}
-
-export function updateDemoPatient(
-  patientId: string,
-  updates: Partial<Omit<DemoPatientRaw, "id">>
-): boolean {
-  const store = getDemoStore();
-  const patient = store.patients.find((p) => p.id === patientId);
-  if (!patient) return false;
-  Object.assign(patient, updates);
-  saveDemoStore(store);
-  invalidateDemoCache();
-  return true;
-}
-
-function getDemoPatientContacts(patient: DemoPatientRaw, today: Date): DemoContactRecord[] {
-  const contacts = (getDemoStore().contacts[patient.id] ?? []).map((contact): DemoContactRecord =>
-    contact.channel === "whatsapp" && contact.outcome === "reached" &&
-    (contact.notes === "Automated WhatsApp reminder sent" || /^Automated (reminder sent:|Bot reminder sent \()/.test(contact.notes ?? ""))
-      ? { ...contact, outcome: "automated_reminder" }
-      : contact,
-  );
-  const seed = INITIAL_RAW_DEMO_PATIENTS.find((item) => item.id === patient.id);
-  const previousDate = (days: number) =>
-    toISODate(new Date(today.getFullYear(), today.getMonth(), today.getDate() - days));
-  if (seed) {
-    for (let i = 0; i < seed.noAnswerStreak; i++) {
-      contacts.push({
-        id: `c-seed-${patient.id}-${i}`, channel: "call", outcome: "no_answer",
-        notes: null, created_at: previousDate(i + 3),
-      });
-    }
-  }
-  if (patient.id === "p2-sunita-verma") {
-    contacts.push({
-      id: "c-seed-sunita", channel: "whatsapp", outcome: "reached",
-      notes: "Reminder confirmed", created_at: previousDate(2),
-    });
-  }
-  return contacts.sort((a, b) => b.created_at.localeCompare(a.created_at));
+  commit(store);
 }
 
 export function getDemoContacts() {
-  const today = todayInClinicTimezone();
-  return getDemoStore().patients.flatMap((patient) =>
-    getDemoPatientContacts(patient, today).map((contact) => ({
+  const store = getDemoStore();
+  return store.patients.flatMap((patient) =>
+    patientContacts(store, patient.id).map((contact) => ({
       patientId: patient.id,
       channel: contact.channel,
       outcome: contact.outcome,
@@ -935,6 +798,19 @@ export function getDemoContacts() {
     })),
   ).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
+
+/** Manual contact attempts in the last 30 days (IST); automated reminders are not attempts. */
+export function getDemoContactStats(): { reached: number; total: number; successRate: number } {
+  const since = Date.parse(`${iso(shift(todayInClinicTimezone(), -30))}T00:00:00+05:30`);
+  const contacts = getDemoContacts().filter((contact) => isManualContact(contact.outcome) && Date.parse(contact.createdAt) >= since);
+  const reached = contacts.filter((contact) => contact.outcome === "reached" || contact.outcome === "will_visit").length;
+  const total = contacts.length;
+  return { reached, total, successRate: total > 0 ? Math.round((reached / total) * 100) : 0 };
+}
+
+// ---------------------------------------------------------------------------
+// Documents
+// ---------------------------------------------------------------------------
 
 export function getDemoDocuments(docType?: string, search?: string) {
   const store = getDemoStore();
@@ -988,8 +864,7 @@ export function addDemoDocument(data: {
     data_url: data.dataUrl || null,
   };
   store.documents.unshift(doc);
-  saveDemoStore(store);
-  invalidateDemoCache();
+  commit(store);
   return doc;
 }
 
@@ -1004,8 +879,7 @@ export function updateDemoDocumentOcr(
   doc.ocr_text = ocr.text || null;
   doc.ocr_engine = ocr.engine ?? null;
   doc.ocr_pages = ocr.coverage ?? null;
-  saveDemoStore(store);
-  invalidateDemoCache();
+  commit(store);
   return true;
 }
 
@@ -1017,20 +891,17 @@ export function assignDemoDocument(
   careEventId?: string | null
 ): boolean {
   const store = getDemoStore();
-  if (!store.documents) return false;
-  const doc = store.documents.find((d) => d.id === documentId);
+  const doc = store.documents?.find((d) => d.id === documentId);
   if (!doc) return false;
 
   doc.patient_id = patientId;
   if (docType) doc.doc_type = docType;
   if (docDate) doc.doc_date = docDate;
-
   if (careEventId) {
-    markDemoCareEventDone(careEventId, patientId);
+    const e = store.careEvents.find((x) => x.id === careEventId);
+    if (e) e.completedAt = iso(todayInClinicTimezone());
   }
-
-  saveDemoStore(store);
-  invalidateDemoCache();
+  commit(store);
   return true;
 }
 
@@ -1041,29 +912,6 @@ export function deleteDemoDocument(documentId: string): { patientId: string | nu
   if (idx === -1) return null;
 
   const [removed] = store.documents.splice(idx, 1);
-  saveDemoStore(store);
-  invalidateDemoCache();
+  commit(store);
   return { patientId: removed.patient_id ?? null, docType: removed.doc_type };
-}
-
-/** Demo visits shaped like `visits` table rows, for pages that share live-data rendering. */
-export function demoVisitsToRecords(visits: DemoVisitRecord[]): Database["public"]["Tables"]["visits"]["Row"][] {
-  return visits.map((v) => ({
-    id: v.id,
-    patient_id: v.patient_id,
-    clinic_id: "00000000-0000-0000-0000-000000000002",
-    visit_date: v.visit_date,
-    bp_sys: v.bp_sys,
-    bp_dia: v.bp_dia,
-    hb: v.hb,
-    fhr: v.fhr,
-    weight: v.weight,
-    fundal_height: v.fundal_height,
-    ga_weeks: null,
-    notes: v.notes,
-    next_visit_date: v.next_visit_date,
-    created_at: v.created_at,
-    created_by: null,
-    client_request_id: null,
-  }));
 }
