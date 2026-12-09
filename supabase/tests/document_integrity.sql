@@ -43,6 +43,15 @@ do $$ declare stamp timestamptz; begin
   perform public.update_patient('a0000000-0000-4000-8000-000000000003', stamp, jsonb_build_object('name','Synthetic changed name'));
   if not exists(select 1 from public.patients where id='a0000000-0000-4000-8000-000000000003' and name='Synthetic changed name') then raise exception 'patient edit not applied'; end if;
 end $$;
+-- clinic_id omitted: the guard must still see the patient's clinic and reject a foreign storage path.
+do $$ begin
+  begin
+    insert into public.documents(patient_id,doc_type,source,storage_path) values ('a0000000-0000-4000-8000-000000000003','other','pdf','ffffffff-0000-4000-8000-000000000000/x/foreign.pdf');
+    raise exception 'accepted a storage path under another clinic';
+  exception when raise_exception then
+    if sqlerrm <> 'Storage path does not belong to clinic' then raise; end if;
+  end;
+end $$;
 reset role;
 rollback;
 
@@ -107,8 +116,11 @@ begin
   begin
     update public.profiles set role='doctor' where id=auth.uid();
     raise exception 'Profile role guard did not reject the update';
-  exception when raise_exception then
-    if sqlerrm <> 'Profile identity and role are immutable through authenticated updates' then raise; end if;
+  exception
+    -- column grants reject the write before the guard trigger runs
+    when insufficient_privilege then null;
+    when raise_exception then
+      if sqlerrm <> 'Profile identity and role are immutable through authenticated updates' then raise; end if;
   end;
   update public.documents set ocr_text='Synthetic replacement text'
     where id='b0000000-0000-4000-8000-000000000013';

@@ -79,6 +79,7 @@ create table public.patients (
 create index patients_clinic_id_idx on public.patients (clinic_id);
 create index patients_clinic_status_idx on public.patients (clinic_id, status);
 create index patients_name_trgm_idx on public.patients using gin (name extensions.gin_trgm_ops);
+create index patients_clinic_name_idx on public.patients (clinic_id, lower(btrim(name)));
 create index patients_phone_trgm_idx on public.patients using gin (phone extensions.gin_trgm_ops);
 create index patients_phone_digits_idx on public.patients (phone_digits);
 create index patients_guardian_phone_digits_idx on public.patients (guardian_phone_digits);
@@ -198,6 +199,7 @@ create table public.care_events (
   foreign key (case_id, patient_id) references public.cases (id, patient_id) on delete cascade
 );
 create index care_events_patient_id_idx on public.care_events (patient_id);
+create index care_events_document_id_idx on public.care_events (document_id);
 create index care_events_case_id_idx on public.care_events (case_id);
 create index care_events_clinic_due_idx on public.care_events (clinic_id, due_to);
 create index care_events_open_idx on public.care_events (clinic_id, due_to)
@@ -225,6 +227,7 @@ create table public.documents (
   created_by uuid references public.profiles (id) on delete set null,
   created_at timestamptz not null default now()
 );
+create index documents_care_event_id_idx on public.documents (care_event_id);
 create index documents_clinic_id_idx on public.documents (clinic_id);
 create index documents_patient_id_idx on public.documents (patient_id);
 create index documents_inbox_idx on public.documents (clinic_id) where patient_id is null;
@@ -276,6 +279,8 @@ create table public.consents (
   created_at timestamptz not null default now()
 );
 create index consents_patient_id_idx on public.consents (patient_id);
+create index consents_document_id_idx on public.consents (document_id);
+create index consents_clinic_id_idx on public.consents (clinic_id);
 
 -- =========================================================================
 -- Helper functions (private schema, not exposed through the API)
@@ -308,7 +313,7 @@ $$;
 create function private.set_clinic_id_from_patient()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 begin
@@ -322,7 +327,7 @@ $$;
 create function private.set_updated_at()
 returns trigger
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 begin
@@ -339,7 +344,7 @@ stable
 set search_path = ''
 as $$
   select case
-    when dob is not null and extract(year from age(private.today_ist(), dob)) < 18
+    when dob is not null and extract(year from age(private.today_ist()::timestamp, dob::timestamp)) < 18
       then coalesce(nullif(guardian_digits, ''), nullif(phone_digits, ''))
     else coalesce(nullif(phone_digits, ''), nullif(guardian_digits, ''))
   end;
@@ -365,7 +370,7 @@ begin
   if p_dob is not null and p_dob > private.today_ist() then
     raise exception 'dob_in_future';
   end if;
-  if p_dob is not null and extract(year from age(private.today_ist(), p_dob)) < 18
+  if p_dob is not null and extract(year from age(private.today_ist()::timestamp, p_dob::timestamp)) < 18
      and (nullif(btrim(coalesce(p_guardian_name, '')), '') is null
           or nullif(btrim(coalesce(p_guardian_phone, '')), '') is null) then
     raise exception 'guardian_required';
@@ -461,8 +466,8 @@ begin
       end if;
     end if;
   end if;
-  if split_part(new.storage_path,'/',1) <> new.clinic_id::text then raise exception 'Storage path does not belong to clinic'; end if;
-  if new.care_event_id is not null and not exists (select 1 from public.care_events e where e.id = new.care_event_id and e.clinic_id = new.clinic_id and e.patient_id = new.patient_id) then raise exception 'Care event ownership mismatch'; end if;
+  if split_part(new.storage_path,'/',1) is distinct from coalesce(new.clinic_id, (select p.clinic_id from public.patients p where p.id = new.patient_id))::text then raise exception 'Storage path does not belong to clinic'; end if;
+  if new.care_event_id is not null and not exists (select 1 from public.care_events e where e.id = new.care_event_id and e.clinic_id = coalesce(new.clinic_id, (select p.clinic_id from public.patients p where p.id = new.patient_id)) and e.patient_id = new.patient_id) then raise exception 'Care event ownership mismatch'; end if;
   return new;
 end $$;
 
@@ -493,7 +498,7 @@ end $$;
 
 create function private.guard_event_document() returns trigger language plpgsql set search_path = '' as $$
 begin
-  if new.document_id is not null and not exists (select 1 from public.documents d where d.id = new.document_id and d.clinic_id = new.clinic_id and d.patient_id = new.patient_id) then raise exception 'Document ownership mismatch'; end if;
+  if new.document_id is not null and not exists (select 1 from public.documents d where d.id = new.document_id and d.clinic_id = coalesce(new.clinic_id, (select p.clinic_id from public.patients p where p.id = new.patient_id)) and d.patient_id = new.patient_id) then raise exception 'Document ownership mismatch'; end if;
   return new;
 end $$;
 
@@ -514,6 +519,13 @@ grant execute on function private.jsonb_text_array(jsonb) to authenticated, serv
 grant execute on function private.assert_guardian(date, text, text) to authenticated, service_role;
 grant execute on function private.insert_case(uuid, jsonb) to authenticated, service_role;
 grant execute on function private.insert_care_events(uuid, uuid, jsonb) to authenticated, service_role;
+revoke all on function private.set_clinic_id_from_patient() from public, anon;
+revoke all on function private.set_updated_at() from public, anon;
+revoke all on function private.guard_profile_identity() from public, anon;
+revoke all on function private.guard_document_review() from public, anon;
+revoke all on function private.guard_document_identity() from public, anon;
+revoke all on function private.guard_event_document() from public, anon;
+revoke all on function private.queue_document_delete() from public, anon;
 revoke execute on function private.today_ist() from anon, public;
 revoke execute on function private.current_clinic_id() from anon, public;
 revoke execute on function private.is_doctor() from anon, public;
@@ -527,17 +539,17 @@ revoke execute on function private.insert_care_events(uuid, uuid, jsonb) from an
 -- Triggers
 -- =========================================================================
 
-create trigger set_clinic_id before insert on public.cases
+create trigger a_set_clinic_id before insert on public.cases
   for each row execute function private.set_clinic_id_from_patient();
-create trigger set_clinic_id before insert on public.visits
+create trigger a_set_clinic_id before insert on public.visits
   for each row execute function private.set_clinic_id_from_patient();
-create trigger set_clinic_id before insert on public.care_events
+create trigger a_set_clinic_id before insert on public.care_events
   for each row execute function private.set_clinic_id_from_patient();
-create trigger set_clinic_id before insert on public.contact_log
+create trigger a_set_clinic_id before insert on public.contact_log
   for each row execute function private.set_clinic_id_from_patient();
-create trigger set_clinic_id before insert on public.documents
+create trigger a_set_clinic_id before insert on public.documents
   for each row execute function private.set_clinic_id_from_patient();
-create trigger set_clinic_id before insert on public.consents
+create trigger a_set_clinic_id before insert on public.consents
   for each row execute function private.set_clinic_id_from_patient();
 
 create trigger set_updated_at before update on public.patients
@@ -547,7 +559,7 @@ create trigger set_updated_at before update on public.cases
 
 create trigger guard_profile_identity before update on public.profiles
   for each row execute function private.guard_profile_identity();
--- Triggers fire by name: identity sorts before review, so invalidation precedes the review checks.
+-- Same-event triggers fire alphabetically: a_set_clinic_id runs before every guard_*; identity sorts before review, so invalidation precedes the review checks.
 create trigger guard_document_identity before update on public.documents
   for each row execute function private.guard_document_identity();
 create trigger guard_document_review before insert or update on public.documents
@@ -751,7 +763,7 @@ create policy consents_insert on public.consents for insert to authenticated
     and exists (select 1 from public.patients p where p.id = patient_id and p.clinic_id = (select private.current_clinic_id()))
     and (document_id is null or exists (
       select 1 from public.documents d
-      where d.id = document_id and d.clinic_id = (select private.current_clinic_id())
+      where d.id = document_id and d.patient_id = consents.patient_id and d.clinic_id = (select private.current_clinic_id())
     ))
   );
 create policy consents_delete_doctor on public.consents for delete to authenticated
@@ -1123,7 +1135,7 @@ begin
     appliance_type = v->>'appliance_type',
     aligner_brand = nullif(v->>'aligner_brand', ''),
     aligner_total_trays = nullif(v->>'aligner_total_trays', '')::int,
-    tray_change_days = nullif(v->>'tray_change_days', '')::int,
+    tray_change_days = coalesce(nullif(v->>'tray_change_days', '')::int, o.tray_change_days),
     extractions = private.jsonb_text_array(v->'extractions'),
     estimated_months = nullif(v->>'estimated_months', '')::int,
     plan_notes = nullif(v->>'plan_notes', ''),
@@ -1131,7 +1143,7 @@ begin
     start_date = nullif(v->>'start_date', '')::date,
     debond_date = nullif(v->>'debond_date', '')::date,
     closed_date = case when v_closed then coalesce(nullif(v->>'closed_date', '')::date, private.today_ist()) else null end,
-    recall_weeks = nullif(v->>'recall_weeks', '')::int,
+    recall_weeks = coalesce(nullif(v->>'recall_weeks', '')::int, o.recall_weeks),
     retainer_upper = nullif(v->>'retainer_upper', ''),
     retainer_lower = nullif(v->>'retainer_lower', ''),
     retention_instructions = nullif(v->>'retention_instructions', ''),
@@ -1194,6 +1206,10 @@ begin
   if v_request is not null then
     select id into v_id from public.visits where client_request_id = v_request;
     if found then return v_id; end if;
+  end if;
+
+  if v_case.phase in ('completed', 'discontinued') then
+    raise exception 'case_closed' using errcode = 'P0001';
   end if;
 
   v_phase := case
@@ -1302,3 +1318,7 @@ grant execute on function public.open_case(uuid, jsonb, jsonb) to authenticated;
 grant execute on function public.record_visit(jsonb, jsonb) to authenticated;
 grant execute on function public.assign_document_atomic(uuid, uuid, text, date, uuid) to authenticated;
 grant execute on function public.delete_document_queued(uuid) to authenticated;
+
+-- Anon gets nothing in public: tables, then views.
+revoke all on all tables in schema public from anon;
+revoke select on public.care_event_status, public.latest_visits, public.patient_contact_summary, public.patient_followup_risk from anon;

@@ -41,6 +41,30 @@ begin
   end if;
 end $$;
 
+-- Minors are matched on the guardian phone, adults (including exactly 18 today) on their own phone.
+do $$
+declare a uuid; b uuid; c uuid; d uuid;
+begin
+  a := public.create_patient_with_case(
+    jsonb_build_object('name','Synthetic Twice Minor','date_of_birth','2014-02-02','phone','9000000041','guardian_name','Synthetic Parent','guardian_phone','9000000040'),
+    jsonb_build_object('appliance_type','metal_braces'), '[]'::jsonb);
+  b := public.create_patient_with_case(
+    jsonb_build_object('name','Synthetic Twice Minor','date_of_birth','2014-02-02','phone','9000000042','guardian_name','Synthetic Parent','guardian_phone','9000000040'),
+    jsonb_build_object('appliance_type','metal_braces'), '[]'::jsonb);
+  if (select person_id from public.patients where id = a) is distinct from (select person_id from public.patients where id = b) then
+    raise exception 'minor with the same guardian phone got two person_ids';
+  end if;
+  c := public.create_patient_with_case(
+    jsonb_build_object('name','Synthetic Exactly Eighteen','date_of_birth',(private.today_ist() - interval '18 years')::date::text,'phone','9000000050','guardian_name','Synthetic Parent','guardian_phone','9000000051'),
+    jsonb_build_object('appliance_type','metal_braces'), '[]'::jsonb);
+  d := public.create_patient_with_case(
+    jsonb_build_object('name','Synthetic Exactly Eighteen','date_of_birth',(private.today_ist() - interval '18 years')::date::text,'phone','9000000050','guardian_name','Synthetic Parent','guardian_phone','9000000052'),
+    jsonb_build_object('appliance_type','metal_braces'), '[]'::jsonb);
+  if (select person_id from public.patients where id = c) is distinct from (select person_id from public.patients where id = d) then
+    raise exception 'an 18-year-old was not matched on their own phone';
+  end if;
+end $$;
+
 -- A minor needs a guardian name and phone.
 do $$
 begin
@@ -68,10 +92,22 @@ begin
   exception when unique_violation then null;
   end;
   select id, updated_at into cid, stamp from public.cases where patient_id = pid;
+  insert into public.care_events(patient_id, case_id, name, kind, due_from, due_to)
+  values (pid, cid, 'Synthetic open event', 'records', private.today_ist() + 10, private.today_ist() + 20);
+  select updated_at into stamp from public.cases where id = cid;
   perform public.save_case(cid, stamp, jsonb_build_object('phase','completed'), '[]'::jsonb);
   if not exists (select 1 from public.cases where id = cid and phase = 'completed' and closed_date = private.today_ist()) then
     raise exception 'save_case did not close the case with a closed_date';
   end if;
+  if not exists (select 1 from public.care_events where case_id = cid and name = 'Synthetic open event' and skipped_reason = 'case_closed') then
+    raise exception 'closing the case did not skip its open events';
+  end if;
+  begin
+    perform public.record_visit(jsonb_build_object('case_id',cid,'visit_type','adjustment','next_visit_date',(private.today_ist()+30)::text), '[]'::jsonb);
+    raise exception 'accepted a visit on a closed case';
+  exception when others then
+    if sqlerrm <> 'case_closed' then raise; end if;
+  end;
   perform public.open_case(pid, jsonb_build_object('appliance_type','ceramic_braces'), '[]'::jsonb);
   if (select count(*) from public.cases where patient_id = pid) <> 2 then raise exception 'second case missing'; end if;
   -- A stale updated_at is refused.
@@ -172,6 +208,12 @@ begin
   delete from public.consents;
   get diagnostics n = row_count;
   if n <> 1 then raise exception 'doctor could not delete a consent'; end if;
+  delete from public.visits where case_id = (select c.id from public.cases c join public.patients p on p.id = c.patient_id where p.name = 'Synthetic Start Patient');
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'doctor could not delete a visit'; end if;
+  delete from public.cases where id = (select c.id from public.cases c join public.patients p on p.id = c.patient_id where p.name = 'Synthetic Start Patient');
+  get diagnostics n = row_count;
+  if n <> 1 then raise exception 'doctor could not delete a case'; end if;
 end $$;
 reset role;
 
