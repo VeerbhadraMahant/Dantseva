@@ -1,3 +1,4 @@
+import { todayInClinicTimezone, toISODate } from "@/lib/today";
 import type { Translator } from "@/lib/i18n/translate-client";
 import type { Locale } from "@/lib/i18n/config";
 import { formatShortDate } from "@/lib/format";
@@ -44,7 +45,7 @@ export function CaseSchedule({ t, locale, patientId, todayIso, events }: {
                   <td className={td}>
                     <Tag tone={EVENT_TONE[e.status] ?? "neutral"}>{status(e)}</Tag>
                     {e.status === "done" && e.completed_at && (
-                      <span className="num ml-1.5 text-[12px]">{formatShortDate(e.completed_at, locale)}</span>
+                      <span className="num ml-1.5 text-[12px]">{formatShortDate(toISODate(todayInClinicTimezone(new Date(e.completed_at))), locale)}</span>
                     )}
                   </td>
                   <td className={`${td} text-right`}>

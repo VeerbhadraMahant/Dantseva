@@ -9,6 +9,7 @@ import { buttonPrimary, buttonSecondary, chipClass, inputClass, labelClass } fro
 import { PROBLEM_CODES, RETAINER_CODES, angleLabel, applianceLabel, phaseLabel, problemLabel, retainerLabel } from "@/components/case/labels";
 import { useT } from "@/lib/i18n/provider";
 import { defaultRecallWeeks, type CasePhase } from "@/lib/ortho";
+import { todayInClinicTimezone, toISODate } from "@/lib/today";
 
 const PHASES: CasePhase[] = ["consultation", "records", "awaiting_start", "active", "retention", "completed", "discontinued"];
 const ANGLES = ["I", "II_1", "II_2", "III"];
@@ -26,6 +27,7 @@ export function CaseEditor(props: Props) {
   const c = props.mode === "edit" ? props.value : null;
   const [phase, setPhase] = useState<string>(c?.phase ?? "consultation");
   const [appliance, setAppliance] = useState(c?.appliance_type ?? props.applianceOptions[0] ?? "metal_braces");
+  const [debond, setDebond] = useState(c?.debond_date ?? "");
   const [recall, setRecall] = useState(String(c?.recall_weeks ?? defaultRecallWeeks(appliance)));
   const [recallTouched, setRecallTouched] = useState(false);
   const [, startSubmit] = useTransition();
@@ -71,8 +73,12 @@ export function CaseEditor(props: Props) {
       <form onSubmit={onSubmit} className="mt-4 grid gap-x-3 gap-y-4 sm:grid-cols-2 lg:grid-cols-3" noValidate>
         <div>
           <label htmlFor="case-phase" className={labelClass}>{t("patientDetail.editor.phase")}</label>
-          <select id="case-phase" name="phase" value={phase} onChange={(e) => setPhase(e.target.value)} className={inputClass}>
-            {PHASES.map((p) => <option key={p} value={p}>{phaseLabel(p, t)}</option>)}
+          <select id="case-phase" name="phase" value={phase} onChange={(e) => {
+            setPhase(e.target.value);
+            // Retention checks are anchored on the debond date, so it must exist.
+            if (e.target.value === "retention" && !debond) setDebond(toISODate(todayInClinicTimezone()));
+          }} className={inputClass}>
+            {PHASES.filter((p) => c || (p !== "completed" && p !== "discontinued")).map((p) => <option key={p} value={p}>{phaseLabel(p, t)}</option>)}
           </select>
         </div>
         <div>
@@ -104,7 +110,7 @@ export function CaseEditor(props: Props) {
 
         {field("consultationDate", t("patientDetail.editor.consultationDate"), { type: "date", defaultValue: c?.consultation_date ?? "" })}
         {field("startDate", t("patientDetail.editor.startDate"), { type: "date", defaultValue: c?.start_date ?? "" })}
-        {field("debondDate", t("patientDetail.editor.debondDate"), { type: "date", defaultValue: c?.debond_date ?? "" })}
+        {field("debondDate", t("patientDetail.editor.debondDate"), { type: "date", value: debond, onChange: (e) => setDebond(e.target.value), required: phase === "retention" })}
         {closed && field("closedDate", t("patientDetail.editor.closedDate"), { type: "date", defaultValue: c?.closed_date ?? "" })}
 
         {select("angleClass", t("patientDetail.editor.angle"), ANGLES.map((a) => ({ value: a, label: angleLabel(a, t) })), c?.angle_class ?? "")}

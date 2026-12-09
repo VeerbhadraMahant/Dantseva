@@ -107,6 +107,7 @@ const ERROR_KEYS: [RegExp, MessageKey][] = [
   [/name_required/, "patientDetail.error.nameRequired"],
   [/appliance_required/, "patientDetail.error.applianceRequired"],
   [/discontinued_reason_required/, "patientDetail.error.discontinuedReason"],
+  [/debond_required/, "patientDetail.error.debondRequired"],
   [/case_not_found|patient_not_found/, "patientDetail.error.caseNotFound"],
   [/patients_clinic_card_no_uniq/, "patients.error.duplicateCardNo"],
 ];
@@ -148,6 +149,26 @@ async function careEventsFor(supabase: Supabase, anchors: { startDate: string | 
     template_item_id: e.templateItemId, name: e.name, kind: e.kind,
     due_from: toISODate(e.dueFrom), due_to: toISODate(e.dueTo), skipped_reason: e.skippedReason,
   }));
+}
+
+/**
+ * A retainer check attended: complete the earliest open retention event whose window has opened by the visit date.
+ * Best effort; the visit is already saved, so a failure here is logged and staff can still tap Mark done.
+ */
+async function completeRetentionEvent(supabase: Supabase, caseId: string, visitDate: string): Promise<void> {
+  const { data, error } = await supabase.from("care_events")
+    .select("id, due_from, schedule_template_items!inner(code)")
+    .eq("case_id", caseId).is("completed_at", null).is("skipped_reason", null)
+    .like("schedule_template_items.code", "retention_%").lte("due_from", visitDate)
+    .order("due_from", { ascending: true }).limit(1);
+  const event = data?.[0];
+  if (error || !event) {
+    if (error) console.error("completeRetentionEvent lookup:", error);
+    return;
+  }
+  const { error: updateError } = await supabase.from("care_events")
+    .update({ completed_at: `${visitDate}T05:00:00.000Z` }).eq("id", event.id).is("completed_at", null);
+  if (updateError) console.error("completeRetentionEvent update:", updateError);
 }
 
 const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
@@ -245,6 +266,9 @@ export async function recordVisit(patientId: string, caseId: string, formData: F
     });
     // A unique violation on our own idempotency key means an earlier attempt already stored this visit.
     if (error && !isDuplicateRequest(error, clientRequestId)) return { error: mapError(error, t) };
+
+    // A replayed duplicate was handled by the first attempt; do not complete a second event.
+    if (!error && v.visitType === "retainer_check") await completeRetentionEvent(supabase, caseId, visitDate);
 
     revalidatePatientViews(patientId);
     return { error: null };
@@ -351,9 +375,12 @@ export async function saveCase(caseId: string, expectedUpdatedAt: string, formDa
     const reason = fields.discontinuedReason === undefined ? c.discontinued_reason : fields.discontinuedReason;
     if (fields.phase === "discontinued" && !reason?.trim()) return { error: t("patientDetail.error.discontinuedReason") };
 
+    const debondDate = fields.debondDate === undefined ? c.debond_date : fields.debondDate;
+    // Retention checks hang off the debond date; without it the patient would vanish from every list.
+    if (fields.phase === "retention" && !debondDate) return { error: t("patientDetail.error.debondRequired") };
     const careEvents = await careEventsFor(supabase, {
       startDate: fields.startDate === undefined ? c.start_date : fields.startDate,
-      debondDate: fields.debondDate === undefined ? c.debond_date : fields.debondDate,
+      debondDate,
     });
     const { error } = await supabase.rpc("save_case", {
       p_case_id: caseId, p_expected_updated_at: expectedUpdatedAt, p_changes: caseJson(fields), p_care_events: careEvents,
@@ -371,6 +398,10 @@ export async function openCase(patientId: string, formData: FormData): Promise<A
   const fields = parseCaseForm(formData);
   if (!fields) return { error: t("patientDetail.error.invalidInput") };
   if (!fields.applianceType) return { error: t("patientDetail.error.applianceRequired") };
+  if (fields.phase === "retention" && !fields.debondDate) return { error: t("patientDetail.error.debondRequired") };
+  if ((fields.phase === "completed" || fields.phase === "discontinued") && !fields.closedDate) {
+    fields.closedDate = toISODate(todayInClinicTimezone());
+  }
 
   const cookieStore = await cookies();
   if (isDemoActive(cookieStore)) {

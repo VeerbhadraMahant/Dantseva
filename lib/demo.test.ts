@@ -19,6 +19,16 @@ describe("isDemoSession", () => {
     expect(isDemoSession(cookie())).toBe(false);
   });
 
+  it("refuses demo mode on a Vercel production deployment", () => {
+    vi.stubEnv("DEMO_MODE", "1");
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "");
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(isDemoSession(cookie("1"))).toBe(false);
+    expect(isDemoSession(cookie())).toBe(false);
+    err.mockRestore();
+  });
+
   it("honours the cookie when DEMO_MODE=1", () => {
     vi.stubEnv("DEMO_MODE", "1");
     vi.stubEnv("NEXT_PUBLIC_SUPABASE_URL", "https://abc.supabase.co");

@@ -1,4 +1,4 @@
-# MatruSetu glossary (English / Hindi / Marathi)
+# Dantseva glossary (English / Hindi / Marathi)
 
 Use these exact terms everywhere so the same concept never has two names on
 screen. If a term you need is missing, add a row here in the same change.

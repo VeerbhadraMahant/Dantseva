@@ -87,7 +87,7 @@ export function CommandPalette({ isDemo = false }: { isDemo?: boolean }) {
       let req = createClient().from("patients").select("id, name, phone, clinic_patient_no").eq("status", "active");
       if (like.trim()) {
         const clauses = [`name.ilike.%${like}%`, `clinic_patient_no.ilike.%${like}%`];
-        if (digits.length >= 3) clauses.push(`phone.ilike.%${digits}%`);
+        if (digits.length >= 3) clauses.push(`phone.ilike.%${digits}%`, `guardian_phone.ilike.%${digits}%`);
         req = req.or(clauses.join(","));
       }
       req

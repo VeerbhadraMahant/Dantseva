@@ -606,6 +606,7 @@ function buildCase(patientId: string, input: DemoCaseInput, today: Date): DemoCa
   if (!appliance) throw new Error("appliance_required");
   const phase = input.phase ?? "consultation";
   if (phase === "discontinued" && !clean(input.discontinuedReason)) throw new Error("discontinued_reason_required");
+  if (phase === "retention" && !input.debondDate) throw new Error("debond_required");
   const now = new Date().toISOString();
   const record: DemoCaseRecord = {
     id: nextId("c"), patientId, phase, applianceType: appliance,
@@ -685,6 +686,7 @@ export function saveDemoCase(caseId: string, changes: Partial<DemoCaseInput>, ex
   assertCaseChecks(merged);
   const closed = !isOpenPhase(merged.phase);
   if (merged.phase === "discontinued" && !clean(merged.discontinuedReason)) throw new Error("discontinued_reason_required");
+  if (merged.phase === "retention" && !merged.debondDate) throw new Error("debond_required");
   if (!closed && store.cases.some((o) => o.id !== c.id && o.patientId === c.patientId && isOpenPhase(o.phase))) throw duplicateOpenCase();
   merged.closedDate = closed ? merged.closedDate || iso(today) : null;
   if (merged.phase !== "discontinued") merged.discontinuedReason = null;
@@ -733,6 +735,13 @@ export function recordDemoVisit(caseId: string, v: DemoVisitInput, clientRequest
     if (v.visitType === "debond") c.debondDate = visitDate;
     c.updatedAt = new Date().toISOString();
     store.careEvents.push(...newCareEvents(c, store.careEvents, today));
+  }
+
+  if (v.visitType === "retainer_check") {
+    const due = store.careEvents
+      .filter((e) => e.caseId === c.id && e.templateItemId.startsWith("retention_") && !e.completedAt && !e.skippedReason && e.dueFrom <= visitDate)
+      .sort((a, b) => a.dueFrom.localeCompare(b.dueFrom))[0];
+    if (due) due.completedAt = `${visitDate}T05:00:00.000Z`;
   }
 
   const id = nextId("v");

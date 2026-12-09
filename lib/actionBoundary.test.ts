@@ -1,7 +1,7 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { classifyError } from "./offlineQueue";
 import { messages } from "./i18n/messages";
-import { patientFieldErrors } from "./actionBoundary";
+import { genericError, patientFieldErrors } from "./actionBoundary";
 
 describe("patientFieldErrors", () => {
   it("accepts the allowed sexes and ordinary text", () => {
@@ -19,5 +19,24 @@ describe("generic error copy", () => {
     for (const key of ["common.error.generic", "settings.error.saveFailed", "patients.error.createFailed"]) {
       expect(classifyError(messages[locale][key])).toBe("permanent");
     }
+  });
+});
+
+describe("genericError and the offline queue", () => {
+  const t = (key: string) => messages.en[key];
+  const quiet = () => vi.spyOn(console, "error").mockImplementation(() => {});
+  it("returns a transient message for network-type failures in every language", () => {
+    const spy = quiet();
+    for (const locale of ["en", "hi", "mr"] as const) {
+      const tl = (key: string) => messages[locale][key];
+      expect(classifyError(genericError("x", { message: "TypeError: fetch failed" }, tl as never))).toBe("transient");
+      expect(classifyError(genericError("x", { message: "503 Service Unavailable" }, tl as never))).toBe("transient");
+    }
+    spy.mockRestore();
+  });
+  it("keeps permanent database errors permanent", () => {
+    const spy = quiet();
+    expect(classifyError(genericError("x", { message: 'duplicate key value violates unique constraint "x"' }, t as never))).toBe("permanent");
+    spy.mockRestore();
   });
 });

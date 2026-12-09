@@ -6,6 +6,8 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser } from "@/lib/auth";
 import { getT } from "@/lib/i18n/server";
+import { genericError } from "@/lib/actionBoundary";
+import type { MessageKey } from "@/lib/i18n/messages";
 import {
   addDemoDocument,
   assignDemoDocument,
@@ -72,6 +74,14 @@ export async function updateDemoDocumentOcrAction(
   return { error: null };
 }
 
+/** Known plain-English messages raised by the document functions; anything else goes through genericError. */
+function documentRpcError(scope: string, err: { message?: string }, t: (key: MessageKey) => string): string {
+  const message = err.message ?? "";
+  if (/unavailable|not found/i.test(message) && !/already/i.test(message)) return t("documents.error.unavailable");
+  if (/already (belongs|linked)/i.test(message)) return t("documents.error.alreadyLinked");
+  return genericError(scope, err, t);
+}
+
 export async function assignDocument(documentId: string, _prev: ActionResult, formData: FormData): Promise<ActionResult> {
   const me = await getCurrentUser();
   const { t } = await getT();
@@ -97,7 +107,7 @@ export async function assignDocument(documentId: string, _prev: ActionResult, fo
     // The function accepts null; the generated args type marks both parameters non-null.
     p_doc_date: (docDate || null) as string, p_care_event_id: (careEventId || null) as string,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: documentRpcError("assignDocument", error, t) };
 
   revalidatePath("/documents");
   revalidatePath(`/patients/${patientId}`);
@@ -203,7 +213,7 @@ export async function deleteDocument(documentId: string): Promise<ActionResult> 
     .maybeSingle();
 
   if (fetchError) {
-    return { error: fetchError.message };
+    return { error: genericError("deleteDocument lookup", fetchError, t) };
   }
   if (!doc) {
     return { error: t("documents.error.notFound") };
@@ -211,7 +221,8 @@ export async function deleteDocument(documentId: string): Promise<ActionResult> 
 
   if (!doc.storage_path.startsWith(`${me.clinicId}/`)) return { error: "Storage ownership mismatch" };
   const queued = await supabase.rpc("delete_document_queued", { p_document_id: doc.id });
-  if (queued.error || !queued.data) return { error: queued.error?.message ?? "Deletion could not be queued" };
+  if (queued.error) return { error: documentRpcError("deleteDocument", queued.error, t) };
+  if (!queued.data) return { error: t("documents.error.deleteFailed") };
   let cleanupError: string | null = null;
   try {
     if (await removeStorageObject(supabase, queued.data)) throw new Error("Storage removal not confirmed");

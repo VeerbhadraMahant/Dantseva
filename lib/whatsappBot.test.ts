@@ -80,6 +80,7 @@ describe("handleIncomingWhatsAppMessage", () => {
     const q = {
       select: () => q,
       eq: vi.fn(() => q),
+      or: vi.fn(() => q),
       order: () => q,
       single: async () => ({ data: { name: "Clinic" }, error: null }),
       limit: vi.fn(async () => ({ data: rows, error: null })),
@@ -105,7 +106,7 @@ describe("handleIncomingWhatsAppMessage", () => {
     const res = await handle({ phone: "+91 98765 43210", messageText: "1" });
     expect(res.success).toBe(false);
     expect(res.patientId).toBe("");
-    expect(q.eq).toHaveBeenCalledWith("phone_digits", "9876543210");
+    expect(q.or).toHaveBeenCalledWith("phone_digits.eq.9876543210,guardian_phone_digits.eq.9876543210");
     expect(warn.mock.calls.flat().join(" ")).not.toContain("9876543210");
     warn.mockRestore();
   });
@@ -122,6 +123,28 @@ describe("handleIncomingWhatsAppMessage", () => {
     expect(res.replyText).toContain("call your clinic");
     expect(err).toHaveBeenCalled();
     err.mockRestore();
+  });
+
+  it("matches a guardian phone and logs against that minor", async () => {
+    const { q, insert } = mockAdmin([{ id: "ravi", name: "Ravi", clinic_id: "c1", person_id: "p3", status: "active" }]);
+    const handle = await load();
+    const res = await handle({ phone: "9876543210", messageText: "1" });
+    expect(q.or).toHaveBeenCalledWith(expect.stringContaining("guardian_phone_digits.eq.9876543210"));
+    expect(res.patientId).toBe("ravi");
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ patient_id: "ravi", outcome: "will_visit" }));
+  });
+
+  it("writes nothing when a parent-patient and a minor child share the number", async () => {
+    const { insert } = mockAdmin([
+      { id: "asha", name: "Asha", clinic_id: "c1", person_id: "p1", status: "active" },
+      { id: "ravi", name: "Ravi", clinic_id: "c1", person_id: "p3", status: "active" },
+    ]);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const handle = await load();
+    const res = await handle({ phone: "9876543210", messageText: "1" });
+    expect(res.success).toBe(false);
+    expect(insert).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("does not act when the phone matches different people in the same clinic", async () => {
@@ -142,7 +165,7 @@ describe("handleIncomingWhatsAppMessage", () => {
     const { q } = mockAdmin([{ id: "a", name: "A", clinic_id: "c1", status: "active" }]);
     const handle = await load();
     await handle({ phone: "+91-98765-43210", messageText: "hello" });
-    expect(q.eq).toHaveBeenCalledWith("phone_digits", "9876543210");
+    expect(q.or).toHaveBeenCalledWith("phone_digits.eq.9876543210,guardian_phone_digits.eq.9876543210");
   });
 
   it("picks the newest active record of a returning patient in the same clinic", async () => {

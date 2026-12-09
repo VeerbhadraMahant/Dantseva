@@ -134,6 +134,9 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
         risk: r.risk,
         overdueItems: overdue.map((e) => e.name),
         overdueDays: daysOverdue(r, today) ?? 0,
+        visitLateDays: r.nextVisitDate && daysBetween(parseLocalDate(r.nextVisitDate), today) > 0
+          ? daysBetween(parseLocalDate(r.nextVisitDate), today) : null,
+        noVisitBooked: !r.nextVisitDate && !!r.openCase && r.risk !== "on_track",
         noAnswerStreak: r.noAnswerStreak,
         attempts30d: summary?.attempts30d ?? 0,
         contactedToday: summary?.contactedToday ?? false,

@@ -124,7 +124,8 @@ export async function handleIncomingWhatsAppMessage({
     // phone_digits is the last 10 digits of patients.phone, so formatting ("+91-98765 43210") does not matter.
     const last10 = phone.replace(/\D/g, "").slice(-10);
     if (last10.length < 10) return unknownSender("Invalid phone number");
-    patientQuery = patientQuery.eq("phone_digits", last10);
+    // A minor's contact number is the guardian's, so match either column.
+    patientQuery = patientQuery.or(`phone_digits.eq.${last10},guardian_phone_digits.eq.${last10}`);
   } else {
     return {
       success: false,

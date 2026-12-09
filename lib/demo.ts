@@ -8,8 +8,19 @@ export const DEMO_COOKIE = "dantseva_demo";
 export const DEMO_EMAIL = "demo.doctor@dantseva.test";
 export const DEMO_PASSWORD = "DemoClinic123!";
 
+let warnedProduction = false;
+
 export function isDemoModeEnabled(): boolean {
-  return process.env.DEMO_MODE === "1";
+  if (process.env.DEMO_MODE !== "1") return false;
+  // Hardcoded demo credentials must never work on a real deployment. Local production builds (e2e) leave VERCEL_ENV unset.
+  if (process.env.VERCEL_ENV === "production") {
+    if (!warnedProduction) {
+      warnedProduction = true;
+      console.error("DEMO_MODE=1 is ignored because VERCEL_ENV is production.");
+    }
+    return false;
+  }
+  return true;
 }
 
 export function isSupabaseConfigured(): boolean {

@@ -49,7 +49,7 @@ export async function HeroCard({ counts, totalActive }: { counts: Record<Section
 
       <div className="mt-4 flex flex-col gap-3 border-t border-white/20 pt-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="-mx-3 flex flex-wrap gap-x-2 gap-y-1">
-          <SubStat href="/calls?f=overdue" value={counts.overdue} label={t("today.section.overdue")} dot="bg-[var(--color-ds-overdue-dot)]" />
+          <SubStat href="/calls" value={counts.overdue} label={t("today.section.overdue")} dot="bg-[var(--color-ds-overdue-dot)]" />
           <SubStat value={counts.retentionDue} label={t("today.section.retentionDue")} dot="bg-[var(--color-ds-mist)]" />
           <SubStat value={counts.alignersOut} label={t("today.section.alignersOut")} dot="bg-[var(--color-ds-risk-dot)]" />
           <SubStat value={counts.waiting} label={t("today.section.waiting")} dot="bg-white" />

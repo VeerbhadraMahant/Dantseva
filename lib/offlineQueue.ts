@@ -130,7 +130,7 @@ export function backoffMs(attempts: number): number {
 export type ErrorClass = "network" | "transient" | "permanent";
 
 const NETWORK_RE = /failed to fetch|fetch failed|networkerror|network request failed|load failed|network connection was lost|econnrefused|econnreset|enotfound|etimedout|offline/i;
-const TRANSIENT_RE = /connection|timed? ?out|timeout|temporarily|unavailable|too many requests|server components render|\b50[0-4]\b/i;
+const TRANSIENT_RE = /connection|timed? ?out|timeout|temporarily|unavailable|too many requests|server components render|\[retry\]|\b50[0-4]\b/i;
 
 /** True when a thrown value looks like "the request never got a response". */
 export function isNetworkError(err: unknown): boolean {

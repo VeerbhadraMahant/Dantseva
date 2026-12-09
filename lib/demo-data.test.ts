@@ -142,6 +142,22 @@ describe("store operations apply the database rules", () => {
     expect(detail.risk.risk).toBe("on_track");
   });
 
+  it("moving to retention needs a debond date and then creates the retention events", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Retain" }, { applianceType: "metal_braces", phase: "active", startDate: iso(-400) });
+    const c = getDemoPatientDetail(id)!.openCase!;
+    expect(() => saveDemoCase(c.id, { phase: "retention" }, c.updated_at)).toThrow("debond_required");
+    saveDemoCase(c.id, { phase: "retention", debondDate: iso(-30) }, c.updated_at);
+    expect(getDemoPatientDetail(id)!.careEvents.filter((e) => e.name.startsWith("Retainer check"))).toHaveLength(5);
+  });
+
+  it("a retainer check visit completes the earliest open retention event", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Retainer Visit" }, { applianceType: "metal_braces", phase: "retention", debondDate: iso(-90) });
+    const caseId = getDemoPatientDetail(id)!.openCase!.id;
+    recordDemoVisit(caseId, { visitType: "retainer_check", visitDate: iso(0) });
+    const done = getDemoStore().careEvents.filter((e) => e.caseId === caseId && e.completedAt).map((e) => e.templateItemId);
+    expect(done).toEqual(["retention_3m"]);
+  });
+
   it("rejects a second open case, then allows one after the first closes", () => {
     const id = addDemoPatient({ ...adult, name: "Synthetic Second" }, { applianceType: "metal_braces" });
     expect(() => openDemoCase(id, { applianceType: "clear_aligners" })).toThrowError(expect.objectContaining({ code: "23505" }));

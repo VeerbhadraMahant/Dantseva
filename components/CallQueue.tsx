@@ -40,6 +40,9 @@ export interface CallRow {
   risk: FollowUpRisk;
   overdueItems: string[];
   overdueDays: number;
+  /** Days past the booked next visit (null when none booked or not yet due). */
+  visitLateDays: number | null;
+  noVisitBooked: boolean;
   noAnswerStreak: number;
   attempts30d: number;
   contactedToday: boolean;
@@ -640,7 +643,7 @@ const CallCard = memo(function CallCard({
               {r.name}
             </Link>
             <span className="num text-[12px] text-[var(--color-charcoal)]">
-              {[r.caseLine, r.phone].filter(Boolean).join(" · ") || t("calls.card.noPhone")}
+              {[r.caseLine, r.phone ?? t("calls.card.noPhone")].filter(Boolean).join(" · ")}
             </span>
           </div>
           <div className="flex flex-wrap gap-1">
@@ -648,6 +651,8 @@ const CallCard = memo(function CallCard({
             {isAtRisk(r.risk) && (
               <Tag tone="warning">{r.noAnswerStreak >= 2 ? t("calls.card.unreachable", { count: r.noAnswerStreak }) : t("calls.card.atRisk")}</Tag>
             )}
+            {r.visitLateDays != null && <Tag tone="warning">{t("calls.card.visitLate", { days: r.visitLateDays })}</Tag>}
+            {r.noVisitBooked && <Tag tone="warning">{t("calls.card.noVisitBooked")}</Tag>}
             {r.overdueItems.length > 0 && (
               <Tag tone="warning">
                 {t("calls.card.overdueItem", { days: r.overdueDays, item: eventName(r.overdueItems[0].split("(")[0].trim(), t) })}

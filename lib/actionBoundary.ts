@@ -21,6 +21,17 @@ export function patientFieldErrors(values: Record<string, string | null | undefi
 
 export const isUuid = (v: unknown): v is string => z.uuid().safeParse(v).success;
 
+/** Marker the offline queue treats as transient whatever the display language. */
+export const RETRYABLE_MARKER = "[retry]";
+const NETWORK_FAILURE_RE = /fetch failed|failed to fetch|econnrefused|econnreset|enotfound|etimedout|timed? ?out|\b50[234]\b/i;
+
+/** Network-type failures (no response, gateway errors, timeouts) as opposed to a rejected request. */
+export function isNetworkFailure(err: unknown): boolean {
+  const message = err instanceof Error ? err.message
+    : typeof err === "object" && err && "message" in err ? String((err as { message: unknown }).message) : String(err ?? "");
+  return NETWORK_FAILURE_RE.test(message);
+}
+
 /**
  * Logs the raw error where only the server sees it and returns the generic translated message.
  * The copy avoids the words the offline queue retries on (connection, timeout, unavailable).
@@ -29,5 +40,5 @@ export function genericError(
   scope: string, err: unknown, t: (key: MessageKey) => string, key: MessageKey = "common.error.generic",
 ): string {
   console.error(`${scope}:`, err);
-  return t(key);
+  return t(isNetworkFailure(err) ? "common.error.retryable" : key);
 }

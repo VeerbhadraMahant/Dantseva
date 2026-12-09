@@ -96,7 +96,7 @@ describe("deleteDocument server action", () => {
     getCurrentUserMock.mockResolvedValue({ role: "doctor", clinicId: "clinic-1", isDemo: false });
     const remove = vi.fn(); const query = { eq: vi.fn().mockReturnThis(), maybeSingle: vi.fn().mockResolvedValue({ data: { id: "d", storage_path: "clinic-1/inbox/file.jpg" }, error: null }) };
     createClientMock.mockResolvedValue({ from: () => ({ select: () => query }), rpc: vi.fn().mockResolvedValue({ error: { message: "transaction failed" } }), storage: { from: () => ({ remove }) } });
-    expect((await deleteDocument("d")).error).toBe("transaction failed"); expect(remove).not.toHaveBeenCalled();
+    expect((await deleteDocument("d")).error).toBe("common.error.generic"); expect(remove).not.toHaveBeenCalled();
   });
   it("treats an already-missing storage object as removed and clears the queue", async () => {
     getCurrentUserMock.mockResolvedValue({ role: "doctor", clinicId: "clinic-1", isDemo: false });
