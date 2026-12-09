@@ -68,9 +68,9 @@ function Card({
   children: React.ReactNode;
 }) {
   return (
-    <div className="pc-glass flex min-h-[148px] flex-col justify-between gap-3 rounded-[22px] p-4 transition-[transform,box-shadow] duration-200 hover:shadow-[0_18px_40px_-20px_rgb(62_42_92/0.35)] motion-safe:hover:-translate-y-0.5">
+    <div className="border border-pc-line bg-pc-card flex min-h-[148px] flex-col justify-between gap-3 rounded-[var(--radius-cards)] p-4 transition-colors">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="text-[12px] font-semibold uppercase tracking-[0.1em] text-pc-muted">{title}</h3>
+        <h3 className="text-[13px] font-semibold text-pc-muted">{title}</h3>
         <span aria-hidden className="text-pc-plum">
           {icon}
         </span>
@@ -103,7 +103,7 @@ export async function ClinicAnalyticsSummary({
       </h2>
 
       {totalActive === 0 ? (
-        <div className="pc-glass rounded-[22px] p-6 text-center">
+        <div className="border border-pc-line bg-pc-card rounded-[var(--radius-cards)] p-6 text-center">
           <Users size={28} className="mx-auto mb-2 text-pc-muted" aria-hidden />
           <p className="text-[15px] font-medium">{t("today.overview.emptyTitle")}</p>
           <p className="mx-auto mt-1 max-w-sm text-[13px] text-pc-muted">

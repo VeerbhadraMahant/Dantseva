@@ -56,7 +56,7 @@ export default async function SettingsPage() {
 
   const settingsContent = !clinic && !me.isDemo ? (
     <div className={`mx-auto max-w-lg space-y-3 p-8 text-center ${card}`}>
-      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-primary-surface)] text-[var(--color-primary)]">
+      <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[var(--color-ds-mist)] text-[var(--color-foreground)]">
         <GearSix size={28} aria-hidden />
       </span>
       <h3 className="text-[18px] font-semibold">{t("settings.demo.title")}</h3>
@@ -134,7 +134,7 @@ export default async function SettingsPage() {
       <div className={pageBody}>
         <section aria-labelledby="doctor-profile-name" className={`${card} p-4 sm:p-5`}>
           <div className="flex items-center gap-3">
-            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-surface)] text-[var(--color-primary)]">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[var(--color-ds-mist)] text-[var(--color-foreground)]">
               <UserCircle size={27} aria-hidden />
             </span>
             <div className="min-w-0 wrap-anywhere">

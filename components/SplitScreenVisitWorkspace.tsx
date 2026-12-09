@@ -152,7 +152,7 @@ export function SplitScreenVisitWorkspace({
       role="dialog"
       aria-modal="true"
       aria-label={t("visits.split.dialogAria")}
-      className="fixed inset-0 z-50 flex flex-col bg-black/60 backdrop-blur-xs"
+      className="fixed inset-0 z-50 flex flex-col bg-[rgb(4_34_44/0.6)]"
     >
       {/* Workspace Header */}
       <header className="flex h-14 items-center justify-between border-b border-[var(--color-border-strong)] bg-[var(--color-rail)] px-4 text-white">
@@ -260,7 +260,7 @@ export function SplitScreenVisitWorkspace({
                     onClick={() => setShowOcr((s) => !s)}
                     className={`h-8 px-2.5 border text-[11px] font-medium flex items-center gap-1.5 ${
                       showOcr
-                        ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
+                        ? "border-[var(--color-ds-mist)] bg-[var(--color-ds-mist)] text-[var(--color-foreground)]"
                         : "border-[var(--color-border)] bg-[var(--color-background)] hover:bg-[var(--color-surface-1)] text-[var(--color-foreground)]"
                     }`}
                   >
@@ -284,11 +284,11 @@ export function SplitScreenVisitWorkspace({
                   <img
                     src={currentDoc.url}
                     alt={t("visits.split.imageAlt")}
-                    className="max-w-full max-h-[70vh] object-contain shadow-md border border-[var(--color-border)] bg-black"
+                    className="max-w-full max-h-[70vh] object-contain border border-[var(--color-border)] bg-black"
                   />
                 </div>
               ) : currentDoc.url ? (
-                <div className="w-full h-full min-h-[400px] border border-[var(--color-border)] bg-white shadow-xs">
+                <div className="w-full h-full min-h-[400px] border border-[var(--color-border)] bg-white ">
                   <iframe
                     src={currentDoc.url}
                     title={t("visits.split.pdfTitle")}
@@ -313,7 +313,7 @@ export function SplitScreenVisitWorkspace({
 
             {/* Collapsible OCR Text Panel Drawer */}
             {showOcr && currentDoc?.ocr_text && (
-              <div className="rounded-xl absolute inset-x-3 bottom-3 top-auto max-h-[45%] border border-[var(--color-border-strong)] bg-[var(--color-background)] shadow-xl p-3 z-10 flex flex-col">
+              <div className="rounded-xl absolute inset-x-3 bottom-3 top-auto max-h-[45%] border border-[var(--color-border-strong)] bg-[var(--color-background)] p-3 z-10 flex flex-col">
                 <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-1.5 mb-2">
                   <span className="text-[12px] font-medium text-[var(--color-foreground)] flex items-center gap-1.5">
                     <FileText size={14} className="text-[var(--color-primary)]" />
@@ -325,7 +325,7 @@ export function SplitScreenVisitWorkspace({
                       onClick={handleCopyOcrToNotes}
                       disabled={!currentDoc.ocr_reviewed_at}
                       title={currentDoc.ocr_reviewed_at ? undefined : "Doctor review required before inserting OCR into notes"}
-                      className="inline-flex items-center gap-1 text-[11px] bg-[var(--color-primary)] text-white px-2 py-0.5 font-medium hover:bg-[var(--color-primary-hover)]"
+                      className="inline-flex items-center gap-1 text-[11px] bg-[var(--color-ds-cyan)] text-[var(--color-pc-ink)] px-2 py-0.5 font-medium [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)]"
                     >
                       {copiedOcr ? <Check size={12} /> : <ClipboardText size={12} />}
                       {copiedOcr ? t("visits.split.ocrCopied") : t("visits.split.ocrInsert")}

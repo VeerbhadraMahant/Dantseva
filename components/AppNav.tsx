@@ -63,7 +63,7 @@ function BrandMark() {
       alt="Dantseva"
       width={36}
       height={36}
-      className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-[0_4px_12px_-4px_rgba(62,42,92,0.4)] border border-white/20"
+      className="h-9 w-9 shrink-0 rounded-xl object-cover"
     />
   );
 }
@@ -116,7 +116,7 @@ function MenuBody({
               type="button"
               onClick={onClose}
               aria-label={t("shell.nav.closeMenu")}
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--color-charcoal)] hover:bg-[var(--color-primary-surface)] hover:text-[var(--color-primary)]"
+              className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--color-charcoal)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-2)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-foreground)]"
             >
               <X size={20} aria-hidden />
             </button>
@@ -130,7 +130,7 @@ function MenuBody({
             onNavigate?.();
             openCommandPalette();
           }}
-          className="mx-4 flex min-h-10 items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-surface-1)] px-3 text-left text-[13px] text-[var(--color-charcoal)] transition-colors hover:border-[var(--color-primary)]"
+          className="mx-4 flex min-h-10 items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-1)] px-3 text-left text-[13px] text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--color-border-strong)]"
         >
           <MagnifyingGlass size={16} aria-hidden />
           <span className="flex-1">{t("shell.nav.findPatient")}</span>
@@ -153,12 +153,12 @@ function MenuBody({
                 aria-describedby={href === "/calls" && callBadge ? callBadgeId : undefined}
                 aria-current={active ? "page" : undefined}
                 title={collapsed ? label : undefined}
-                className={`group/link relative flex min-h-12 items-center rounded-xl text-[15px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
+                className={`group/link relative flex min-h-12 items-center rounded-full text-[15px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
                   collapsed ? "justify-center" : "gap-3 px-3"
                 } ${
                   active
-                    ? "bg-[var(--color-primary)] font-semibold text-white shadow-[0_8px_18px_-10px_rgb(62_42_92/0.7)]"
-                    : "text-[var(--color-charcoal)] hover:bg-[var(--color-primary-surface)] hover:text-[var(--color-primary)]"
+                    ? "bg-[var(--color-ds-mist)] font-semibold text-[var(--color-foreground)]"
+                    : "text-[var(--color-charcoal)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-2)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-foreground)]"
                 }`}
               >
                 <Icon size={20} weight={active ? "fill" : "regular"} aria-hidden />
@@ -176,7 +176,7 @@ function MenuBody({
             aria-expanded={!collapsed}
             aria-label={collapsed ? t("shell.nav.expand") : t("shell.nav.collapse")}
             title={t(collapsed ? "shell.nav.expandTitle" : "shell.nav.collapseTitle", { shortcut: keys.toggle })}
-            className={`mx-3 mt-2 flex min-h-10 items-center rounded-xl text-[13px] text-[var(--color-charcoal)] transition-colors hover:bg-[var(--color-primary-surface)] hover:text-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
+            className={`mx-3 mt-2 flex min-h-10 items-center rounded-xl text-[13px] text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-2)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
               collapsed ? "justify-center" : "gap-3 px-3"
             }`}
           >
@@ -193,7 +193,7 @@ function MenuBody({
           <span
             aria-hidden
             title={collapsed ? userName : undefined}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-primary-surface)] text-[12px] font-semibold text-[var(--color-primary)]"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-ds-mist)] text-[12px] font-semibold text-[var(--color-foreground)]"
           >
             {initials(userName)}
           </span>
@@ -204,7 +204,7 @@ function MenuBody({
           <form action={logoutAndClearQueue}>
             <button
               type="submit"
-              className="flex min-h-9 min-w-9 items-center justify-center rounded-lg text-[var(--color-charcoal)] transition-colors hover:bg-[var(--color-primary-surface)] hover:text-[var(--color-primary)]"
+              className="flex min-h-9 min-w-9 items-center justify-center rounded-lg text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-2)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-foreground)]"
               aria-label={t("shell.nav.signOut")}
               title={t("shell.nav.signOut")}
             >
@@ -259,7 +259,7 @@ export function AppTopBar({
 
   return (
     <>
-      <header className="pc-glass print:hidden sticky top-0 z-30 flex h-16 items-center justify-between gap-3 !rounded-none !border-x-0 !border-t-0 px-3 md:justify-end md:px-6">
+      <header className="print:hidden sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-[var(--color-border)] bg-[var(--color-background)] px-3 md:justify-end md:px-6">
         <div className="flex min-w-0 items-center gap-3 md:hidden">
           <button
             ref={menuButtonRef}
@@ -269,7 +269,7 @@ export function AppTopBar({
             aria-expanded={open}
             aria-controls="app-menu"
             title={t("shell.nav.menu")}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--color-primary-surface)] text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)] hover:text-white"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--color-ds-mist)] text-[var(--color-foreground)] transition-colors"
           >
             <List size={22} weight="bold" aria-hidden />
           </button>
@@ -284,7 +284,7 @@ export function AppTopBar({
           <button
             type="button"
             onClick={openCommandPalette}
-            className="hidden min-h-10 w-72 items-center gap-2 rounded-xl border border-[var(--color-border)] bg-[var(--color-background)] px-3 text-left text-[13px] text-[var(--color-charcoal)] transition-colors hover:border-[var(--color-primary)] md:flex"
+            className="hidden min-h-10 w-72 items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-3 text-left text-[13px] text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--color-border-strong)] md:flex"
           >
             <MagnifyingGlass size={16} aria-hidden />
             <span className="flex-1">{t("shell.nav.findPatient")}</span>
@@ -293,7 +293,7 @@ export function AppTopBar({
           <button
             type="button"
             onClick={openCommandPalette}
-            className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-charcoal)] hover:bg-[var(--color-primary-surface)] hover:text-[var(--color-primary)] md:hidden"
+            className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-charcoal)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-2)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-foreground)] md:hidden"
             aria-label={t("shell.nav.findPatientShort")}
           >
             <MagnifyingGlass size={21} aria-hidden />
@@ -304,7 +304,7 @@ export function AppTopBar({
               aria-label={t("settings.profile.title")}
               title={t("settings.profile.title")}
               aria-current={isActive(pathname, "/settings") ? "page" : undefined}
-              className="flex size-11 items-center justify-center rounded-full bg-[var(--color-primary-surface)] text-[12px] font-semibold text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary)] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] aria-[current=page]:ring-2 aria-[current=page]:ring-[var(--color-primary)] md:size-9"
+              className="flex size-11 items-center justify-center rounded-full bg-[var(--color-ds-mist)] text-[12px] font-semibold text-[var(--color-foreground)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] aria-[current=page]:ring-2 aria-[current=page]:ring-[var(--color-primary)] md:size-9"
             >
               {initials(userName)}
             </Link>
@@ -312,7 +312,7 @@ export function AppTopBar({
             <span
               aria-hidden
               title={userName}
-              className="hidden size-9 items-center justify-center rounded-full bg-[var(--color-primary-surface)] text-[12px] font-semibold text-[var(--color-primary)] sm:flex"
+              className="hidden size-9 items-center justify-center rounded-full bg-[var(--color-ds-mist)] text-[12px] font-semibold text-[var(--color-foreground)] sm:flex"
             >
               {initials(userName)}
             </span>
@@ -324,7 +324,7 @@ export function AppTopBar({
       <div
         aria-hidden
         onClick={close}
-        className={`fixed inset-0 z-40 md:hidden print:hidden bg-[rgb(34_27_43/0.32)] backdrop-blur-[2px] transition-opacity duration-300 ${
+        className={`fixed inset-0 z-40 md:hidden print:hidden bg-[rgb(4_34_44/0.4)] transition-opacity duration-200 ${
           open ? "opacity-100" : "pointer-events-none opacity-0"
         }`}
       />
@@ -335,7 +335,7 @@ export function AppTopBar({
         aria-label={t("shell.nav.mainMenu")}
         aria-hidden={!open}
         inert={!open}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col md:hidden print:hidden bg-[var(--color-background)] shadow-[0_24px_60px_-12px_rgb(62_42_92/0.45)] transition-transform duration-300 ease-out ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col md:hidden print:hidden border-r border-[var(--color-border)] bg-[var(--color-background)] transition-transform duration-200 ease-[var(--ease-out)] ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
       >
@@ -378,7 +378,7 @@ export function AppBottomNav() {
   return (
     <nav
       aria-label={t("shell.nav.primary")}
-      className="pc-glass print:hidden fixed inset-x-0 bottom-0 z-20 flex h-[var(--mobile-nav-height)] !rounded-none !border-x-0 !border-b-0 px-1 pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="print:hidden fixed inset-x-0 bottom-0 z-20 flex h-[var(--mobile-nav-height)] border-t border-[var(--color-border)] bg-[var(--color-background)] px-1 pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {MOBILE_NAV_ITEMS.map(({ href, label, short, icon: Icon }) => {
         const active = isActive(pathname, href);
@@ -389,12 +389,12 @@ export function AppBottomNav() {
             prefetch={true}
             aria-current={active ? "page" : undefined}
             className={`flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center text-[11px] leading-tight ${
-              active ? "font-semibold text-[var(--color-primary)]" : "text-[var(--color-charcoal)]"
+              active ? "font-semibold text-[var(--color-foreground)]" : "text-[var(--color-charcoal)]"
             }`}
           >
             <span
               className={`flex h-7 w-12 items-center justify-center rounded-full transition-colors ${
-                active ? "bg-[var(--color-primary-surface)]" : ""
+                active ? "bg-[var(--color-ds-mist)]" : ""
               }`}
             >
               <Icon size={21} weight={active ? "fill" : "regular"} aria-hidden />

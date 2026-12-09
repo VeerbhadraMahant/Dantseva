@@ -16,7 +16,7 @@ function SaveButton({ pending }: { pending: boolean }) {
     <button
       type="submit"
       disabled={pending}
-      className="min-h-10 rounded-[var(--radius-buttons)] bg-[var(--color-primary)] px-3 py-1.5 text-sm font-medium text-[var(--color-primary-foreground)] hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+      className="min-h-10 rounded-full bg-[var(--color-ds-cyan)] px-3 py-1.5 text-sm font-medium text-[var(--color-pc-ink)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] disabled:cursor-not-allowed disabled:opacity-50"
     >
       {pending ? "…" : t("documents.assign.submit")}
     </button>

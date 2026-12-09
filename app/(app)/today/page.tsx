@@ -88,10 +88,8 @@ export default async function TodayPage() {
     <div className="pc-scope min-h-dvh px-4 pb-12 pt-6 md:px-8 md:pt-9">
       <div className="mx-auto max-w-6xl space-y-6">
         <header>
-          <p className="text-[12px] font-semibold uppercase tracking-[0.14em] text-pc-muted">{dateLabel}</p>
-          <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.02em] md:text-[32px]">
-            {t("today.welcome", { name: me.fullName })}
-          </h1>
+          <h1 className="text-[40px] md:text-[44px]">{t("today.welcome", { name: me.fullName })}</h1>
+          <p className="mt-1 text-[14px] text-pc-muted">{dateLabel}</p>
         </header>
 
         {/* Mobile stacks the dashboard. Desktop places the clinic overview alongside the worklist. */}
@@ -128,7 +126,7 @@ export default async function TodayPage() {
                 contactSuccessRate={contactSuccessRate}
                 overdueCount={overdueCount}
                 deliveriesThisMonth={deliveriesThisMonth}
-              /> : <p role="alert" className="pc-glass rounded-[22px] p-4">{t("today.activityUnavailable")}</p>}
+              /> : <p role="alert" className="rounded-[var(--radius-cards)] border border-pc-line bg-pc-card p-4">{t("today.activityUnavailable")}</p>}
             </div>
             <div className="order-5">
               <UpcomingDeliveries items={deliveries.slice(0, 5)} total={deliveries.length} />

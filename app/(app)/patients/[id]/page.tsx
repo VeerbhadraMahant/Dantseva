@@ -249,11 +249,11 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
           {patient.clinic_patient_no ? <span className="num"> / #{patient.clinic_patient_no}</span> : null}
         </nav>
         <div className={`relative ${card}`}>
-        <div className="flex flex-wrap items-start justify-between gap-4 rounded-t-[var(--radius-cards)] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--color-pc-lilac)_70%,transparent)_0%,transparent_55%)] p-5">
+        <div className="flex flex-wrap items-start justify-between gap-4 rounded-t-[var(--radius-cards)] p-5">
           <div className="flex min-w-0 items-center gap-4">
             <span
               aria-hidden
-              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--color-primary)] text-[18px] font-semibold text-white"
+              className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[var(--color-ds-mist)] text-[18px] font-semibold text-[var(--color-foreground)]"
             >
               {patient.name
                 .split(/\s+/)

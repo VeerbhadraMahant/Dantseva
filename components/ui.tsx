@@ -44,7 +44,7 @@ export function PageHeader({
   return (
     <header className="mx-auto flex w-full max-w-6xl flex-wrap items-end justify-between gap-3 px-4 pb-2 pt-6 md:px-8 md:pt-9">
       <div className="min-w-0">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.02em] md:text-[30px]">{title}</h1>
+        <h1 className="text-[40px] md:text-[44px]">{title}</h1>
         {meta && <div className="mt-1 text-[13px] text-[var(--color-charcoal)]">{meta}</div>}
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -56,7 +56,7 @@ export function PageHeader({
 export const pageBody = "mx-auto w-full max-w-6xl space-y-5 px-4 pb-12 pt-4 md:px-8";
 
 export const card =
-  "rounded-[var(--radius-cards)] border border-[var(--color-border)] bg-[var(--color-background)] shadow-[0_1px_2px_rgb(34_27_43/0.04),0_10px_30px_-18px_rgb(62_42_92/0.18)]";
+  "rounded-[var(--radius-cards)] border border-[var(--color-border)] bg-[var(--color-background)]";
 
 export function Panel({
   title,
@@ -77,7 +77,7 @@ export function Panel({
         <h2 className="flex items-center gap-2 text-[15px] font-semibold text-[var(--color-foreground)]">
           {title}
           {count !== undefined && (
-            <span className="num rounded-full bg-[var(--color-primary-surface)] px-2 text-[12px] font-semibold leading-5 text-[var(--color-primary)]">
+            <span className="num rounded-full bg-[var(--color-ds-mist)] px-2 text-[12px] font-semibold leading-5 text-[var(--color-foreground)]">
               {count}
             </span>
           )}
@@ -94,32 +94,30 @@ export function Empty({ children }: { children: React.ReactNode }) {
 }
 
 export const buttonPrimary =
-  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[var(--radius-buttons)] bg-[var(--color-primary)] px-4 text-[14px] font-semibold text-[var(--color-primary-foreground)] shadow-[0_6px_16px_-8px_rgb(62_42_92/0.6)] transition-colors hover:bg-[var(--color-primary-hover)] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--color-ds-cyan)] px-5 text-[14px] font-semibold text-[var(--color-pc-ink)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] disabled:cursor-not-allowed disabled:opacity-50";
 export const buttonSecondary =
-  "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-[var(--radius-buttons)] border border-[var(--color-border)] bg-[var(--color-background)] px-4 text-[14px] font-medium text-[var(--color-foreground)] transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-5 text-[14px] font-medium text-[var(--color-foreground)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--color-border-strong)] disabled:cursor-not-allowed disabled:opacity-50";
 
 export const th =
   "sticky top-0 z-[1] border-y border-[var(--color-border)] bg-[var(--color-surface-1)] px-4 py-2.5 text-left text-[12px] font-medium text-[var(--color-charcoal)]";
 export const td = "border-b border-[var(--color-border)]/70 px-4 py-3 align-middle";
-
-
 /** Pill filter chip (use with aria-pressed or role="tab" + aria-selected). */
 export function chipClass(active: boolean): string {
   return `inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors duration-150 ${
     active
-      ? "border-[var(--color-primary)] bg-[var(--color-primary)] text-white"
-      : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-foreground)] hover:border-[var(--color-primary)]"
+      ? "border-[var(--color-ds-mist)] bg-[var(--color-ds-mist)] text-[var(--color-foreground)] font-semibold"
+      : "border-[var(--color-border)] bg-[var(--color-background)] text-[var(--color-foreground)] [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--color-border-strong)]"
   }`;
 }
 
 export function chipCountClass(active: boolean): string {
   return `num rounded-full px-1.5 text-[11px] font-semibold leading-[18px] ${
-    active ? "bg-white/20 text-white" : "bg-[var(--color-primary-surface)] text-[var(--color-primary)]"
+    active ? "bg-white text-[var(--color-foreground)]" : "bg-[var(--color-ds-mist)] text-[var(--color-foreground)]"
   }`;
 }
 
 /** Text input / select base style. */
 export const inputClass =
-  "min-h-11 w-full rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 text-[15px]";
+  "min-h-11 w-full rounded-full border border-[var(--color-border-strong)] bg-[var(--color-background)] px-4 text-[15px]";
 
-export const labelClass = "mb-1.5 block text-[13px] font-medium text-[var(--color-charcoal)]";
+export const labelClass = "mb-1.5 block text-[13px] font-semibold text-[var(--color-charcoal)]";

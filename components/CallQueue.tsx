@@ -244,7 +244,7 @@ export function CallQueue({
                     onClick={() => setSelectedLang(l.code)}
                     className={`min-h-11 min-w-11 rounded-full px-3 text-[13px] font-medium transition-colors ${
                       selectedLang === l.code
-                        ? "bg-[var(--color-primary)] text-white font-semibold"
+                        ? "bg-[var(--color-ds-mist)] text-[var(--color-foreground)] font-semibold"
                         : "text-[var(--color-foreground)] hover:bg-[var(--color-background)]"
                     }`}
                   >
@@ -352,9 +352,9 @@ export function CallQueue({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/50 p-0 sm:p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-[rgb(4_34_44/0.5)] p-0 sm:p-4"
         >
-          <div className="rounded-2xl w-full max-w-lg border border-[var(--color-border-strong)] bg-[var(--color-background)] p-4 shadow-2xl animate-in slide-in-from-bottom duration-150">
+          <div className="ds-pop rounded-[var(--radius-cards)] w-full max-w-lg border border-[var(--color-border-strong)] bg-[var(--color-background)] p-4 animate-in slide-in-from-bottom duration-150">
             <div className="flex items-center justify-between border-b border-[var(--color-border)] pb-3">
               <div className="flex items-center gap-2">
                 {quickLogTarget.channel === "call" ? (
@@ -398,7 +398,7 @@ export function CallQueue({
                         onClick={() => setSelectedLang(l.code)}
                         className={`px-1.5 py-0.5 text-[10px] font-medium border ${
                           selectedLang === l.code
-                            ? "bg-[var(--color-primary)] text-white border-[var(--color-primary)]"
+                            ? "bg-[var(--color-ds-mist)] text-[var(--color-foreground)] border-[var(--color-ds-mist)] font-semibold"
                             : "bg-white text-[var(--color-charcoal)] border-[var(--color-border)] hover:border-black"
                         }`}
                       >
@@ -484,7 +484,7 @@ export function CallQueue({
         <div
           role="region"
           aria-label={t("calls.batch.regionAria")}
-          className="sticky bottom-[var(--mobile-nav-height)] md:bottom-0 z-20 border-t-2 border-[var(--color-primary)] bg-[var(--color-background)] p-3 shadow-2xl animate-in slide-in-from-bottom duration-200"
+          className="sticky bottom-[var(--mobile-nav-height)] md:bottom-0 z-20 border-t-2 border-[var(--color-primary)] bg-[var(--color-background)] p-3 animate-in slide-in-from-bottom duration-200"
         >
           <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -549,9 +549,9 @@ export function CallQueue({
           role="dialog"
           aria-modal="true"
           aria-labelledby="batch-confirm-title"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(4_34_44/0.5)] p-4"
         >
-          <div className="rounded-2xl w-full max-w-md border border-[var(--color-border-strong)] bg-[var(--color-background)] p-5 shadow-2xl space-y-3">
+          <div className="ds-pop rounded-[var(--radius-cards)] w-full max-w-md border border-[var(--color-border-strong)] bg-[var(--color-background)] p-5 space-y-3">
             <h3 id="batch-confirm-title" className="text-[15px] font-bold text-[var(--color-foreground)]">
               {t("calls.batch.confirmTitle")}
             </h3>
@@ -688,7 +688,7 @@ const CallCard = memo(function CallCard({
             <button
               type="button"
               onClick={() => onTriggerCall(r)}
-              className="inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-[var(--color-primary)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)] cursor-pointer"
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-[var(--color-ds-cyan)] px-4 text-[13px] font-semibold text-[var(--color-pc-ink)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] cursor-pointer"
             >
               <Phone size={15} weight="fill" aria-hidden /> {t("calls.card.call")}
             </button>

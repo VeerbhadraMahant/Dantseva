@@ -96,7 +96,7 @@ export function LanguageSwitcher({
 
   const label = t("common.language.change");
   const base =
-    "inline-flex items-center rounded-xl text-[var(--color-charcoal)] transition-colors hover:bg-[var(--color-primary-surface)] hover:text-[var(--color-primary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-60";
+    "inline-flex items-center rounded-xl text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-2)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] disabled:opacity-60";
   const variants: Record<Variant, string> = {
     row: "min-h-11 w-full gap-3 px-3 text-[13px]",
     icon: "mx-auto h-11 w-11 justify-center",
@@ -130,7 +130,7 @@ export function LanguageSwitcher({
             aria-label={t("common.language")}
             onKeyDown={onMenuKeyDown}
             style={{ position: "fixed", zIndex: 70, ...pos }}
-            className="min-w-40 rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] p-1.5 shadow-[0_18px_40px_-12px_rgb(62_42_92/0.35)]"
+            className="ds-pop min-w-40 rounded-[var(--radius-cards)] border border-[var(--color-border)] bg-[var(--color-background)] p-1.5 "
           >
             {LOCALES.map((l) => (
               <li key={l} role="presentation">
@@ -140,10 +140,10 @@ export function LanguageSwitcher({
                   aria-checked={l === locale}
                   lang={l}
                   onClick={() => choose(l)}
-                  className="flex min-h-11 w-full items-center justify-between gap-4 rounded-xl px-3 text-left text-[14px] text-[var(--color-foreground)] hover:bg-[var(--color-primary-surface)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]"
+                  className="flex min-h-11 w-full items-center justify-between gap-4 rounded-full px-4 text-left text-[14px] text-[var(--color-foreground)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-mist)] focus-visible:outline-2 focus-visible:outline-[var(--color-primary)]"
                 >
                   <span className={l === locale ? "font-semibold" : ""}>{LOCALE_NATIVE_NAMES[l]}</span>
-                  {l === locale && <Check size={16} weight="bold" aria-hidden className="text-[var(--color-primary)]" />}
+                  {l === locale && <Check size={16} weight="bold" aria-hidden className="text-[var(--color-foreground)]" />}
                 </button>
               </li>
             ))}

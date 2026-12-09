@@ -131,10 +131,10 @@ export function CommandPalette({ isDemo = false }: { isDemo?: boolean }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center bg-[rgb(34_27_43/0.35)] px-4 pt-[12vh] backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-[rgb(4_34_44/0.4)] px-4 pt-[12vh]"
       onMouseDown={(e) => e.target === e.currentTarget && setOpen(false)}
     >
-      <div role="dialog" aria-modal="true" aria-label={t("shell.palette.ariaLabel")} className="w-full max-w-xl overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] shadow-[0_30px_60px_-20px_rgb(62_42_92/0.45)]">
+      <div role="dialog" aria-modal="true" aria-label={t("shell.palette.ariaLabel")} className="w-full max-w-xl overflow-hidden rounded-[var(--radius-cards)] border border-[var(--color-border)] bg-[var(--color-background)] ">
         <div className="flex items-center gap-2 border-b border-[var(--color-border)] px-4">
           <MagnifyingGlass size={18} className="text-[var(--color-charcoal)]" aria-hidden />
           <input
@@ -168,7 +168,7 @@ export function CommandPalette({ isDemo = false }: { isDemo?: boolean }) {
                 type="button"
                 onMouseEnter={() => setCursor(i)}
                 onClick={() => go(item)}
-                className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3 text-left ${i === cursor ? "bg-[var(--color-primary-surface)] text-[var(--color-primary)]" : ""}`}
+                className={`flex min-h-11 w-full items-center gap-3 rounded-full px-4 text-left ${i === cursor ? "bg-[var(--color-ds-mist)] text-[var(--color-foreground)]" : ""}`}
               >
                 {item.kind === "action" ? (
                   <UserPlus size={16} aria-hidden />

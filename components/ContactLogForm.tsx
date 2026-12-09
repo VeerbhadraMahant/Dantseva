@@ -27,7 +27,7 @@ function ContactFields({ logged }: { logged: boolean }) {
       </select>
       <button
         type="submit"
-        className="ml-2 min-h-10 rounded-xl bg-[var(--color-primary)] px-4 text-[13px] font-semibold text-white transition-colors hover:bg-[var(--color-primary-hover)] disabled:cursor-wait disabled:opacity-60"
+        className="ml-2 min-h-10 rounded-full bg-[var(--color-ds-cyan)] px-4 text-[13px] font-semibold text-[var(--color-pc-ink)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] disabled:cursor-wait disabled:opacity-60"
       >
         {logged ? t("calls.log.done") : t("calls.log.submit")}
       </button>

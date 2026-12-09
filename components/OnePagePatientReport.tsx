@@ -107,7 +107,7 @@ export function OnePagePatientReport({
   return (
     <div data-print-mode={printMode} className="min-h-screen bg-[var(--color-surface-1)]/60 text-[var(--color-foreground)] py-6 px-3 sm:px-6 print:min-h-0 print:p-0 print:bg-white">
       {/* Top Floating Control Bar (Screen Only) */}
-      <div className="max-w-5xl mx-auto mb-4 flex flex-wrap items-center justify-between gap-3 bg-[var(--color-background)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 shadow-xs print:hidden">
+      <div className="max-w-5xl mx-auto mb-4 flex flex-wrap items-center justify-between gap-3 bg-[var(--color-background)] border border-[var(--color-border)] rounded-xl px-4 py-2.5 print:hidden">
         <div className="flex items-center gap-3">
           <Link
             href={`/patients/${patient.id}`}
@@ -135,7 +135,7 @@ export function OnePagePatientReport({
           <button
             type="button"
             onClick={() => handlePrint("summary")}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--color-primary)] text-white px-3.5 py-1.5 text-[12px] font-semibold hover:bg-[var(--color-primary-hover)] transition-colors shadow-xs cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-full bg-[var(--color-ds-cyan)] text-[var(--color-pc-ink)] px-3.5 py-1.5 text-[12px] font-semibold [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] transition-colors cursor-pointer"
           >
             <Printer size={15} weight="bold" />
             <span>{t("reports.dossier.print")}</span>
@@ -154,7 +154,7 @@ export function OnePagePatientReport({
       {shareError && <p role="alert" className="print:hidden">{shareError}</p>}
       <ClinicalPrintSummary patient={patient} visits={visits} careEvents={careEvents} riskFlags={riskFlags} isDemo={isDemo} />
       <div
-        className="rpt-doc print:hidden max-w-5xl mx-auto bg-white border border-[var(--color-border)] shadow-md rounded-2xl p-6 sm:p-8 print:max-w-none print:border-none print:shadow-none print:p-0 print:rounded-none"
+        className="rpt-doc print:hidden max-w-5xl mx-auto bg-white border border-[var(--color-border)] rounded-2xl p-6 sm:p-8 print:max-w-none print:border-none print:shadow-none print:p-0 print:rounded-none"
       >
         {isDemo && <p className="mb-3 rounded border border-amber-300 bg-amber-50 p-2 font-bold text-amber-900">DEMO — synthetic patient data, not for clinical use</p>}
         {/* Document Header: Clinical Authority Banner */}

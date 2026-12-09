@@ -57,7 +57,7 @@ export function MarkDoneButton({
       <dialog
         ref={dialog}
         aria-label={t("patientDetail.markDone.confirmTitle")}
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl border border-[var(--color-border)] bg-[var(--color-background)] p-5 text-left text-[var(--color-foreground)] shadow-xl backdrop:bg-black/60"
+        className="ds-pop m-auto w-[calc(100%-2rem)] max-w-sm rounded-[var(--radius-cards)] border border-[var(--color-border)] bg-[var(--color-background)] p-5 text-left text-[var(--color-foreground)] backdrop:bg-[rgb(4_34_44/0.5)]"
         onClose={() => setError(null)}
       >
         <form action={(data) => startTransition(() => updateCompletion(String(data.get("completedOn")), false))}

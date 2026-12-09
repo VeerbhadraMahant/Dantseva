@@ -8,7 +8,7 @@ const TONE: Record<BadgeTone, string> = {
   risk: "bg-pc-risk-soft text-pc-risk",
   active: "bg-pc-active-soft text-pc-active",
   delivered: "bg-pc-delivered-soft text-pc-delivered",
-  plum: "bg-pc-lilac text-pc-plum",
+  plum: "bg-[var(--color-ds-mist)] text-pc-ink",
 };
 
 const DOT: Record<BadgeTone, string> = {
@@ -16,7 +16,7 @@ const DOT: Record<BadgeTone, string> = {
   risk: "bg-pc-risk",
   active: "bg-pc-active",
   delivered: "bg-pc-delivered",
-  plum: "bg-pc-plum",
+  plum: "bg-[var(--color-ds-ocean)]",
 };
 
 /** `label` is a message key: translate with t(label) in the consuming component. */

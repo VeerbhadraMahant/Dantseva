@@ -339,3 +339,25 @@ h1 {
   .clinical-print-summary p { margin: 1mm 0; }
   .clinical-print-summary a, .clinical-print-summary button { display: none !important; }
 }
+
+/* =========================================================================
+   Signed-in app motion utilities (Task 6b).
+   ds-pop: dialogs and menus enter with opacity + scale 0.96 to 1 (200ms).
+   ds-toast: toasts rise from the bottom edge. Unmount is immediate, which
+   reads as a faster exit than the 200ms entry. Reduced motion: opacity only.
+   ========================================================================= */
+.ds-pop {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.ds-toast {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+@starting-style {
+  .ds-pop { opacity: 0; transform: scale(0.96); }
+  .ds-toast { opacity: 0; transform: translateY(100%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  @starting-style {
+    .ds-pop, .ds-toast { transform: none; }
+  }
+}
