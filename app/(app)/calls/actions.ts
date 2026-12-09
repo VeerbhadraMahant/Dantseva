@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, isDemoActive } from "@/lib/auth";
 import { logDemoBatchContacts, logDemoContact } from "@/lib/demo-data";
 import { isDuplicateRequest } from "@/lib/idempotency";
+import { genericError, isUuid } from "@/lib/actionBoundary";
 import { getT } from "@/lib/i18n/server";
 import type { ContactOutcome } from "@/lib/supabase/enums";
 import type { ActionResult } from "@/app/(app)/patients/[id]/actions";
@@ -29,7 +30,7 @@ function revalidateContactViews(patientId: string) {
 const contactSchema = z.object({
   channel: z.enum(["call", "whatsapp"]),
   outcome: z.enum(["reached", "no_answer", "wrong_number", "will_visit", "refused"]),
-  reason: z.string().optional(),
+  reason: z.string().max(500).optional(),
   // Idempotency key from the offline queue / client (optional, backwards compatible).
   clientRequestId: z.uuid().optional().or(z.literal("")),
 });
@@ -51,6 +52,7 @@ export async function logContact(patientId: string, _prev: ActionResult, formDat
     return { error: null };
   }
 
+  if (!isUuid(patientId)) return { error: t("calls.error.invalid") };
   try {
     const [supabase, me] = await Promise.all([createClient(), getCurrentUser()]);
 
@@ -65,12 +67,12 @@ export async function logContact(patientId: string, _prev: ActionResult, formDat
     });
 
     // Unique violation on our idempotency key = already applied (lost response).
-    if (error && !isDuplicateRequest(error, clientRequestId)) return { error: error.message };
+    if (error && !isDuplicateRequest(error, clientRequestId)) return { error: genericError("contact log", error, t) };
 
     revalidateContactViews(patientId);
     return { error: null };
   } catch (err: unknown) {
-    return { error: err instanceof Error ? err.message : t("calls.error.db") };
+    return { error: genericError("contact log", err, t) };
   }
 }
 
@@ -85,6 +87,9 @@ export async function quickLogContact(
   if (clientRequestId !== undefined && !z.uuid().safeParse(clientRequestId).success) {
     return { error: t("calls.error.invalidRequest") };
   }
+  const input = contactSchema.pick({ channel: true, outcome: true }).extend({ notes: z.string().max(500).optional() })
+    .safeParse({ channel, outcome, notes });
+  if (!input.success) return { error: t("calls.error.invalid") };
   const cookieStore = await cookies();
   const isDemo = isDemoActive(cookieStore);
   if (isDemo) {
@@ -93,6 +98,7 @@ export async function quickLogContact(
     return { error: null };
   }
 
+  if (!isUuid(patientId)) return { error: t("calls.error.invalid") };
   try {
     const [supabase, me] = await Promise.all([createClient(), getCurrentUser()]);
 
@@ -106,12 +112,12 @@ export async function quickLogContact(
       ...(clientRequestId ? { client_request_id: clientRequestId } : {}),
     });
 
-    if (error && !isDuplicateRequest(error, clientRequestId)) return { error: error.message };
+    if (error && !isDuplicateRequest(error, clientRequestId)) return { error: genericError("contact log", error, t) };
 
     revalidateContactViews(patientId);
     return { error: null };
   } catch (err: unknown) {
-    return { error: err instanceof Error ? err.message : t("calls.error.db") };
+    return { error: genericError("contact log", err, t) };
   }
 }
 
@@ -124,7 +130,7 @@ const batchContactSchema = (msg: { none: string; tooMany: string; outcome: strin
     message: msg.outcome,
   }),
   channel: z.enum(["call", "whatsapp"]).default("call"),
-  notes: z.string().optional(),
+  notes: z.string().max(500).optional(),
 });
 
 export async function logBatchContacts(
@@ -160,6 +166,7 @@ export async function logBatchContacts(
     return demoRes;
   }
 
+  if (!valid.patientIds.every(isUuid)) return { error: t("calls.error.batchInvalid"), loggedCount: 0, skippedCount: 0 };
   try {
     const supabase = await createClient();
 
@@ -170,7 +177,7 @@ export async function logBatchContacts(
       .in("id", valid.patientIds);
 
     if (fetchErr) {
-      return { error: fetchErr.message, loggedCount: 0, skippedCount: 0 };
+      return { error: genericError("logBatchContacts", fetchErr, t), loggedCount: 0, skippedCount: 0 };
     }
 
     const patientMap = new Map((patients ?? []).map((p) => [p.id, p]));
@@ -205,7 +212,7 @@ export async function logBatchContacts(
     if (toInsert.length > 0) {
       const { error: insertErr } = await supabase.from("contact_log").insert(toInsert);
       if (insertErr) {
-        return { error: insertErr.message, loggedCount: 0, skippedCount };
+        return { error: genericError("logBatchContacts insert", insertErr, t), loggedCount: 0, skippedCount };
       }
     }
 
@@ -216,7 +223,7 @@ export async function logBatchContacts(
     return { error: null, loggedCount: toInsert.length, skippedCount };
   } catch (err: unknown) {
     return {
-      error: err instanceof Error ? err.message : t("calls.error.db"),
+      error: genericError("logBatchContacts", err, t),
       loggedCount: 0,
       skippedCount: 0,
     };

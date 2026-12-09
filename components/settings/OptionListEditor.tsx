@@ -48,13 +48,13 @@ export function OptionListEditor({
       <p className="text-[13px] text-[var(--color-charcoal)]">{t(kind === "wires" ? "settings.options.wiresHelp" : "settings.options.appliancesHelp")}</p>
       <ul className="flex flex-wrap gap-2" aria-label={t(kind === "wires" ? "settings.panel.wires" : "settings.panel.appliances")}>
         {values.map((v) => (
-          <li key={v} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--color-border)] pl-4 pr-1 text-[14px]">
+          <li key={v} className="inline-flex min-h-11 items-center gap-1 rounded-full border border-[var(--color-border)] pl-4 pr-0 text-[14px]">
             <span className="wrap-anywhere">{show(v)}</span>
             <button
               type="button"
               onClick={() => setValues(values.filter((x) => x !== v))}
               aria-label={t("settings.options.remove", { value: show(v) })}
-              className="flex size-9 items-center justify-center rounded-full text-[18px] leading-none text-[var(--color-charcoal)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-mist)]"
+              className="flex size-11 items-center justify-center rounded-full text-[18px] leading-none text-[var(--color-charcoal)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-mist)]"
             >
               <span aria-hidden>×</span>
             </button>

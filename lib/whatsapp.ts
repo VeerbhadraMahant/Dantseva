@@ -62,33 +62,33 @@ export type MessageTemplates = ReasonTemplates & {
 export const DEFAULT_TEMPLATES: Record<SupportedLanguage, Record<ReminderReason, string>> = {
   en: {
     overdue:
-      "Hello, this is a reminder from {clinic} that {name}'s {item} is now overdue — please visit us at the earliest, or call us to reschedule.",
+      "Hello, this is {clinic}. {name}'s {item} appointment for braces or aligners is overdue. Please visit us at the earliest, or call us to book a new time.",
     due_soon:
-      "Hello, this is a reminder from {clinic} that {name}'s {item} is due soon. Please visit the clinic or call to schedule.",
+      "Hello, a reminder from {clinic}: {name}'s {item} appointment is coming up. Please visit the clinic or call us to confirm a time.",
     at_risk:
-      "Hello, we haven't seen {name} at the clinic in a while. We hope everything is okay — please call us or visit when convenient.",
+      "Hello, we missed {name} at the last appointment at {clinic}. To keep braces or aligner treatment on track, please call us to book a new appointment.",
     lost:
-      "Hello, we haven't seen {name} at the clinic in a while. We hope everything is okay — please call us or visit when convenient.",
+      "Hello, it has been a while since we saw {name} at {clinic}. Treatment and retainer checks depend on regular visits. Please call us to book an appointment.",
   },
   hi: {
     overdue:
-      "नमस्ते, {clinic} से संदेश: {name} जी, आपकी {item} की जांच की नियत तारीख निकल चुकी है। कृपया जल्द से जल्द क्लिनिक आएं या नई तारीख के लिए संपर्क करें।",
+      "नमस्ते, {clinic} से संदेश: {name} जी, ब्रेसेस या अलाइनर की आपकी {item} अपॉइंटमेंट की तारीख निकल चुकी है। कृपया जल्द से जल्द क्लिनिक आएं या नया समय तय करने के लिए संपर्क करें।",
     due_soon:
-      "नमस्ते, {clinic} की ओर से याददिहानी: {name} जी, आपकी {item} की जांच का समय नजदीक है। कृपया क्लिनिक पधारें या जांच का समय तय करने के लिए कॉल करें।",
+      "नमस्ते, {clinic} की ओर से याद दिलाना: {name} जी, आपकी {item} अपॉइंटमेंट का समय नज़दीक है। कृपया क्लिनिक आएं या समय तय करने के लिए कॉल करें।",
     at_risk:
-      "नमस्ते, हम {clinic} से बोल रहे हैं। काफी समय से {name} जी क्लिनिक नहीं आई हैं। आशा है आप और शिशु दोनों स्वस्थ हैं। कृपया अपनी नियमित जांच के लिए जल्द संपर्क करें।",
+      "नमस्ते, {clinic} से संदेश: {name} जी, आप अपनी पिछली अपॉइंटमेंट पर नहीं आ सके। ब्रेसेस या अलाइनर का इलाज समय पर चलता रहे, इसके लिए कृपया कॉल करके नई अपॉइंटमेंट लें।",
     lost:
-      "नमस्ते, {clinic} से आवश्यक सूचना: गर्भावस्था में नियमित जांच {name} जी और शिशु के स्वास्थ्य के लिए अत्यंत आवश्यक है। कृपया कुशलक्षेम व जांच हेतु क्लिनिक से तुरंत संपर्क करें।",
+      "नमस्ते, {clinic} से संदेश: {name} जी, काफ़ी समय से आपका क्लिनिक आना नहीं हुआ है। इलाज और रिटेनर की जाँच के लिए नियमित विज़िट ज़रूरी है। कृपया कॉल करके अपॉइंटमेंट लें।",
   },
   mr: {
     overdue:
-      "नमस्कार, {clinic} कडून संदेश: {name} ताई, आपली {item} तपासणीची मुदत संपली आहे. कृपया लवकरात लवकर क्लिनिकला भेट द्या किंवा नवीन तारीख ठरवण्यासाठी संपर्क करा.",
+      "नमस्कार, {clinic} कडून संदेश: {name}, ब्रेसेस किंवा अलाइनरची आपली {item} अपॉइंटमेंट उलटून गेली आहे. कृपया लवकरात लवकर क्लिनिकला भेट द्या किंवा नवीन वेळ ठरवण्यासाठी संपर्क करा.",
     due_soon:
-      "नमस्कार, {clinic} कडून आठवण: {name} ताई, आपली {item} तपासणीची वेळ जवळ आली आहे. कृपया क्लिनिकला भेट द्या किंवा वेळेचे नियोजन करण्यासाठी संपर्क करा.",
+      "नमस्कार, {clinic} कडून आठवण: {name}, आपली {item} अपॉइंटमेंट जवळ आली आहे. कृपया क्लिनिकला भेट द्या किंवा वेळ ठरवण्यासाठी कॉल करा.",
     at_risk:
-      "नमस्कार, आम्ही {clinic} मधून बोलत आहोत. बऱ्याच दिवसांत {name} ताई क्लिनिकमध्ये आलेल्या नाहीत. आपण व बाळ सुखरूप असाल अशी आशा आहे. कृपया तपासणीसाठी लवकर भेट द्या.",
+      "नमस्कार, {clinic} कडून संदेश: {name}, आपण मागच्या अपॉइंटमेंटला येऊ शकला नाहीत. ब्रेसेस किंवा अलाइनरचे उपचार वेळेवर सुरू राहावेत यासाठी कृपया कॉल करून नवीन अपॉइंटमेंट घ्या.",
     lost:
-      "नमस्कार, {clinic} कडून महत्त्वाची सूचना: गरोदरपणातील वेळेवर तपासणी {name} ताई आणि बाळाच्या आरोग्यासाठी अत्यंत आवश्यक आहे. कृपया तपासणी व सल्ल्यासाठी त्वरित क्लिनिकशी संपर्क साधा.",
+      "नमस्कार, {clinic} कडून संदेश: {name}, बऱ्याच दिवसांत आपण क्लिनिकमध्ये आलेला नाहीत. उपचार आणि रिटेनर तपासणीसाठी नियमित भेटी आवश्यक आहेत. कृपया कॉल करून अपॉइंटमेंट घ्या.",
   },
 };
 

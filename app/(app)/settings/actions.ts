@@ -9,10 +9,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getT } from "@/lib/i18n/server";
 import { setDemoDoctorProfile } from "@/lib/demo-data";
 import { DEFAULT_ORTHO_SCHEDULE } from "@/lib/schedule";
+import { genericError } from "@/lib/actionBoundary";
 
 import type { ActionResult } from "@/app/(app)/patients/[id]/actions";
 
 export type { ActionResult };
+
+/** Logs the raw database error server-side; the user sees a translated message. */
+const saveFailed = (err: unknown, t: Parameters<typeof genericError>[2]) =>
+  genericError("settings", err, t, "settings.error.saveFailed");
 
 /** Doctor-only guard for live clinic settings. */
 async function requireDoctor(t: Awaited<ReturnType<typeof getT>>["t"]): Promise<
@@ -86,7 +91,7 @@ export async function updateClinicDetails(_prev: ActionResult, formData: FormDat
     .update({ name: parsed.data.name, city: parsed.data.city || null, phone: parsed.data.phone || null })
     .eq("id", profile.clinic_id);
 
-  if (updateError) return { error: updateError.message };
+  if (updateError) return { error: saveFailed(updateError, t) };
   revalidatePath("/settings");
   revalidatePath("/patients");
   revalidatePath("/today");
@@ -120,7 +125,7 @@ export async function updateRiskThresholds(_prev: ActionResult, formData: FormDa
     })
     .eq("id", profile.clinic_id);
 
-  if (updateError) return { error: updateError.message };
+  if (updateError) return { error: saveFailed(updateError, t) };
   revalidatePath("/settings");
   revalidatePath("/patients");
   revalidatePath("/today");
@@ -173,7 +178,7 @@ export async function updateMessageTemplates(_prev: ActionResult, formData: Form
     .update({ message_templates: merged as unknown as NonNullable<import("@/lib/supabase/types").Json> })
     .eq("id", profile.clinic_id);
 
-  if (updateError) return { error: updateError.message };
+  if (updateError) return { error: saveFailed(updateError, t) };
   revalidatePath("/settings");
   revalidatePath("/calls");
   return { error: null };
@@ -212,7 +217,7 @@ export async function updateScheduleItem(id: string, formData: FormData): Promis
     .select("id")
     .maybeSingle();
 
-  if (updateError) return { error: updateError.message };
+  if (updateError) return { error: saveFailed(updateError, t) };
   if (!updated) return { error: t("settings.error.scheduleInvalid") };
   revalidatePath("/settings");
   revalidatePath("/patients");
@@ -232,7 +237,8 @@ export async function updateOptionList(kind: "wires" | "appliances", values: str
   if ((kind !== "wires" && kind !== "appliances") || !Array.isArray(values) || values.some((v) => typeof v !== "string")) {
     return { error: t("settings.error.optionsInvalid") };
   }
-  const cleaned = [...new Set(values.map((v) => v.trim()).filter(Boolean))];
+  const cleaned = [...new Map(values.map((v) => v.trim()).filter(Boolean).map((v) => [v.toLowerCase(), v])).values()];
+  if (cleaned.length === 0) return { error: t("settings.error.optionsInvalid") };
   if (cleaned.length > MAX_OPTIONS) return { error: t("settings.error.optionsTooMany", { max: MAX_OPTIONS }) };
   if (cleaned.some((v) => v.length > MAX_OPTION_LENGTH)) {
     return { error: t("settings.error.optionsTooLong", { max: MAX_OPTION_LENGTH }) };
@@ -243,7 +249,7 @@ export async function updateOptionList(kind: "wires" | "appliances", values: str
     .update(kind === "wires" ? { wire_options: cleaned } : { appliance_options: cleaned })
     .eq("id", profile.clinic_id);
 
-  if (updateError) return { error: updateError.message };
+  if (updateError) return { error: saveFailed(updateError, t) };
   revalidatePath("/settings");
   return { error: null };
 }
@@ -272,7 +278,7 @@ export async function inviteStaff(_prev: ActionResult, formData: FormData): Prom
     redirectTo: inviteUrl.toString(),
     data: { dantseva_staff_invite: inviteId },
   });
-  if (inviteError || !invited.user) return { error: inviteError?.message ?? t("settings.error.createAccount") };
+  if (inviteError || !invited.user) return { error: genericError("settings invite", inviteError, t, "settings.error.createAccount") };
   // Supabase may return an existing unconfirmed account. Only attach or clean up a user created by this request.
   if (invited.user.user_metadata?.dantseva_staff_invite !== inviteId) {
     return { error: t("settings.error.inviteExisting") };
@@ -286,7 +292,7 @@ export async function inviteStaff(_prev: ActionResult, formData: FormData): Prom
   });
   if (profileError) {
     await admin.auth.admin.deleteUser(invited.user.id);
-    return { error: profileError.message };
+    return { error: genericError("settings invite profile", profileError, t, "settings.error.createAccount") };
   }
 
   revalidatePath("/settings");
@@ -313,22 +319,21 @@ export async function removeStaff(staffProfileId: string): Promise<ActionResult>
 
   const admin = createAdminClient();
   const { error: deleteError } = await admin.auth.admin.deleteUser(staffProfileId);
-  if (deleteError) return { error: deleteError.message };
+  if (deleteError) return { error: saveFailed(deleteError, t) };
 
   revalidatePath("/settings");
   return { error: null };
 }
 
+/**
+ * Restore the standard thresholds and schedule: existing items (matched by code) are reset including kind,
+ * missing ones are inserted. Items go first and thresholds last, so a failure part-way leaves the thresholds
+ * untouched and running it again finishes the job.
+ */
 export async function applyDefaultOrthoSchedule(): Promise<ActionResult> {
   const { t } = await getT();
   const { supabase, profile, error } = await requireDoctor(t);
   if (error || !profile) return { error };
-
-  const { error: clinicErr } = await supabase
-    .from("clinics")
-    .update({ risk_at_risk_days: 7, risk_lost_days: 30, waiting_start_days: 30 })
-    .eq("id", profile.clinic_id);
-  if (clinicErr) return { error: clinicErr.message };
 
   const { data: template, error: tmplErr } = await supabase
     .from("schedule_templates")
@@ -336,32 +341,41 @@ export async function applyDefaultOrthoSchedule(): Promise<ActionResult> {
     .eq("clinic_id", profile.clinic_id)
     .eq("is_default", true)
     .maybeSingle();
-  if (tmplErr || !template) return { error: tmplErr?.message || t("settings.error.noTemplate") };
+  if (tmplErr) return { error: saveFailed(tmplErr, t) };
+  if (!template) return { error: t("settings.error.noTemplate") };
 
   const items = template.schedule_template_items || [];
-  for (const std of DEFAULT_ORTHO_SCHEDULE) {
+  for (const [index, std] of DEFAULT_ORTHO_SCHEDULE.entries()) {
+    const fields = {
+      name: std.name,
+      kind: std.kind,
+      anchor: std.anchor,
+      offset_start_days: std.offsetStartDays,
+      offset_end_days: std.offsetEndDays,
+      is_critical: std.isCritical,
+      sort_order: (index + 1) * 10,
+    };
     const existing = items.find((it) => it.code === std.code);
-    if (!existing) continue;
-    const { error: itemErr } = await supabase
-      .from("schedule_template_items")
-      .update({
-        name: std.name,
-        anchor: std.anchor,
-        offset_start_days: std.offsetStartDays,
-        offset_end_days: std.offsetEndDays,
-        is_critical: std.isCritical,
-      })
-      .eq("id", existing.id);
-    if (itemErr) return { error: itemErr.message };
+    const { error: itemErr } = existing
+      ? await supabase.from("schedule_template_items").update(fields).eq("id", existing.id)
+      : await supabase.from("schedule_template_items").insert({ ...fields, template_id: template.id, code: std.code });
+    if (itemErr) return { error: saveFailed(itemErr, t) };
   }
 
+  const { error: clinicErr } = await supabase
+    .from("clinics")
+    .update({ risk_at_risk_days: 7, risk_lost_days: 30, waiting_start_days: 30 })
+    .eq("id", profile.clinic_id);
+  if (clinicErr) return { error: saveFailed(clinicErr, t) };
+
   revalidatePath("/settings");
+  revalidatePath("/patients");
   revalidatePath("/today");
   revalidatePath("/calls");
   return { error: null };
 }
 
-export async function resetMessageTemplatesToCertified(): Promise<ActionResult> {
+export async function resetMessageTemplatesToDefaults(): Promise<ActionResult> {
   const { t } = await getT();
   const { supabase, profile, error } = await requireDoctor(t);
   if (error || !profile) return { error };
@@ -376,13 +390,11 @@ export async function resetMessageTemplatesToCertified(): Promise<ActionResult> 
         hi: DEFAULT_TEMPLATES.hi,
         mr: DEFAULT_TEMPLATES.mr,
         default_lang: "en",
-        certified_at: new Date().toISOString(),
-        certified_by: "Clinical Directorate (FOGSI / MoHFW Aligned)",
       },
     })
     .eq("id", profile.clinic_id);
 
-  if (updateError) return { error: updateError.message };
+  if (updateError) return { error: saveFailed(updateError, t) };
   revalidatePath("/settings");
   revalidatePath("/calls");
   return { error: null };

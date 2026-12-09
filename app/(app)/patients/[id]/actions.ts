@@ -21,6 +21,7 @@ import {
   type DemoPatientChanges,
 } from "@/lib/demo-data";
 import { isDuplicateRequest } from "@/lib/idempotency";
+import { genericError, isUuid, patientFieldErrors } from "@/lib/actionBoundary";
 import { phaseAfterVisit, type CasePhase, type VisitType } from "@/lib/ortho";
 import { generateCaseSchedule, type ScheduleTemplateItem } from "@/lib/schedule";
 import { getT } from "@/lib/i18n/server";
@@ -64,6 +65,7 @@ export async function setCareEventCompletion(
     return { error: null, completionToken: undo ? undefined : completedAt };
   }
 
+  if (!isUuid(careEventId) || !isUuid(patientId)) return { error: t("patientDetail.error.markDoneFailed") };
   try {
     const [supabase, me] = await Promise.all([createClient(), getCurrentUser()]);
     const update = supabase.from("care_events")
@@ -75,7 +77,8 @@ export async function setCareEventCompletion(
       .lte("due_from", todayIso);
     const { data, error } = await (undo ? update.eq("completed_at", completedAt) : update.is("completed_at", null))
       .select("id").maybeSingle();
-    if (error || !data) return { error: error?.message ?? t("patientDetail.error.markDoneFailed") };
+    if (error) return { error: genericError("setCareEventCompletion", error, t) };
+    if (!data) return { error: t("patientDetail.error.markDoneFailed") };
 
     revalidatePatientViews(patientId);
     return { error: null, completionToken: undo ? undefined : completedAt };
@@ -90,7 +93,7 @@ export async function setCareEventCompletion(
 
 /**
  * Database and demo-store errors by message; first match wins. Keep "connection" and "unavailable" out of
- * the copy: the offline queue treats those words as retryable.
+ * the copy: the offline queue treats those words as retryable, and anything unmapped is permanent.
  */
 const ERROR_KEYS: [RegExp, MessageKey][] = [
   [/next_visit_required/, "visits.error.nextVisitRequired"],
@@ -105,14 +108,20 @@ const ERROR_KEYS: [RegExp, MessageKey][] = [
   [/appliance_required/, "patientDetail.error.applianceRequired"],
   [/discontinued_reason_required/, "patientDetail.error.discontinuedReason"],
   [/case_not_found|patient_not_found/, "patientDetail.error.caseNotFound"],
-  [/patients_clinic_patient_no_key/, "patients.error.duplicateCardNo"],
+  [/patients_clinic_card_no_uniq/, "patients.error.duplicateCardNo"],
 ];
 
 function mapError(err: unknown, t: (key: MessageKey) => string): string {
   const message = err instanceof Error ? err.message
     : typeof err === "object" && err && "message" in err ? String((err as { message: unknown }).message) : "";
   const hit = ERROR_KEYS.find(([re]) => re.test(message));
-  return hit ? t(hit[1]) : message || t("patientDetail.error.dbConnection");
+  if (hit) return t(hit[1]);
+  const code = typeof err === "object" && err && "code" in err ? String((err as { code: unknown }).code) : "";
+  // Bad dates, enums, ranges and ids: the user's input, not a fault. Never show the database text.
+  if (["22P02", "22007", "22008", "23514"].includes(code) || /violates check constraint|invalid input syntax/.test(message)) {
+    return t("patientDetail.error.invalidInput");
+  }
+  return genericError("patient action", err, t);
 }
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
@@ -209,6 +218,7 @@ export async function recordVisit(patientId: string, caseId: string, formData: F
     return { error: null };
   }
 
+  if (!isUuid(patientId) || !isUuid(caseId)) return { error: t("patientDetail.error.caseNotFound") };
   try {
     const [supabase, me] = await Promise.all([createClient(), getCurrentUser()]);
     const { data: c, error: caseError } = await supabase.from("cases")
@@ -330,12 +340,16 @@ export async function saveCase(caseId: string, expectedUpdatedAt: string, formDa
     return { error: null };
   }
 
+  if (!isUuid(caseId)) return { error: t("patientDetail.error.caseNotFound") };
   try {
     const [supabase, me] = await Promise.all([createClient(), getCurrentUser()]);
     const { data: c, error: caseError } = await supabase.from("cases")
-      .select("patient_id, start_date, debond_date").eq("id", caseId).eq("clinic_id", me.clinicId).maybeSingle();
+      .select("patient_id, start_date, debond_date, discontinued_reason").eq("id", caseId).eq("clinic_id", me.clinicId).maybeSingle();
     if (caseError) return { error: mapError(caseError, t) };
     if (!c) return { error: t("patientDetail.error.caseNotFound") };
+    // The RPC does not check this; the table CHECK would surface as a database message.
+    const reason = fields.discontinuedReason === undefined ? c.discontinued_reason : fields.discontinuedReason;
+    if (fields.phase === "discontinued" && !reason?.trim()) return { error: t("patientDetail.error.discontinuedReason") };
 
     const careEvents = await careEventsFor(supabase, {
       startDate: fields.startDate === undefined ? c.start_date : fields.startDate,
@@ -369,6 +383,10 @@ export async function openCase(patientId: string, formData: FormData): Promise<A
     return { error: null };
   }
 
+  if (!isUuid(patientId)) return { error: t("patientDetail.error.caseNotFound") };
+  if (fields.phase === "discontinued" && !fields.discontinuedReason?.trim()) {
+    return { error: t("patientDetail.error.discontinuedReason") };
+  }
   try {
     const supabase = await createClient();
     const careEvents = await careEventsFor(supabase, { startDate: fields.startDate ?? null, debondDate: fields.debondDate ?? null });
@@ -408,6 +426,11 @@ export async function updatePatient(patientId: string, _prev: ActionResult, form
     if (key === "name" && !value) return { error: t("patientDetail.error.nameRequired") };
     changes[key] = value || null;
   }
+  const dob = changes.dateOfBirth;
+  if (dob && !z.iso.date().safeParse(dob).success) return { error: t("patientDetail.error.dobInvalid") };
+  if (dob && dob > toISODate(todayInClinicTimezone())) return { error: t("patientDetail.error.dobFuture") };
+  const invalid = Object.values(patientFieldErrors(changes))[0];
+  if (invalid) return { error: t(invalid) };
 
   const cookieStore = await cookies();
   if (isDemoActive(cookieStore)) {
@@ -420,6 +443,7 @@ export async function updatePatient(patientId: string, _prev: ActionResult, form
     return { error: null };
   }
 
+  if (!isUuid(patientId)) return { error: t("patientDetail.error.caseNotFound") };
   try {
     const supabase = await createClient();
     const { error } = await supabase.rpc("update_patient", {

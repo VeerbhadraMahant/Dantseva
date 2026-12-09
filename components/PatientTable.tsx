@@ -179,7 +179,11 @@ export function PatientTable({ rows, initialFilter }: { rows: PatientListRow[]; 
           (digits.length >= 3 && (r.contact ?? "").includes(digits)) ||
           (r.clinicNo ?? "").toLowerCase().includes(q)
       )
-      .sort((a, b) => compare(a, b, deferredSort.key) * deferredSort.dir);
+      .sort((a, b) =>
+        // Patients with no next visit stay last in both directions.
+        deferredSort.key === "next" && (a.nextVisit === null || b.nextVisit === null)
+          ? compare(a, b, "next")
+          : compare(a, b, deferredSort.key) * deferredSort.dir);
   }, [rows, deferredQuery, deferredFilter, deferredSort]);
 
   // Reset paging whenever the (deferred) search or filter changes.

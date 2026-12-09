@@ -597,7 +597,7 @@ function assertPatientChecks(store: DemoStoreState, p: DemoPatientRecord): void 
   if (!PATIENT_STATUSES.includes(p.status)) throw Object.assign(new Error("patients_status_check"), { code: "23514" });
   const no = p.clinicPatientNo?.toLowerCase();
   if (no && store.patients.some((o) => o.id !== p.id && o.clinicPatientNo?.toLowerCase() === no)) {
-    throw Object.assign(new Error('duplicate key value violates unique constraint "patients_clinic_patient_no_key"'), { code: "23505" });
+    throw Object.assign(new Error('duplicate key value violates unique constraint "patients_clinic_card_no_uniq"'), { code: "23505" });
   }
 }
 

@@ -1,4 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("server-only", () => ({}));
+vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
+vi.mock("@/lib/demo-data", () => ({ getDemoSnapshot: vi.fn() }));
+
 import type { CaseRow, LatestVisit, OpenEvent, PatientRow } from "@/lib/snapshot";
 import { buildToday } from "./view-model";
 
@@ -58,6 +64,12 @@ describe("buildToday", () => {
     const r = s.overdue.find((x) => x.id === "no-visit")!;
     expect(r.status).toBe("atRisk");
     expect(r.reason).toEqual({ code: "noVisitBooked" });
+  });
+
+  it("reports no visit booked even when an old scheduled event is also overdue", () => {
+    const late: OpenEvent = { ...retention, dueTo: "2026-11-01", status: "overdue" };
+    const r = buildToday([row("both-late", { risk: "at_risk", nextVisitDate: null, openEvents: [late] })], today, clinic);
+    expect(r.overdue[0].reason).toEqual({ code: "noVisitBooked" });
   });
 
   it("shows a patient once, in the first section that claims them", () => {

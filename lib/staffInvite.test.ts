@@ -80,7 +80,7 @@ describe("staff invitation delivery", () => {
 
   it("leaves profiles alone when delivery fails", async () => {
     delivery.mockResolvedValueOnce({ data: { user: null }, error: { message: "SMTP unavailable" } });
-    await expect(submitInvite()).resolves.toEqual({ error: "SMTP unavailable" });
+    await expect(submitInvite()).resolves.toEqual({ error: "settings.error.createAccount" });
     expect(insert).not.toHaveBeenCalled();
   });
 
@@ -99,7 +99,7 @@ describe("staff invitation delivery", () => {
 
   it("cleans up an account created by this request if profile creation fails", async () => {
     insert.mockResolvedValueOnce({ error: { message: "Profile insert failed" } });
-    await expect(submitInvite()).resolves.toEqual({ error: "Profile insert failed" });
+    await expect(submitInvite()).resolves.toEqual({ error: "settings.error.createAccount" });
     expect(deleteUser).toHaveBeenCalledWith(staffId);
   });
 

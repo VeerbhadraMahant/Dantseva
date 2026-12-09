@@ -64,7 +64,7 @@ export function NewPatientForm({ applianceOptions }: { applianceOptions: string[
             <input id="startDate" name="startDate" type="date" className={`${inputClass} num`} />
           </Field>
           <Field id="recallWeeks" label={t("patients.new.recallWeeks")} className="sm:col-span-2">
-            <input id="recallWeeks" name="recallWeeks" type="number" min={1} max={52} value={recall} onChange={(e) => setRecall(e.target.value)} className={`${inputClass} num`} />
+            <input id="recallWeeks" name="recallWeeks" type="number" min={1} max={26} value={recall} onChange={(e) => setRecall(e.target.value)} className={`${inputClass} num`} />
           </Field>
           {appliance === "clear_aligners" && (
             <>

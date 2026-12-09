@@ -129,8 +129,16 @@ export function VisitForm({
   const next = v.next ?? (required && v.date ? addDays(v.date, recallWeeks * 7) : "");
 
   // Submit via onSubmit: React resets uncontrolled fields after an action-prop submit even on error.
+  const [localError, setLocalError] = useState<string | null>(null);
   const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    // The server enforces this too, but a visit queued offline without it could only be discarded on replay.
+    if (required && !next) {
+      setLocalError(t("visits.error.nextVisitRequired"));
+      (e.currentTarget.elements.namedItem("nextVisitDate") as HTMLInputElement | null)?.focus();
+      return;
+    }
+    setLocalError(null);
     const fd = new FormData(e.currentTarget);
     startSubmit(() => formAction(fd));
   };
@@ -179,7 +187,7 @@ export function VisitForm({
           min={v.date}
           required={required}
           aria-describedby={required ? id("next-hint") : undefined}
-          onChange={(e) => set("next", e.target.value)}
+          onChange={(e) => { set("next", e.target.value); setLocalError(null); }}
           className={`${inputClass} num`}
         />
       </div>
@@ -242,8 +250,8 @@ export function VisitForm({
           placeholder={t("visits.form.notesPlaceholder")} className={textareaClass} />
       </div>
 
-      {state.error && (
-        <p role="alert" className="col-span-2 text-[13px] font-semibold text-[var(--color-overdue)]">{state.error}</p>
+      {(localError ?? state.error) && (
+        <p role="alert" className="col-span-2 text-[13px] font-semibold text-[var(--color-overdue)]">{localError ?? state.error}</p>
       )}
 
       <div className="col-span-2">

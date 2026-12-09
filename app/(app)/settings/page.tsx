@@ -8,6 +8,7 @@ import { ScheduleItemRow } from "@/components/settings/ScheduleItemRow";
 import { StaffInviteForm } from "@/components/settings/StaffInviteForm";
 import { RemoveStaffButton } from "@/components/settings/RemoveStaffButton";
 import { OptionListEditor } from "@/components/settings/OptionListEditor";
+import { RestoreDefaultsButton } from "@/components/settings/RestoreDefaultsButton";
 import { MessageTemplatesForm } from "@/components/settings/MessageTemplatesForm";
 import Link from "next/link";
 import { GearSix, UserCircle } from "@phosphor-icons/react/dist/ssr";
@@ -123,6 +124,7 @@ export default async function SettingsPage() {
                 />
               ))}
             </fieldset>
+            {!me.isDemo && <div className="p-4 pt-1"><RestoreDefaultsButton /></div>}
           </Panel>
 
           <div className="space-y-5">

@@ -35,6 +35,7 @@ export default async function PatientReportPage({ params }: { params: Promise<{ 
         contact: contactPhone({ phone: patient.phone, guardianPhone: patient.guardian_phone, dateOfBirth: patient.date_of_birth }, today),
         guardianName: patient.guardian_name,
         risk: risk.risk,
+        status: patient.status,
         clinicName: me.clinicName,
       }}
       caseInfo={c ? {

@@ -1,22 +1,16 @@
-import type { PatientRow } from "@/lib/snapshot";
-import { alignersRunningOut, ageOn, waitingToStart } from "@/lib/ortho";
+import { daysOverdue, type PatientRow } from "@/lib/snapshot";
+import { alignersRunningOut, ageOn, NEXT_VISIT_PHASES, waitingToStart } from "@/lib/ortho";
 import { daysBetween, parseLocalDate } from "@/lib/format";
 import { toISODate } from "@/lib/today";
 import type { RowReason, RowStatus, SectionId, TodaySections, WorklistRow } from "@/components/today/types";
 
 const byName = (a: WorklistRow, b: WorklistRow) => a.name.localeCompare(b.name);
 
-/** Days the oldest overdue item (next visit or scheduled event) is past due, or null. */
-function lateDays(row: PatientRow, today: Date): number | null {
-  const days = [
-    ...(row.nextVisitDate ? [daysBetween(parseLocalDate(row.nextVisitDate), today)] : []),
-    ...row.openEvents.filter((e) => e.status === "overdue").map((e) => daysBetween(parseLocalDate(e.dueTo), today)),
-  ].filter((d) => d > 0);
-  return days.length ? Math.max(...days) : null;
-}
-
 function overdueReason(row: PatientRow, today: Date): RowReason {
-  const days = lateDays(row, today);
+  // A case that needs a next visit and has none is the point of this list, even if an old event is also overdue.
+  const phase = row.openCase?.phase;
+  if (!row.nextVisitDate && phase && NEXT_VISIT_PHASES.includes(phase)) return { code: "noVisitBooked" };
+  const days = daysOverdue(row, today);
   if (days !== null) return { code: "daysLate", days };
   if (!row.nextVisitDate) return { code: "noVisitBooked" };
   return { code: "unreachable", count: row.noAnswerStreak };

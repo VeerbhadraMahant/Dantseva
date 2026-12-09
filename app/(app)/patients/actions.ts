@@ -9,6 +9,7 @@ import { getCurrentUser, isDemoActive } from "@/lib/auth";
 import { generateCaseSchedule, type ScheduleTemplateItem } from "@/lib/schedule";
 import { todayInClinicTimezone, toISODate } from "@/lib/today";
 import { normalizeIndianPhone } from "@/lib/whatsapp";
+import { patientFieldErrors } from "@/lib/actionBoundary";
 import { addDemoPatient, getDemoStore, type DemoCaseInput } from "@/lib/demo-data";
 import { defaultRecallWeeks, validatePatientInput, type CasePhase, type PatientInput } from "@/lib/ortho";
 import { getT } from "@/lib/i18n/server";
@@ -39,11 +40,19 @@ const text = (fd: FormData, key: string): string | null => {
   const v = fd.get(key);
   return typeof v === "string" && v.trim() ? v.trim() : null;
 };
+/** Digits only, or null when the field is empty or not a whole number. */
 const whole = (fd: FormData, key: string): number | null => {
   const v = text(fd, key);
   return v !== null && /^\d+$/.test(v) ? Number(v) : null;
 };
-const isoDate = (v: string | null) => v === null || /^\d{4}-\d{2}-\d{2}$/.test(v);
+/** Empty is fine; otherwise a real calendar date. */
+const isoDate = (v: string | null) => v === null || z.iso.date().safeParse(v).success;
+/** An optional whole-number field whose bounds match the database checks. */
+const outOfRange = (fd: FormData, key: string, min: number, max: number): boolean => {
+  if (text(fd, key) === null) return false;
+  const n = whole(fd, key);
+  return n === null || n < min || n > max;
+};
 
 export async function createPatient(_prev: CreatePatientResult, formData: FormData): Promise<CreatePatientResult> {
   const { t } = await getT();
@@ -64,7 +73,16 @@ export async function createPatient(_prev: CreatePatientResult, formData: FormDa
   const consultationDate = text(formData, "consultationDate");
   const startDate = text(formData, "startDate");
 
-  const keys = validatePatientInput(patient, today);
+  const aligner = applianceType === "clear_aligners";
+  const keys: Record<string, string> = {
+    ...validatePatientInput(patient, today),
+    ...patientFieldErrors({ ...patient }),
+  };
+  if (applianceType.length > 40) keys.applianceType = "patients.error.textLong";
+  if ((text(formData, "alignerBrand")?.length ?? 0) > 100) keys.alignerBrand = "patients.error.textLong";
+  if (outOfRange(formData, "recallWeeks", 1, 26)) keys.recallWeeks = "patients.error.recallWeeks";
+  if (aligner && outOfRange(formData, "alignerTotalTrays", 1, 200)) keys.alignerTotalTrays = "patients.error.alignerTrays";
+  if (aligner && outOfRange(formData, "trayChangeDays", 1, 60)) keys.trayChangeDays = "patients.error.trayChangeDays";
   if (!CREATE_PHASES.includes(phase)) keys.phase = "patients.error.phase";
   if (!applianceType) keys.applianceType = "patients.error.appliance";
   if (!isoDate(consultationDate)) keys.consultationDate = "patients.error.dateInvalid";
@@ -79,7 +97,6 @@ export async function createPatient(_prev: CreatePatientResult, formData: FormDa
   }
 
   const recallWeeks = whole(formData, "recallWeeks") || defaultRecallWeeks(applianceType);
-  const aligner = applianceType === "clear_aligners";
   const caseInput: DemoCaseInput = {
     phase,
     applianceType,
@@ -107,7 +124,7 @@ export async function createPatient(_prev: CreatePatientResult, formData: FormDa
     redirect(`/patients/${id}`);
   };
   const mapError = (message: string, code?: string): CreatePatientResult => {
-    if (code === "23505" && /clinic_patient_no/.test(message)) return { error: t("patients.error.duplicateCardNo") };
+    if (code === "23505" && /card_no_uniq/.test(message)) return { error: t("patients.error.duplicateCardNo") };
     if (message.includes("guardian_required")) return { error: t("patients.error.guardianName") };
     if (message.includes("dob_in_future")) return { error: t("patients.error.dobFuture") };
     if (message.includes("name_required")) return { error: t("patients.error.name") };

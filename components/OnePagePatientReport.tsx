@@ -7,6 +7,7 @@ import { useLocale, useT } from "@/lib/i18n/provider";
 import { formatDate } from "@/lib/format";
 import { careStatusLabel, followUpRiskLabel } from "@/lib/clinicalLabels";
 import { applianceLabel, eventName, phaseLabel, problemLabel, retainerLabel, visitTypeLabel, angleLabel } from "@/components/case/labels";
+import { Tag } from "@/components/ui";
 import type { CasePhase } from "@/lib/ortho";
 
 export interface ReportVisit {
@@ -35,6 +36,8 @@ export interface OnePagePatientReportProps {
     contact: string | null;
     guardianName: string | null;
     risk: string;
+    /** patients.status; the follow-up row is only meaningful while the patient is active. */
+    status: string;
     clinicName?: string;
   };
   /** The open case, or the most recent one; null when the patient has none. */
@@ -57,6 +60,8 @@ export interface OnePagePatientReportProps {
   visits: ReportVisit[];
   careEvents: ReportCareEvent[];
 }
+
+const RISK_TONE: Record<string, "ok" | "warning" | "critical"> = { on_track: "ok", at_risk: "warning", lost: "critical" };
 
 const VISIT_ROWS = 8;
 const EVENT_ROWS = 8;
@@ -145,7 +150,11 @@ export function OnePagePatientReport({ patient, caseInfo, nextVisitDate, isDemo 
             <Row label={t("reports.case.age")}>{patient.age !== null ? t("patientDetail.header.ageYears", { age: patient.age }) : dash}</Row>
             <Row label={t("reports.case.contact")}>{patient.contact || dash}</Row>
             {patient.guardianName && <Row label={t("reports.case.guardian")}>{patient.guardianName}</Row>}
-            <Row label={t("reports.case.followUp")}>{followUpRiskLabel(patient.risk, t)}</Row>
+            {patient.status === "active" && (
+              <Row label={t("reports.case.followUp")}>
+                <Tag tone={RISK_TONE[patient.risk] ?? "neutral"}>{followUpRiskLabel(patient.risk, t)}</Tag>
+              </Row>
+            )}
           </dl>
         </section>
 

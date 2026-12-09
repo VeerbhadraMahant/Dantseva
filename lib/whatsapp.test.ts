@@ -55,9 +55,9 @@ describe("telLink / whatsAppLink", () => {
 
 describe("reminderMessage", () => {
   it("fills the built-in template with the patient and item names", () => {
-    const msg = reminderMessage("Priya", "overdue", "NT scan");
+    const msg = reminderMessage("Priya", "overdue", "Adjustment");
     expect(msg).toContain("Priya");
-    expect(msg).toContain("NT scan");
+    expect(msg).toContain("Adjustment");
   });
 
   it("falls back to 'checkup' when no care event name is given", () => {
@@ -65,19 +65,19 @@ describe("reminderMessage", () => {
   });
 
   it("generates natural Hindi reminder message", () => {
-    const msg = reminderMessage("प्रिया", "overdue", "सोनोग्राफी", undefined, "hi", "मातृत्व क्लिनिक");
+    const msg = reminderMessage("प्रिया", "overdue", "एडजस्टमेंट", undefined, "hi", "मुस्कान क्लिनिक");
     expect(msg).toContain("प्रिया");
-    expect(msg).toContain("सोनोग्राफी");
-    expect(msg).toContain("मातृत्व क्लिनिक");
-    expect(msg).toContain("नियत तारीख निकल चुकी है");
+    expect(msg).toContain("एडजस्टमेंट");
+    expect(msg).toContain("मुस्कान क्लिनिक");
+    expect(msg).toContain("तारीख निकल चुकी है");
   });
 
   it("generates natural Marathi reminder message", () => {
-    const msg = reminderMessage("अनिता", "due_soon", "टीडी इंजेक्शन", undefined, "mr", "सेवा क्लिनिक");
+    const msg = reminderMessage("अनिता", "due_soon", "अलाइनर तपासणी", undefined, "mr", "स्माईल क्लिनिक");
     expect(msg).toContain("अनिता");
-    expect(msg).toContain("टीडी इंजेक्शन");
-    expect(msg).toContain("सेवा क्लिनिक");
-    expect(msg).toContain("तपासणीची वेळ जवळ आली आहे");
+    expect(msg).toContain("अलाइनर तपासणी");
+    expect(msg).toContain("स्माईल क्लिनिक");
+    expect(msg).toContain("अपॉइंटमेंट जवळ आली आहे");
   });
 
   it("uses the clinic's custom template when one is set", () => {
@@ -111,11 +111,11 @@ describe("reminderMessage", () => {
   });
 
   it("generates all 3 language messages at once", () => {
-    const msgs = allLanguageMessages("Sunita", "overdue", "Growth Scan", undefined, "Dantseva Clinic");
+    const msgs = allLanguageMessages("Sunita", "overdue", "Adjustment", undefined, "Dantseva Clinic");
     expect(msgs.en).toContain("Sunita");
     expect(msgs.hi).toContain("Sunita");
     expect(msgs.mr).toContain("Sunita");
-    expect(msgs.hi).toContain("जांच");
-    expect(msgs.mr).toContain("तपासणी");
+    expect(msgs.hi).toContain("अपॉइंटमेंट");
+    expect(msgs.mr).toContain("अपॉइंटमेंट");
   });
 });

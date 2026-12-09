@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useActionState, useTransition } from "react";
-import { updateMessageTemplates, resetMessageTemplatesToCertified, type ActionResult } from "@/app/(app)/settings/actions";
+import { updateMessageTemplates, resetMessageTemplatesToDefaults, type ActionResult } from "@/app/(app)/settings/actions";
 import { ShieldCheck, CheckCircle, ArrowCounterClockwise } from "@phosphor-icons/react";
 import { SubmitButton } from "@/components/SubmitButton";
 import {
@@ -81,7 +81,7 @@ export function MessageTemplatesForm({ templates, readOnly = false }: { template
 
   return (
     <form onSubmit={onSubmit} className="space-y-4">
-      {/* Clinical Lead Review & Certification Status */}
+      {/* Standard wording and restore */}
       <div className="rounded-xl border border-[#128C7E]/40 bg-[#E7F8EE]/60 p-3 text-[12px]">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -99,7 +99,7 @@ export function MessageTemplatesForm({ templates, readOnly = false }: { template
             disabled={readOnly || isResetting}
             onClick={() => {
               startResetTransition(async () => {
-                const res = await resetMessageTemplatesToCertified();
+                const res = await resetMessageTemplatesToDefaults();
                 if (res.error) {
                   setResetNotice(t("settings.templates.resetError", { error: res.error }));
                 } else {
