@@ -6,7 +6,7 @@ import { Phone, WhatsappLogo } from "@phosphor-icons/react";
 import { useT } from "@/lib/i18n/provider";
 import type { Translator } from "@/lib/i18n/translate-client";
 import { ContactLogForm } from "@/components/ContactLogForm";
-import { careEventName } from "@/lib/clinicalLabels";
+import { eventName } from "@/components/case/labels";
 import { Badge, STATUS_BADGE } from "./StatusBadge";
 import { caseLine } from "./labels";
 import { SECTION_IDS, type RowLinks, type RowReason, type SectionId, type TodaySections, type WorklistRow } from "./types";
@@ -28,7 +28,7 @@ function reasonText(r: RowReason, t: Translator): string {
     case "daysLate": return t("today.reason.daysLate", { count: r.days });
     case "noVisitBooked": return t("today.reason.noVisitBooked");
     case "unreachable": return t("today.reason.unreachable", { count: r.count });
-    case "retention": return careEventName(r.name, t);
+    case "retention": return eventName(r.name, t);
     case "lastTray": return t("today.reason.lastTray");
     case "waiting": return t("today.reason.waiting", { count: r.weeks });
   }

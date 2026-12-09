@@ -62,8 +62,3 @@ export function relativeDays(isoDate: string, today: Date, locale: Locale = DEFA
   if (d === -1) return "yesterday";
   return d > 0 ? `in ${d}d` : `${-d}d ago`;
 }
-
-export function formatGravidaPara(gravida: number | null, para: number | null): string {
-  if (gravida === null && para === null) return "—";
-  return `G${gravida ?? "?"}P${para ?? "?"}`;
-}

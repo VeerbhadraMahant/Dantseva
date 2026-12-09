@@ -48,7 +48,7 @@ export const auth = defineArea({
 
     "auth.onboarding.title": "Set up your clinic",
     "auth.onboarding.subtitle":
-      "This creates your clinic and the default ANC schedule template, which you can edit later in Settings.",
+      "This creates your clinic and the default orthodontic schedule, which you can edit later in Settings.",
     "auth.onboarding.clinicName": "Clinic name",
     "auth.onboarding.yourName": "Your name",
     "auth.onboarding.submit": "Create clinic",
@@ -106,7 +106,7 @@ export const auth = defineArea({
 
     "auth.onboarding.title": "अपना क्लिनिक सेट अप करें",
     "auth.onboarding.subtitle":
-      "इससे आपका क्लिनिक और डिफ़ॉल्ट ANC शेड्यूल टेम्पलेट बन जाएगा, जिसे आप बाद में सेटिंग्स में बदल सकते हैं।",
+      "इससे आपका क्लिनिक और डिफ़ॉल्ट ऑर्थोडॉन्टिक शेड्यूल बन जाएगा, जिसे आप बाद में सेटिंग्स में बदल सकते हैं।",
     "auth.onboarding.clinicName": "क्लिनिक का नाम",
     "auth.onboarding.yourName": "आपका नाम",
     "auth.onboarding.submit": "क्लिनिक बनाएँ",
@@ -164,7 +164,7 @@ export const auth = defineArea({
 
     "auth.onboarding.title": "तुमचे क्लिनिक सेट अप करा",
     "auth.onboarding.subtitle":
-      "यामुळे तुमचे क्लिनिक आणि डिफॉल्ट ANC वेळापत्रक टेम्पलेट तयार होईल, जे तुम्ही नंतर सेटिंग्जमध्ये बदलू शकता.",
+      "यामुळे तुमचे क्लिनिक आणि डिफॉल्ट ऑर्थोडॉन्टिक वेळापत्रक तयार होईल, जे तुम्ही नंतर सेटिंग्जमध्ये बदलू शकता.",
     "auth.onboarding.clinicName": "क्लिनिकचे नाव",
     "auth.onboarding.yourName": "तुमचे नाव",
     "auth.onboarding.submit": "क्लिनिक तयार करा",

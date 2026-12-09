@@ -4,7 +4,7 @@ import { useActionState, useRef, useState, useTransition } from "react";
 import { assignDocument, searchPatientsForAssign, getOpenCareEvents, type ActionResult } from "@/app/(app)/documents/actions";
 import { withSuccessToast } from "@/components/Toaster";
 import { useT } from "@/lib/i18n/provider";
-import { careEventName } from "@/lib/clinicalLabels";
+import { eventName } from "@/components/case/labels";
 
 const initialState: ActionResult = { error: null };
 const inputClass =
@@ -116,7 +116,7 @@ export function AssignDocumentForm({ documentId }: { documentId: string }) {
             <option value="">{t("documents.assign.notLinked")}</option>
             {careEvents.map((ce) => (
               <option key={ce.id} value={ce.id ?? ""}>
-                {t("documents.assign.complete", { name: ce.name ? careEventName(ce.name, t) : "" })}
+                {t("documents.assign.complete", { name: ce.name ? eventName(ce.name, t) : "" })}
               </option>
             ))}
           </select>

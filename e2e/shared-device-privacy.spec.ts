@@ -42,21 +42,21 @@ test("a shared browser discards foreign offline drafts and clears the current dr
   const patientPath = `/patients/${PATIENT}`;
   await page.addInitScript(() => {
     addEventListener("pageshow", () => {
-      if (sessionStorage.getItem("qa-check-history") && document.body.innerText.includes("Pooja Deshmukh")) {
+      if (sessionStorage.getItem("qa-check-history") && document.body.innerText.includes("Ishaan Iyer")) {
         sessionStorage.setItem("qa-stale-chart", "1");
       }
     });
   });
   await page.goto(`${patientPath}?history=qa`);
   const chart = await page.goto(patientPath);
-  await expect(page.getByRole("heading", { name: "Pooja Deshmukh", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ishaan Iyer", exact: true })).toBeVisible();
   expect(chart?.headers()["cache-control"]).toContain("no-store");
   const routeData = await page.evaluate(async (path) => {
     const response = await fetch(path, { headers: { RSC: "1" } });
     return {
       cacheControl: response.headers.get("cache-control"),
       contentType: response.headers.get("content-type"),
-      includesPatient: (await response.text()).includes("Pooja Deshmukh"),
+      includesPatient: (await response.text()).includes("Ishaan Iyer"),
     };
   }, patientPath);
   expect(routeData.contentType).toContain("text/x-component");
@@ -78,7 +78,7 @@ test("a shared browser discards foreign offline drafts and clears the current dr
   await page.evaluate(() => sessionStorage.setItem("qa-check-history", "1"));
   await page.goBack();
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
-  await expect(page.getByRole("heading", { name: "Pooja Deshmukh", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Ishaan Iyer", exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => sessionStorage.getItem("qa-stale-chart"))).toBeNull();
   await page.goto(patientPath);
   await expect(page).toHaveURL(/\/login(?:\?|$)/);
@@ -95,17 +95,17 @@ test("the production service worker removes the retired cache and shows the offl
   await expect.poll(() => page.evaluate(() => caches.has("pages"))).toBe(false);
   const patientPath = `/patients/${PATIENT}`;
   await page.goto(patientPath);
-  await expect(page.getByRole("heading", { name: "Pooja Deshmukh", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ishaan Iyer", exact: true })).toBeVisible();
   expect(await page.evaluate(async (path) => Boolean(await caches.match(path)), patientPath)).toBe(false);
 
   await context.setOffline(true);
   try {
     await page.reload();
     await expect(page.getByRole("heading", { name: "You're offline", exact: true })).toBeVisible();
-    await expect(page.getByText("Pooja Deshmukh", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("Ishaan Iyer", { exact: true })).toHaveCount(0);
   } finally {
     await context.setOffline(false);
   }
   await page.goto(patientPath, { waitUntil: "commit" });
-  await expect(page.getByRole("heading", { name: "Pooja Deshmukh", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Ishaan Iyer", exact: true })).toBeVisible();
 });

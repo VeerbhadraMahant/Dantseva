@@ -1,6 +1,6 @@
 import { parseLocalDate } from "./format";
 
-export type CareEventKind = "scan" | "test" | "injection" | "visit" | "records";
+export type CareEventKind = "visit" | "records";
 export type ScheduleAnchor = "start" | "debond";
 
 export interface ScheduleTemplateItem {
@@ -12,6 +12,16 @@ export interface ScheduleTemplateItem {
   offsetStartDays: number;
   offsetEndDays: number;
   isCritical: boolean;
+}
+
+export interface GeneratedCareEvent {
+  templateItemId: string;
+  name: string;
+  kind: CareEventKind;
+  dueFrom: Date;
+  dueTo: Date;
+  /** "past_at_generation" when the whole window had closed before the event was created; nothing to chase. */
+  skippedReason: string | null;
 }
 
 export const DEFAULT_ORTHO_SCHEDULE: Omit<ScheduleTemplateItem, "id">[] = [
@@ -45,69 +55,4 @@ export function generateCaseSchedule(
     events.push({ templateItemId: item.id, name: item.name, kind: item.kind, dueFrom, dueTo, skippedReason: closed ? "past_at_generation" : null });
   }
   return events;
-}
-
-// --- Legacy pregnancy schedule (deprecated; Task 9 deletes everything below) ---
-
-const dateAtWeek = (lmp: Date, weeks: number) => addDays(lmp, Math.round(weeks * 7));
-
-export interface LegacyScheduleTemplateItem {
-  id: string;
-  code: string;
-  name: string;
-  kind: CareEventKind;
-  windowStartWeek: number;
-  windowEndWeek: number;
-  /** e.g. "rh_negative"; null/undefined = applies to everyone */
-  condition: string | null;
-  isCritical: boolean;
-}
-
-export interface LegacyPatientForSchedule {
-  rhNegative: boolean;
-}
-
-export interface GeneratedCareEvent {
-  templateItemId: string;
-  name: string;
-  kind: CareEventKind;
-  dueFrom: Date;
-  dueTo: Date;
-  /**
-   * Set when the item's entire window had already closed before the patient
-   * was registered (a late booking) — there is nothing to chase, so it is
-   * recorded as missed rather than surfaced as "overdue".
-   */
-  skippedReason: string | null;
-}
-
-function itemApplies(item: LegacyScheduleTemplateItem, patient: LegacyPatientForSchedule): boolean {
-  if (item.condition === "rh_negative") return patient.rhNegative;
-  return true;
-}
-
-/** @deprecated Pregnancy schedule; Task 9 deletes it. */
-export function generateSchedule(
-  lmp: Date,
-  template: LegacyScheduleTemplateItem[],
-  patient: LegacyPatientForSchedule,
-  today: Date
-): GeneratedCareEvent[] {
-  const todayUTC = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
-
-  return template
-    .filter((item) => itemApplies(item, patient))
-    .map((item): GeneratedCareEvent => {
-      const dueFrom = dateAtWeek(lmp, item.windowStartWeek);
-      const dueTo = dateAtWeek(lmp, item.windowEndWeek);
-      const windowAlreadyClosed = dueTo.getTime() < todayUTC;
-      return {
-        templateItemId: item.id,
-        name: item.name,
-        kind: item.kind,
-        dueFrom,
-        dueTo,
-        skippedReason: windowAlreadyClosed ? "late_booking" : null,
-      };
-    });
 }

@@ -13,12 +13,11 @@ screen. If a term you need is missing, add a row here in the same change.
   never "दर्ज कर"); Marathi uses "तुम्ही" forms (e.g. "तपासा", "निवडा").
 - **Buttons and labels:** short, verb-first imperatives. Sentence case (Devanagari
   has no case; keep English source in sentence case, not Title Case).
-- **Natural over literal:** clinic staff in India already say "ANC", "OPD",
-  "scan", "BP", "Hb" in Hindi/Marathi speech, so these stay in Latin letters where
+- **Natural over literal:** clinic staff in India already say "OPD",
+  "scan", "X-ray" in Hindi/Marathi speech, so these stay in Latin letters where
   the table says so. Translate the surrounding sentence, not the acronym.
-- **Keep as-is (never translate):** brand names (MatruSetu, WhatsApp), units
-  (mmHg, g/dL, bpm, kg, cm, mg, IU), lab/test abbreviations (Hb, OGTT, HbA1c,
-  TSH, USG), drug names, and numerals. Numbers always use Latin digits (0-9).
+- **Keep as-is (never translate):** brand names (Dantseva, WhatsApp), units
+  (mm, kg, cm, mg), drug names, and numerals. Numbers always use Latin digits (0-9).
 - **Dates:** use `formatDate(iso, locale)` from `lib/format.ts`; never hand-build.
 - **Placeholders:** keep `{name}`, `{count}` etc. exactly; word order may change.
 - **Gender:** the patient is always female; use feminine forms where the
@@ -30,49 +29,26 @@ screen. If a term you need is missing, add a row here in the same change.
 
 | English | Hindi | Marathi | Note |
 |---|---|---|---|
-| MatruSetu | MatruSetu | MatruSetu | Brand, untranslated |
+| Dantseva | Dantseva | Dantseva | Brand, untranslated |
 | WhatsApp | WhatsApp | WhatsApp | Brand, untranslated |
-| ANC (antenatal care) | ANC (प्रसवपूर्व देखभाल) | ANC (प्रसूतीपूर्व काळजी) | Use "ANC" alone in tight UI |
-| Antenatal visit | प्रसवपूर्व जाँच | प्रसूतीपूर्व तपासणी | |
-| Pregnancy | गर्भावस्था | गर्भावस्था | |
-| Pregnant woman / mother | गर्भवती महिला / माँ | गर्भवती महिला / माता | "Mother" in health-card context |
 | Patient | मरीज़ | रुग्ण | Use for the person in the register |
-| LMP (last menstrual period) | LMP (आख़िरी माहवारी की तारीख़) | LMP (शेवटच्या मासिक पाळीची तारीख) | |
-| EDD (expected delivery date) | EDD (प्रसव की अनुमानित तारीख़) | EDD (प्रसूतीची अपेक्षित तारीख) | |
-| Gestational age (GA) | गर्भकालीन आयु (GA) | गर्भावधी (GA) | Show as "{weeks} सप्ताह {days} दिन" / "{weeks} आठवडे {days} दिवस" |
+| Braces | ब्रेसेस | ब्रेसेस | |
+| Clear aligners | क्लियर अलाइनर | क्लियर अलाइनर | |
+| Retainer | रिटेनर | रिटेनर | |
+| Debond | डिबॉन्ड | डीबॉन्ड | Brackets removed at the end of active treatment |
+| Archwire | आर्चवायर | आर्चवायर | |
+| Appointment | अपॉइंटमेंट | अपॉइंटमेंट | |
+| Guardian | अभिभावक | पालक | For patients under 18 |
 | Weeks | सप्ताह | आठवडे | |
 | Days | दिन | दिवस | |
-| Trimester | तिमाही | तिमाही | |
-| First / second / third trimester | पहली / दूसरी / तीसरी तिमाही | पहिली / दुसरी / तिसरी तिमाही | |
-| Gravida | गर्भधारण (G) | गर्भधारणा (G) | Write as "G2P1" |
-| Para | प्रसव संख्या (P) | प्रसूती संख्या (P) | |
-| Gravida/para | G/P | G/P | Keep "G2P1" format |
-| Scan / ultrasound | स्कैन (अल्ट्रासाउंड) | स्कॅन (सोनोग्राफी) | "स्कैन" is the everyday word |
-| Anomaly scan | विसंगति स्कैन (एनोमली स्कैन) | विसंगती स्कॅन (अ‍ॅनोमली स्कॅन) | Say "एनोमली स्कैन" in brackets for clarity |
-| Dating scan | डेटिंग स्कैन | डेटिंग स्कॅन | |
-| Growth scan | ग्रोथ स्कैन (विकास जाँच) | ग्रोथ स्कॅन (वाढीची तपासणी) | |
-| Haemoglobin (Hb) | हीमोग्लोबिन (Hb) | हिमोग्लोबिन (Hb) | Unit g/dL stays |
-| Anaemia | खून की कमी (एनीमिया) | रक्तक्षय (अ‍ॅनिमिया) | |
-| Blood pressure (BP) | रक्तचाप (BP) | रक्तदाब (BP) | Unit mmHg stays |
-| Hypertension | उच्च रक्तचाप | उच्च रक्तदाब | |
-| Pre-eclampsia | प्री-एक्लेम्पसिया | प्री-एक्लेम्पसिया | |
+| Scan / X-ray | स्कैन (एक्स-रे) | स्कॅन (एक्स-रे) | "स्कैन" is the everyday word |
 | Weight | वज़न | वजन | |
 | Height | कद | उंची | |
 | BMI | BMI | BMI | |
-| Foetal heart rate (FHR) | भ्रूण की हृदय गति (FHR) | गर्भातील बाळाच्या हृदयाचे ठोके (FHR) | Unit bpm stays |
-| Foetal movement | भ्रूण की हलचल | बाळाची हालचाल | |
-| Foetus / baby | भ्रूण / शिशु | गर्भ / बाळ | |
-| Glucose test (OGTT) | ग्लूकोज़ जाँच (OGTT) | ग्लुकोज चाचणी (OGTT) | |
 | Blood test | ख़ून की जाँच | रक्त तपासणी | |
 | Urine test | पेशाब की जाँच | लघवी तपासणी | |
 | Lab report | लैब रिपोर्ट | लॅब रिपोर्ट | |
-| Rh negative | Rh नेगेटिव | Rh निगेटिव्ह | |
 | Blood group | ब्लड ग्रुप | रक्तगट | |
-| Anti-D injection | एंटी-D इंजेक्शन | अँटी-D इंजेक्शन | |
-| Tetanus (Td) injection | टिटनेस (Td) इंजेक्शन | धनुर्वात (Td) इंजेक्शन | |
-| Iron and folic acid (IFA) tablets | आयरन-फ़ोलिक एसिड (IFA) की गोलियाँ | आयर्न-फॉलिक अ‍ॅसिड (IFA) गोळ्या | |
-| Calcium | कैल्शियम | कॅल्शियम | |
-| Vitals | वाइटल्स (BP, वज़न आदि) | व्हायटल्स (BP, वजन इ.) | Short label: "वाइटल्स" / "व्हायटल्स" |
 | Visit | विज़िट | भेट | In prose: "जाँच के लिए आना" / "तपासणीसाठी येणे" |
 | Next visit | अगली विज़िट | पुढील भेट | |
 | Follow-up | फ़ॉलो-अप | पाठपुरावा | Hindi staff use "फ़ॉलो-अप" |
@@ -100,14 +76,6 @@ screen. If a term you need is missing, add a row here in the same change.
 | Scan a document (camera) | दस्तावेज़ स्कैन करें | कागदपत्र स्कॅन करा | |
 | Assign to patient | मरीज़ से जोड़ें | रुग्णाशी जोडा | |
 | Case paper | केस पेपर | केस पेपर | |
-| Delivery | प्रसव | प्रसूती | |
-| Normal vaginal delivery (NVD) | सामान्य प्रसव (NVD) | सामान्य प्रसूती (NVD) | |
-| Caesarean (LSCS) | सीज़ेरियन (LSCS) | सिझेरियन (LSCS) | |
-| Birth weight | जन्म के समय वज़न | जन्मावेळचे वजन | |
-| Newborn | नवजात शिशु | नवजात बाळ | |
-| Miscarriage | गर्भपात (मिसकैरेज) | गर्भपात (मिसकॅरेज) | |
-| Close pregnancy | गर्भावस्था बंद करें | गर्भावस्था बंद करा | Ends tracking after delivery/loss |
-| Danger signs | ख़तरे के लक्षण | धोक्याची लक्षणे | |
 | Alert | चेतावनी | सूचना | |
 | Symptoms | लक्षण | लक्षणे | |
 | Medicine / prescription | दवा / पर्चा | औषध / प्रिस्क्रिप्शन | |

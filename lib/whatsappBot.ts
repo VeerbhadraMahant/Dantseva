@@ -24,41 +24,41 @@ export interface BotPromptOptions {
 export function buildAutomatedReminderMessage(opts: BotPromptOptions): string {
   const lang = opts.lang || "en";
   const clinic = opts.clinicName || "Dantseva Clinic";
-  const item = opts.careEventName || (lang === "mr" ? "नियमित तपासणी" : lang === "hi" ? "नियमित जांच" : "ANC checkup");
+  const item = opts.careEventName || (lang === "mr" ? "नियमित तपासणी" : lang === "hi" ? "नियमित जांच" : "appointment");
   const name = opts.patientName;
 
   if (lang === "mr") {
     return (
-      `🏥 *${clinic} - माता व बाल आरोग्य*\n\n` +
-      `नमस्कार *${name}* ताई, आपली *${item}* तपासणीची वेळ जवळ आली आहे. वेळेवर तपासणी माता आणि बाळाच्या निरोगी वाढीसाठी अत्यंत आवश्यक आहे.\n\n` +
+      `*${clinic}*\n\n` +
+      `नमस्कार *${name}*, आपली *${item}* अपॉइंटमेंट जवळ आली आहे. ब्रेसेस किंवा अलाइनरचे उपचार वेळेवर पूर्ण होण्यासाठी नियमित भेटी आवश्यक आहेत.\n\n` +
       `कृपया खालील पर्यायांपैकी क्रमांक टाईप करून उत्तर द्या:\n` +
-      `1️⃣ - मी या आठवड्यात क्लिनिकला भेट देईन (पुष्टी करा)\n` +
-      `2️⃣ - मला नवीन तारीख हवी आहे (क्लिनिकमधून कॉल हवा)\n` +
-      `3️⃣ - तपासणीची पूर्वतयारी व माहिती हवी आहे\n\n` +
+      `1 - मी या आठवड्यात क्लिनिकला भेट देईन (पुष्टी करा)\n` +
+      `2 - मला नवीन तारीख हवी आहे (क्लिनिकमधून कॉल हवा)\n` +
+      `3 - अपॉइंटमेंटची माहिती हवी आहे\n\n` +
       `_आपण थेट संदेश पाठवूनही संपर्क साधू शकता._`
     );
   }
 
   if (lang === "hi") {
     return (
-      `🏥 *${clinic} - मातृ एवं शिशु स्वास्थ्य*\n\n` +
-      `नमस्ते *${name}* जी, आपकी *${item}* की जांच का समय नजदीक है। समय पर जांच आपके और शिशु के सुरक्षित स्वास्थ्य के लिए आवश्यक है।\n\n` +
+      `*${clinic}*\n\n` +
+      `नमस्ते *${name}*, आपकी *${item}* अपॉइंटमेंट का समय नज़दीक है। ब्रेसेस या अलाइनर का इलाज समय पर पूरा हो, इसके लिए नियमित विज़िट ज़रूरी हैं।\n\n` +
       `कृपया नीचे दिए गए विकल्पों में से नंबर लिखकर उत्तर दें:\n` +
-      `1️⃣ - मैं इस सप्ताह क्लिनिक आऊंगी (पुष्टि करें)\n` +
-      `2️⃣ - मुझे नई तारीख चाहिए (क्लिनिक से कॉल प्राप्त करें)\n` +
-      `3️⃣ - जांच की तैयारी व जानकारी चाहिए\n\n` +
-      `_आप सीधे संदेश लिखकर भी संपर्क कर सकती हैं।_`
+      `1 - मैं इस सप्ताह क्लिनिक आऊंगा/आऊंगी (पुष्टि करें)\n` +
+      `2 - मुझे नई तारीख चाहिए (क्लिनिक से कॉल प्राप्त करें)\n` +
+      `3 - अपॉइंटमेंट की जानकारी चाहिए\n\n` +
+      `_आप सीधे संदेश लिखकर भी संपर्क कर सकते हैं।_`
     );
   }
 
   // English (default)
   return (
-    `🏥 *${clinic} - Maternal Health Companion*\n\n` +
-    `Hello *${name}*, your scheduled *${item}* is due soon. Regular antenatal visits protect you and your baby's healthy development.\n\n` +
+    `*${clinic}*\n\n` +
+    `Hello *${name}*, your *${item}* is due soon. Regular visits keep braces and aligner treatment on schedule.\n\n` +
     `Please reply with a number:\n` +
-    `1️⃣ - I will visit this week (Confirm)\n` +
-    `2️⃣ - Request a callback to reschedule\n` +
-    `3️⃣ - Get scan instructions & preparation\n\n` +
+    `1 - I will visit this week (Confirm)\n` +
+    `2 - Request a callback to reschedule\n` +
+    `3 - Get appointment information\n\n` +
     `_Or reply in your preferred language._`
   );
 }
@@ -147,12 +147,12 @@ export async function handleIncomingWhatsAppMessage({
   }
 
   if (new Set(patients.map((p) => p.person_id)).size > 1) {
-    // Different women share this number (sisters, a husband's phone): never guess whose reply it is.
+    // Different people share this number (siblings, a parent's phone): never guess whose reply it is.
     console.warn("[whatsappBot] sender phone matched different people in one clinic; ignoring message");
     return unknownSender("Patient not found");
   }
 
-  // A mother with several pregnancies has several rows: newest active one, else newest.
+  // A patient with several records has several rows: newest active one, else newest.
   const patient = patients.find((p) => p.status === "active") ?? patients[0];
   const lang = preferredLang || detectLanguage(messageText, "en");
   const intent = detectIntent(messageText);
@@ -175,7 +175,7 @@ export async function handleIncomingWhatsAppMessage({
   // Get clinic info for context
   const { data: clinic, error: clinicError } = await admin.from("clinics").select("name, phone").eq("id", patient.clinic_id).single();
   if (clinicError || !clinic) {
-    // The patient WAS identified; do not tell her she is unknown.
+    // The patient WAS identified; do not tell them they are unknown.
     console.error("[whatsappBot] clinic lookup failed:", clinicError?.message);
     return {
       success: false,
@@ -204,19 +204,16 @@ export async function handleIncomingWhatsAppMessage({
     let reply = "";
     if (lang === "mr") {
       reply =
-        `✅ *धन्यवाद ${patient.name} ताई!* आपल्या तपासणीची नोंद करण्यात आली आहे.\n\n` +
-
-        `⚠️ *महत्त्वाची सूचना:* तीव्र डोकेदुखी, अंधुक दिसणे, रक्तस्राव किंवा बाळाची हालचाल कमी जाणवल्यास वाट पाहू नका — तातडीची वैद्यकीय मदत घ्या.`;
+        `*धन्यवाद ${patient.name}!* आपल्या अपॉइंटमेंटची नोंद करण्यात आली आहे.\n\n` +
+        `तीव्र वेदना किंवा सूज असल्यास वाट पाहू नका, क्लिनिकशी थेट संपर्क साधा.`;
     } else if (lang === "hi") {
       reply =
-        `✅ *धन्यवाद ${patient.name} जी!* आपकी नियमित जांच की पुष्टि दर्ज कर ली गई है।\n\n` +
-
-        `⚠️ *आवश्यक सूचना:* यदि तेज सिरदर्द, धुंधला दिखना, रक्तस्राव या शिशु की हलचल कम लगे, तो प्रतीक्षा न करें — तुरंत आपातकालीन चिकित्सा सहायता लें।`;
+        `*धन्यवाद ${patient.name}!* आपकी अपॉइंटमेंट की पुष्टि दर्ज कर ली गई है।\n\n` +
+        `तेज़ दर्द या सूजन हो तो प्रतीक्षा न करें, सीधे क्लिनिक से संपर्क करें।`;
     } else {
       reply =
-        `✅ *Thank you, ${patient.name}!* Your ANC visit confirmation has been recorded.\n\n` +
-
-        `⚠️ *Danger Signs:* If you experience severe headache, blurring of vision, bleeding, or reduced fetal movements, do not wait — seek emergency medical care immediately.`;
+        `*Thank you, ${patient.name}!* Your appointment confirmation has been recorded.\n\n` +
+        `If you have severe pain or swelling, do not wait. Contact the clinic directly.`;
     }
 
     return {
@@ -245,16 +242,16 @@ export async function handleIncomingWhatsAppMessage({
     let reply = "";
     if (lang === "mr") {
       reply =
-        `📞 *समजले ${patient.name} ताई.* आमची क्लिनिक सिस्टर आपल्याला सोयीची नवीन तारीख ठरवण्यासाठी लवकरच कॉल करेल.\n\n` +
-        `कोणत्याही तातडीच्या प्रसंगी तातडीची वैद्यकीय मदत घ्या.`;
+        `*समजले ${patient.name}.* आमचा क्लिनिक स्टाफ आपल्याला सोयीची नवीन तारीख ठरवण्यासाठी लवकरच कॉल करेल.\n\n` +
+        `तातडीच्या प्रसंगी क्लिनिकशी थेट संपर्क साधा.`;
     } else if (lang === "hi") {
       reply =
-        `📞 *समझ गए ${patient.name} जी।* हमारी क्लिनिक स्टाफ/सिस्टर आपको कॉल करके आपकी सुविधानुसार नई तारीख तय करेंगी।\n\n` +
-        `किसी भी आपातकालीन स्थिति में तुरंत आपातकालीन चिकित्सा सहायता लें।`;
+        `*समझ गए ${patient.name}।* हमारा क्लिनिक स्टाफ आपको कॉल करके आपकी सुविधानुसार नई तारीख तय करेगा।\n\n` +
+        `किसी भी आपात स्थिति में क्लिनिक से सीधे संपर्क करें।`;
     } else {
       reply =
-        `📞 *Understood, ${patient.name}.* Our clinic nurse will call you shortly during OPD hours to help reschedule your appointment.\n\n` +
-        `For medical emergencies, seek emergency medical care.`;
+        `*Understood, ${patient.name}.* Our clinic staff will call you shortly to help reschedule your appointment.\n\n` +
+        `For anything urgent, contact the clinic directly.`;
     }
 
     return {
@@ -268,8 +265,8 @@ export async function handleIncomingWhatsAppMessage({
   }
 
   if (intent === "info") {
-    // Preparation depends on the actual test and local protocol. Never invent a scan or fasting instruction.
-    const reply = lang === "mr" ? "तपासणीपूर्व तयारीसाठी आपल्या क्लिनिकशी थेट संपर्क साधा. आपल्या डॉक्टरांनी दिलेल्या सूचना पाळा." : lang === "hi" ? "जांच की तैयारी के लिए अपने क्लिनिक से सीधे संपर्क करें। डॉक्टर के निर्देशों का पालन करें।" : "Contact your clinic directly for test-specific preparation instructions. Follow your clinician's advice.";
+    // Instructions depend on the visit and the clinic. Never invent one.
+    const reply = lang === "mr" ? "अपॉइंटमेंटच्या माहितीसाठी आपल्या क्लिनिकशी थेट संपर्क साधा. आपल्या डॉक्टरांनी दिलेल्या सूचना पाळा." : lang === "hi" ? "अपॉइंटमेंट की जानकारी के लिए अपने क्लिनिक से सीधे संपर्क करें। डॉक्टर के निर्देशों का पालन करें।" : "Contact your clinic directly for details about your appointment. Follow your clinician's advice.";
 
     return {
       success: true,
@@ -284,25 +281,25 @@ export async function handleIncomingWhatsAppMessage({
   let fallbackReply = "";
   if (lang === "mr") {
     fallbackReply =
-      `नमस्कार ${patient.name} ताई, *${clinicName}* स्वयंचलित WhatsApp सहाय्यक! हा संदेश वैद्यकीय तपासणी नाही. तातडीच्या लक्षणांसाठी वैद्यकीय मदत घ्या.\n\n` +
+      `नमस्कार ${patient.name}, *${clinicName}* स्वयंचलित WhatsApp सहाय्यक! हा संदेश वैद्यकीय तपासणी नाही. तातडीच्या लक्षणांसाठी वैद्यकीय मदत घ्या.\n\n` +
       `कृपया खालील पर्यायांपैकी एक निवडा:\n` +
-      `1️⃣ - भेटीची पुष्टी करण्यासाठी\n` +
-      `2️⃣ - नवीन तारीख ठरवण्यासाठी कॉल मागवण्यासाठी\n` +
-      `3️⃣ - पुढील तपासणी व स्कॅन पूर्वतयारी माहितीसाठी`;
+      `1 - भेटीची पुष्टी करण्यासाठी\n` +
+      `2 - नवीन तारीख ठरवण्यासाठी कॉल मागवण्यासाठी\n` +
+      `3 - अपॉइंटमेंटच्या माहितीसाठी`;
   } else if (lang === "hi") {
     fallbackReply =
-      `नमस्ते ${patient.name} जी, *${clinicName}* स्वचालित WhatsApp सहायक! यह चिकित्सकीय जांच नहीं है। गंभीर लक्षणों के लिए आपातकालीन सहायता लें।\n\n` +
+      `नमस्ते ${patient.name}, *${clinicName}* स्वचालित WhatsApp सहायक! यह चिकित्सकीय जांच नहीं है। गंभीर लक्षणों के लिए चिकित्सा सहायता लें।\n\n` +
       `कृपया निम्न में से एक विकल्प चुनें:\n` +
-      `1️⃣ - जांच की पुष्टि करने के लिए\n` +
-      `2️⃣ - नई तारीख के लिए क्लिनिक से कॉल पाने हेतु\n` +
-      `3️⃣ - अगली जांच व सोनोग्राफी तैयारी की जानकारी हेतु`;
+      `1 - अपॉइंटमेंट की पुष्टि करने के लिए\n` +
+      `2 - नई तारीख के लिए क्लिनिक से कॉल पाने हेतु\n` +
+      `3 - अपॉइंटमेंट की जानकारी हेतु`;
   } else {
     fallbackReply =
-      `Hello ${patient.name}, *${clinicName}* automated WhatsApp companion. This does not assess symptoms. Seek urgent medical care for serious symptoms; contact your clinic directly for clinical questions.\n\n` +
+      `Hello ${patient.name}, *${clinicName}* automated WhatsApp assistant. This does not assess symptoms. Seek urgent medical care for serious symptoms; contact your clinic directly for clinical questions.\n\n` +
       `Please reply with:\n` +
-      `1️⃣ - Confirm upcoming visit\n` +
-      `2️⃣ - Request a callback to reschedule\n` +
-      `3️⃣ - Get scan instructions & preparation tips`;
+      `1 - Confirm upcoming visit\n` +
+      `2 - Request a callback to reschedule\n` +
+      `3 - Get appointment information`;
   }
 
   return {

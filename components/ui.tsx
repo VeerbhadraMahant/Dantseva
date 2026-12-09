@@ -1,4 +1,3 @@
-import type { FlagSeverity } from "@/lib/clinical";
 
 export type Tone = "critical" | "warning" | "ok" | "info" | "neutral";
 
@@ -18,7 +17,6 @@ const TONE_DOT: Record<Tone, string> = {
   neutral: "bg-[var(--color-charcoal)]",
 };
 
-export const SEVERITY_TONE: Record<FlagSeverity, Tone> = { critical: "critical", warning: "warning", info: "info" };
 
 /** Status pill. Colour is never the only signal — always a text label plus dot. */
 export function Tag({ tone, children }: { tone: Tone; children: React.ReactNode }) {

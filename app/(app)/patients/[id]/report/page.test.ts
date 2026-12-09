@@ -42,9 +42,8 @@ describe("case summary report page", () => {
 
   it("blocks the report when a read fails", async () => {
     load.loadCaseData.mockResolvedValue("unavailable");
-    const html = await renderReport();
-    expect(html).toContain('role="alert"');
-    expect(html).not.toContain("clinical-print-summary");
+    // The page throws, so the app error boundary renders the retry state and no figure is printed.
+    await expect(renderReport()).rejects.toThrow("Unable to load clinical data");
   });
 
   it("returns the normal missing-record outcome for an unknown patient", async () => {

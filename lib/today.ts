@@ -6,7 +6,7 @@ const CLINIC_TIMEZONE = "Asia/Kolkata";
  * "Today" as a local Date whose year/month/day match the clinic's timezone
  * (Asia/Kolkata), regardless of what timezone the server process itself
  * runs in (UTC on most hosting, IST on a dev machine, etc). Pairs with
- * lib/pregnancy.ts and lib/schedule.ts, which read a Date's *local*
+ * lib/ortho.ts and lib/schedule.ts, which read a Date's *local*
  * calendar fields as the canonical date.
  */
 export function todayInClinicTimezone(now: Date = new Date()): Date {

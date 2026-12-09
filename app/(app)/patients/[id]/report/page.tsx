@@ -1,8 +1,8 @@
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
-import { ClinicalUnavailable } from "@/components/ClinicalUnavailable";
 import { OnePagePatientReport } from "@/components/OnePagePatientReport";
 import { monthsBetween } from "@/components/case/labels";
+import { CLINICAL_UNAVAILABLE } from "@/lib/clinicalRead";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, isDemoActive } from "@/lib/auth";
 import { ageOn, contactPhone } from "@/lib/ortho";
@@ -17,7 +17,7 @@ export default async function PatientReportPage({ params }: { params: Promise<{ 
 
   const data = await loadCaseData(id, supabase);
   if (data === null) notFound();
-  if (data === "unavailable") return <ClinicalUnavailable href={`/patients/${id}/report`} />;
+  if (data === "unavailable") throw new Error(CLINICAL_UNAVAILABLE);
   const { patient, cases, openCase, careEvents, visits, risk } = data;
 
   const today = todayInClinicTimezone();

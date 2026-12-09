@@ -5,11 +5,9 @@
  * supabase/migrations/*.sql by hand.
  */
 
-// Task 9 narrows CareEventKind to "visit" | "records".
-export type CareEventKind = "scan" | "test" | "injection" | "visit" | "records";
+export type CareEventKind = "visit" | "records";
 export type { CasePhase } from "@/lib/ortho";
-// Task 9 narrows PatientStatus to active/transferred/closed.
-export type PatientStatus = "active" | "delivered" | "transferred" | "loss" | "closed";
+export type PatientStatus = "active" | "transferred" | "closed";
 export type DocType = "report" | "scan" | "prescription" | "case_paper" | "register_page" | "other";
 export type DocSource = "whatsapp" | "pdf" | "paper" | "camera";
 export type ContactChannel = "call" | "whatsapp";

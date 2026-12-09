@@ -1,10 +1,10 @@
-import { ClinicalUnavailable } from "@/components/ClinicalUnavailable";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Phone, FilePdf, FileText } from "@phosphor-icons/react/dist/ssr";
 import { createClient } from "@/lib/supabase/server";
 import { getT } from "@/lib/i18n/server";
+import { CLINICAL_UNAVAILABLE } from "@/lib/clinicalRead";
 import { contactOutcomeLabel, documentTypeLabel, followUpRiskLabel } from "@/lib/clinicalLabels";
 import { todayInClinicTimezone, toISODate } from "@/lib/today";
 import { formatContactDate, formatDate, formatShortDate } from "@/lib/format";
@@ -41,7 +41,8 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
 
   const data = await loadCaseData(id, supabase);
   if (data === null) notFound();
-  if (data === "unavailable") return <ClinicalUnavailable href={`/patients/${id}`} />;
+  // The app error boundary shows the retry state; no clinical figure is rendered without a successful read.
+  if (data === "unavailable") throw new Error(CLINICAL_UNAVAILABLE);
   const { patient, cases, openCase, careEvents, visits, risk } = data;
 
   let documents: DocRecord[] = data.documents ?? [];
@@ -56,7 +57,7 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
         .eq("patient_id", id).order("created_at", { ascending: false }).limit(20),
       supabase.from("clinics").select("name, message_templates, wire_options, appliance_options").eq("id", patient.clinic_id).single(),
     ]);
-    if (dRes.error || cRes.error) return <ClinicalUnavailable href={`/patients/${id}`} />;
+    if (dRes.error || cRes.error) throw new Error(CLINICAL_UNAVAILABLE);
     documents = (dRes.data ?? []) as DocRecord[];
     contacts = (cRes.data ?? []) as typeof contacts;
     clinic = clRes.data;

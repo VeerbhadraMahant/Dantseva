@@ -7,43 +7,6 @@ import type { MessageKey } from "@/lib/i18n/messages";
  * English text for values they do not know (e.g. custom schedule items).
  */
 
-const EVENT_PATTERNS: [RegExp, MessageKey][] = [
-  [/^booking/i, "clinical.event.booking"],
-  [/^dating/i, "clinical.event.datingScan"],
-  [/^nt scan/i, "clinical.event.ntScan"],
-  [/^anomaly scan/i, "clinical.event.anomalyScan"],
-  [/^td dose 1/i, "clinical.event.td1"],
-  [/^td dose 2/i, "clinical.event.td2"],
-  [/^tdap/i, "clinical.event.tdap"],
-  [/^ogtt/i, "clinical.event.ogtt"],
-  [/^repeat cbc/i, "clinical.event.repeatCbc"],
-  [/^anti-d/i, "clinical.event.antiD"],
-  [/^growth scan/i, "clinical.event.growthScan"],
-  [/^weekly non-stress/i, "clinical.event.nst"],
-];
-
-/** Localized name of an ANC schedule item (matched on the English name; a trailing "(32w)" is kept). */
-export function careEventName(name: string, t: Translator): string {
-  const trimmed = name.trim();
-  for (const [re, key] of EVENT_PATTERNS) {
-    if (!re.test(trimmed)) continue;
-    const weeks = trimmed.match(/\((\d+)\s*w\)\s*$/i);
-    return weeks ? `${t(key)} (${t("clinical.ga.weeksShort", { weeks: Number(weeks[1]) })})` : t(key);
-  }
-  return name;
-}
-
-const KIND_KEYS: Record<string, MessageKey> = {
-  scan: "clinical.kind.scan",
-  test: "clinical.kind.test",
-  injection: "clinical.kind.injection",
-  visit: "clinical.kind.visit",
-};
-export function careEventKind(kind: string, t: Translator): string {
-  const key = KIND_KEYS[kind];
-  return key ? t(key) : kind;
-}
-
 const STATUS_KEYS: Record<string, MessageKey> = {
   done: "clinical.status.done",
   skipped: "clinical.status.skipped",
@@ -54,7 +17,7 @@ const STATUS_KEYS: Record<string, MessageKey> = {
 };
 /** Care-event status badge text ("due" reads "Due now"). */
 export function careStatusLabel(status: string, t: Translator, skippedReason?: string | null): string {
-  const key = STATUS_KEYS[status === "skipped" && skippedReason === "late_booking" ? "missed" : status];
+  const key = STATUS_KEYS[status === "skipped" && skippedReason === "past_at_generation" ? "missed" : status];
   return key ? t(key) : status;
 }
 

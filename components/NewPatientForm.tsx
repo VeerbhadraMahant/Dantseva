@@ -63,18 +63,18 @@ export function NewPatientForm({ applianceOptions }: { applianceOptions: string[
           <Field id="startDate" label={t("patients.new.startDate")} error={errors.startDate} className="sm:col-span-2">
             <input id="startDate" name="startDate" type="date" className={`${inputClass} num`} />
           </Field>
-          <Field id="recallWeeks" label={t("patients.new.recallWeeks")} className="sm:col-span-2">
+          <Field id="recallWeeks" label={t("patients.new.recallWeeks")} error={errors.recallWeeks} className="sm:col-span-2">
             <input id="recallWeeks" name="recallWeeks" type="number" min={1} max={26} value={recall} onChange={(e) => setRecall(e.target.value)} className={`${inputClass} num`} />
           </Field>
           {appliance === "clear_aligners" && (
             <>
-              <Field id="alignerBrand" label={t("patients.new.alignerBrand")} className="sm:col-span-2">
+              <Field id="alignerBrand" label={t("patients.new.alignerBrand")} error={errors.alignerBrand} className="sm:col-span-2">
                 <input id="alignerBrand" name="alignerBrand" type="text" className={inputClass} />
               </Field>
-              <Field id="alignerTotalTrays" label={t("patients.new.alignerTotalTrays")} className="sm:col-span-2">
+              <Field id="alignerTotalTrays" label={t("patients.new.alignerTotalTrays")} error={errors.alignerTotalTrays} className="sm:col-span-2">
                 <input id="alignerTotalTrays" name="alignerTotalTrays" type="number" min={1} max={200} className={`${inputClass} num`} />
               </Field>
-              <Field id="trayChangeDays" label={t("patients.new.trayChangeDays")} className="sm:col-span-2">
+              <Field id="trayChangeDays" label={t("patients.new.trayChangeDays")} error={errors.trayChangeDays} className="sm:col-span-2">
                 <input id="trayChangeDays" name="trayChangeDays" type="number" min={1} max={60} defaultValue={14} className={`${inputClass} num`} />
               </Field>
             </>

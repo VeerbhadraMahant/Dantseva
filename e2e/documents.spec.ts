@@ -50,13 +50,13 @@ test("inbox upload is read (never stuck on pending), shows values, and can be as
   await expect(values).toContainText("120/80");
 
   // Assign to a patient.
-  await card.getByPlaceholder("Search patient by name…").fill("Pooja");
-  await card.getByRole("button", { name: /Pooja Deshmukh/ }).click();
+  await card.getByPlaceholder("Search patient by name…").fill("Ishaan");
+  await card.getByRole("button", { name: /Ishaan Iyer/ }).click();
   await card.getByRole("button", { name: "Assign" }).click();
 
   await expect(inbox.locator("ul > li")).toHaveCount(inboxBefore);
   await expect(processed.locator("ul > li")).toHaveCount(Math.min(processedBefore + 1, 24));
-  await expect(processed.locator("ul > li").first().getByRole("link", { name: "Pooja Deshmukh" })).toBeVisible();
+  await expect(processed.locator("ul > li").first().getByRole("link", { name: "Ishaan Iyer" })).toBeVisible();
 
   await page.goto(`/patients/${PATIENT}`);
   await expect(panel(page, /^Documents/).locator("ul li").first()).toBeVisible();

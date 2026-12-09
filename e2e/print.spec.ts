@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { demoSignIn, PATIENT } from "./helpers/demo";
+import { demoSignIn, PATIENT, PATIENT_NAME } from "./helpers/demo";
 
 /** Print layout: only <main> prints, no app chrome, report buttons hidden, compact report fits one page. Needs DEMO_MODE=1. */
 
@@ -45,7 +45,7 @@ test("report: content visible, buttons hidden, PDF is one page for the synthetic
 
   await page.emulateMedia({ media: "print" });
   await expect(report).toBeVisible();
-  await expect(report).toContainText("Pooja Deshmukh");
+  await expect(report).toContainText(PATIENT_NAME);
   expect(await page.locator("main button:visible").count(), "buttons must not print").toBe(0);
 
   const pdfPath = test.info().outputPath("synthetic-clinical-summary.pdf");

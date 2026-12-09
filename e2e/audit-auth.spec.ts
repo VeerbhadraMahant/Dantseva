@@ -1,11 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-test("the landing hero is immediately readable and can enter the demo", async ({ page }) => {
+test("the landing hero is immediately readable and leads to sign in", async ({ page }) => {
   await page.goto("/");
   const hero = page.getByRole("heading", { level: 1 });
   await expect(hero).toBeVisible();
   expect(await hero.evaluate((heading) => getComputedStyle(heading.parentElement!).opacity)).toBe("1");
-  await page.getByRole("button", { name: "Try the demo" }).click();
+  await page.getByRole("link", { name: "Sign in" }).first().click();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.getByRole("button", { name: "Demo sign in" }).click();
   await expect(page).toHaveURL(/\/today$/);
   await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
 });

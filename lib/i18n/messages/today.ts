@@ -16,34 +16,8 @@ export const today = defineArea({
     "today.quick.callsCaption": "Calls",
 
     // Clinic overview
-    "today.overview.title": "Clinic overview",
-    "today.overview.emptyTitle": "No active pregnancies",
-    "today.overview.emptyBody": "Register patients to see visit compliance, trimester mix and outreach results here.",
-    "today.overview.compliance": "ANC compliance",
-    "today.overview.complianceRing": "{pct}% on schedule",
-    "today.overview.complianceCount": "{done} of {total} up to date",
-    "today.overview.contact": "Contact success",
-    "today.overview.contactRing": "{pct}% reached",
-    "today.overview.contactCount": "{reached} of {attempted} reached",
-    "today.overview.cohort": "Active cohort",
-    "today.overview.mothers_one": "mother",
-    "today.overview.mothers_other": "mothers",
-    "today.overview.trimesterAria": "Trimester 1: {t1}, trimester 2: {t2}, trimester 3: {t3}",
-    "today.overview.t1": "T1",
-    "today.overview.t2": "T2",
-    "today.overview.t3": "T3",
-    "today.overview.deliveries": "Deliveries this month",
-    "today.overview.delivered": "delivered",
-    "today.overview.withOverdue": "{count} active with overdue items",
-    "today.overview.allOnTrack": "All active visits on track",
 
     // Expected deliveries
-    "today.deliveries.title": "Expected deliveries",
-    "today.deliveries.window": "30 days",
-    "today.deliveries.empty": "No EDDs in the next 30 days.",
-    "today.deliveries.edd": "EDD {date}",
-    "today.deliveries.postDates": "Post-dates · {when}",
-    "today.deliveries.viewAll": "View all {count}",
 
     // Orthodontic Today (hi and mr drafted, pending native-speaker review)
     "today.hero.title": "Patients due today",
@@ -108,33 +82,7 @@ export const today = defineArea({
 
 
 
-    "today.overview.title": "क्लिनिक का सारांश",
-    "today.overview.emptyTitle": "कोई सक्रिय गर्भावस्था नहीं",
-    "today.overview.emptyBody": "विज़िट अनुपालन, तिमाही का वितरण और संपर्क के नतीजे यहाँ देखने के लिए मरीज़ पंजीकृत करें।",
-    "today.overview.compliance": "ANC अनुपालन",
-    "today.overview.complianceRing": "{pct}% समय पर",
-    "today.overview.complianceCount": "{total} में से {done} अद्यतन",
-    "today.overview.contact": "संपर्क सफलता",
-    "today.overview.contactRing": "{pct}% से संपर्क हुआ",
-    "today.overview.contactCount": "{attempted} में से {reached} से संपर्क हुआ",
-    "today.overview.cohort": "सक्रिय समूह",
-    "today.overview.mothers_one": "माँ",
-    "today.overview.mothers_other": "माताएँ",
-    "today.overview.trimesterAria": "पहली तिमाही: {t1}, दूसरी तिमाही: {t2}, तीसरी तिमाही: {t3}",
-    "today.overview.t1": "ति-1",
-    "today.overview.t2": "ति-2",
-    "today.overview.t3": "ति-3",
-    "today.overview.deliveries": "इस माह के प्रसव",
-    "today.overview.delivered": "प्रसव हुए",
-    "today.overview.withOverdue": "{count} सक्रिय मरीज़ों के कुछ कार्य विलंबित हैं",
-    "today.overview.allOnTrack": "सभी सक्रिय विज़िट समय पर हैं",
 
-    "today.deliveries.title": "अपेक्षित प्रसव",
-    "today.deliveries.window": "30 दिन",
-    "today.deliveries.empty": "अगले 30 दिनों में कोई EDD नहीं है।",
-    "today.deliveries.edd": "EDD {date}",
-    "today.deliveries.postDates": "तिथि पार · {when}",
-    "today.deliveries.viewAll": "सभी {count} देखें",
 
     // Orthodontic Today (hi and mr drafted, pending native-speaker review)
     "today.hero.title": "आज देय मरीज़",
@@ -199,33 +147,7 @@ export const today = defineArea({
 
 
 
-    "today.overview.title": "क्लिनिकचा आढावा",
-    "today.overview.emptyTitle": "सक्रिय गर्भावस्था नाही",
-    "today.overview.emptyBody": "भेटींचे पालन, तिमाहीनुसार वर्गवारी आणि संपर्काचे निकाल येथे पाहण्यासाठी रुग्ण नोंदवा.",
-    "today.overview.compliance": "ANC पालन",
-    "today.overview.complianceRing": "{pct}% वेळापत्रकानुसार",
-    "today.overview.complianceCount": "{total} पैकी {done} अद्ययावत",
-    "today.overview.contact": "संपर्क यश",
-    "today.overview.contactRing": "{pct}% शी संपर्क झाला",
-    "today.overview.contactCount": "{attempted} पैकी {reached} शी संपर्क झाला",
-    "today.overview.cohort": "सक्रिय गट",
-    "today.overview.mothers_one": "माता",
-    "today.overview.mothers_other": "माता",
-    "today.overview.trimesterAria": "पहिली तिमाही: {t1}, दुसरी तिमाही: {t2}, तिसरी तिमाही: {t3}",
-    "today.overview.t1": "ति-1",
-    "today.overview.t2": "ति-2",
-    "today.overview.t3": "ति-3",
-    "today.overview.deliveries": "या महिन्यातील प्रसूती",
-    "today.overview.delivered": "प्रसूती झाल्या",
-    "today.overview.withOverdue": "{count} सक्रिय रुग्णांची काही कामे उशिरा आहेत",
-    "today.overview.allOnTrack": "सर्व सक्रिय भेटी नियमित आहेत",
 
-    "today.deliveries.title": "अपेक्षित प्रसूती",
-    "today.deliveries.window": "30 दिवस",
-    "today.deliveries.empty": "पुढील 30 दिवसांत कोणतीही EDD नाही.",
-    "today.deliveries.edd": "EDD {date}",
-    "today.deliveries.postDates": "तारीख उलटली · {when}",
-    "today.deliveries.viewAll": "सर्व {count} पहा",
 
     // Orthodontic Today (hi and mr drafted, pending native-speaker review)
     "today.hero.title": "आज देय असलेले रुग्ण",
@@ -279,4 +201,4 @@ export const today = defineArea({
 });
 
 /** Keys whose hi/mr value is intentionally identical to English (brand names, units). */
-export const untranslated: string[] = ["today.action.whatsapp", "today.deliveries.edd"];
+export const untranslated: string[] = ["today.action.whatsapp"];

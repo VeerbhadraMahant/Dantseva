@@ -23,7 +23,7 @@ import { PAGE_SIZE, nextLimit, remainingCount } from "@/lib/paging";
 import type { ContactOutcome, ManualContactOutcome, FollowUpRisk } from "@/lib/supabase/enums";
 import { useT } from "@/lib/i18n/provider";
 import type { Translator } from "@/lib/i18n/translate-client";
-import { careEventName } from "@/lib/clinicalLabels";
+import { eventName } from "@/components/case/labels";
 import {
   SUPPORTED_LANGUAGES,
   type ReminderReason,
@@ -650,7 +650,7 @@ const CallCard = memo(function CallCard({
             )}
             {r.overdueItems.length > 0 && (
               <Tag tone="warning">
-                {t("calls.card.overdueItem", { days: r.overdueDays, item: careEventName(r.overdueItems[0].split("(")[0].trim(), t) })}
+                {t("calls.card.overdueItem", { days: r.overdueDays, item: eventName(r.overdueItems[0].split("(")[0].trim(), t) })}
                 {r.overdueItems.length > 1 ? ` +${r.overdueItems.length - 1}` : ""}
               </Tag>
             )}
