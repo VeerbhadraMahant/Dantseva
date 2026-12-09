@@ -54,7 +54,7 @@ test("OPD capture starts with today's date and explains date-based filing", asyn
   );
   await expect(main.getByText(/use the register date/i)).toBeVisible();
   await expect(main.getByText(/tag documents by hand/i)).toHaveCount(0);
-  await expect(main.getByText(/OPD REGISTER - MATRUSETU CLINIC/i)).toBeVisible();
+  await expect(main.getByText(/OPD REGISTER - DANTSEVA CLINIC/i)).toBeVisible();
 });
 
 test("patient status fits in the table at laptop width", async ({ page }) => {
@@ -100,7 +100,7 @@ for (const viewport of [{ width: 320, height: 740 }, { width: 1440, height: 900 
     const profile = main.getByRole("region", { name: "Dr. Demo" });
     const settings = main.getByRole("region", { name: "Settings", exact: true });
     await expect(profile.getByText("Doctor", { exact: true })).toBeVisible();
-    await expect(profile.getByText("MatruSetu Demo Clinic", { exact: true })).toBeVisible();
+    await expect(profile.getByText("Dantseva Demo Clinic", { exact: true })).toBeVisible();
     await expect(profile.getByText("Demo profile", { exact: true })).toBeVisible();
     await expect(profile.getByRole("term").filter({ hasText: /^Degree$/ })).toBeVisible();
     await expect(profile.getByText("MBBS, MD", { exact: true })).toBeVisible();

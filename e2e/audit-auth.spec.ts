@@ -21,7 +21,7 @@ test("login shows and hides the password and offers a demo-safe reset", async ({
 
   await page.getByRole("link", { name: "Forgot password?" }).click();
   await expect(page).toHaveURL(/\/forgot-password$/);
-  await page.getByLabel("Email", { exact: true }).fill("demo.doctor@matrusetu.test");
+  await page.getByLabel("Email", { exact: true }).fill("demo.doctor@dantseva.test");
   await page.getByRole("button", { name: "Send reset link" }).click();
   await expect(page.getByRole("status").filter({ hasText: /reset emails are disabled/i })).toBeVisible();
 

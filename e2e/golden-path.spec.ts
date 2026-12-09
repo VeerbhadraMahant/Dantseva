@@ -135,7 +135,7 @@ test("signup, patient care, document filing and follow-up use the local clinic",
   // (no fixture asset needed), verify OCR recognizes it and it's searchable. ---
   await page.goto("/documents");
   await page.getByLabel(/I am authorized to process these clinical documents/).check();
-  const ocrText = `MATRUSETU E2E ${RUN_ID}`;
+  const ocrText = `DANTSEVA E2E ${RUN_ID}`;
   await injectTestImage(page, "input[type=file]", ocrText);
   await expect(page.getByText(/Extracted — doctor review required/)).toBeVisible({ timeout: 120_000 });
   await expect(page.getByText("Extracted — unverified")).toBeVisible({ timeout: 10_000 });

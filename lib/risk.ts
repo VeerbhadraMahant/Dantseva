@@ -1,6 +1,6 @@
 /**
  * Mirrors the SQL logic in the `patient_followup_risk` view
- * (supabase/migrations/20260924231336_matrusetu_schema.sql). The database
+ * (supabase/migrations/20260924231336_dantseva_schema.sql). The database
  * view is the source of truth for what the app displays; this pure
  * function exists so the same rules can be unit tested and previewed
  * client-side without a round trip.

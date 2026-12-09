@@ -23,7 +23,7 @@ export interface BotPromptOptions {
 /** Formats an interactive automated WhatsApp reminder with 1/2/3 quick reply prompts */
 export function buildAutomatedReminderMessage(opts: BotPromptOptions): string {
   const lang = opts.lang || "en";
-  const clinic = opts.clinicName || "MatruSetu Clinic";
+  const clinic = opts.clinicName || "Dantseva Clinic";
   const item = opts.careEventName || (lang === "mr" ? "नियमित तपासणी" : lang === "hi" ? "नियमित जांच" : "ANC checkup");
   const name = opts.patientName;
 
@@ -109,7 +109,7 @@ export async function handleIncomingWhatsAppMessage({
 
   const unknownSender = (error: string): BotProcessResult => ({
     success: false,
-    replyText: "Patient record not found in MatruSetu directory.",
+    replyText: "Patient record not found in Dantseva directory.",
     actionTaken: "fallback",
     patientId: "",
     patientName: "",

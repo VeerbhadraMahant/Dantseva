@@ -2,7 +2,7 @@
 @import "../design-system/tailwind.theme.css";
 
 /*
-  MatruSetu UI layer — "Plum & Cream".
+  Dantseva UI layer — "Plum & Cream".
   Calm, official, uncluttered: soft cream canvas, white rounded cards, one
   plum accent. The legacy token names below are kept (900+ usages) but now
   all resolve to the pc-* design tokens defined once further down.

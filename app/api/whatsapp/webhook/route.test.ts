@@ -43,11 +43,11 @@ describe("whatsapp webhook", () => {
   });
 
   it("GET rejects the old default token and an unset token", async () => {
-    const url = "http://x/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=matrusetu_secret&hub.challenge=c";
+    const url = "http://x/api/whatsapp/webhook?hub.mode=subscribe&hub.verify_token=dantseva_secret&hub.challenge=c";
     expect((await GET(new NextRequest(url))).status).toBe(403);
     vi.stubEnv("WHATSAPP_VERIFY_TOKEN", "real");
     expect((await GET(new NextRequest(url))).status).toBe(403);
-    expect((await GET(new NextRequest(url.replace("matrusetu_secret", "real")))).status).toBe(200);
+    expect((await GET(new NextRequest(url.replace("dantseva_secret", "real")))).status).toBe(200);
   });
 
   it("POST fails closed when no app secret is configured", async () => {

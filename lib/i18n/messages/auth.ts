@@ -4,13 +4,7 @@ import { defineArea } from "../define";
 // Keys are prefixed "auth." (flat dotted keys). See docs/I18N.md and lib/i18n/GLOSSARY.md.
 export const auth = defineArea({
   en: {
-    "auth.shell.headline1": "Every pregnancy tracked.",
-    "auth.shell.headline2": "Every follow-up caught.",
-    "auth.shell.point1": "ANC schedule built automatically from the LMP",
-    "auth.shell.point2": "Overdue and at-risk patients surfaced every morning",
-    "auth.shell.point3": "Searchable case papers and OPD register",
-    "auth.shell.tagline": "Antenatal care and OPD digitisation for OB-GYN clinics.",
-    "auth.shell.subtitle": "Maternal & Child Health",
+    "auth.shell.tagline": "Treatment plans and recall visits for your orthodontic practice.",
 
     "auth.field.email": "Email",
     "auth.field.password": "Password",
@@ -68,13 +62,7 @@ export const auth = defineArea({
     "auth.error.googleSignIn": "Could not sign in with Google",
   },
   hi: {
-    "auth.shell.headline1": "हर गर्भावस्था पर नज़र।",
-    "auth.shell.headline2": "हर फ़ॉलो-अप समय पर।",
-    "auth.shell.point1": "LMP से ANC शेड्यूल अपने आप तैयार",
-    "auth.shell.point2": "हर सुबह विलंबित और जोखिम वाले मरीज़ सामने",
-    "auth.shell.point3": "खोजने योग्य केस पेपर और OPD रजिस्टर",
-    "auth.shell.tagline": "OB-GYN क्लिनिक के लिए प्रसवपूर्व देखभाल और OPD डिजिटलीकरण।",
-    "auth.shell.subtitle": "मातृ एवं शिशु स्वास्थ्य",
+    "auth.shell.tagline": "आपकी ऑर्थोडॉन्टिक प्रैक्टिस के लिए उपचार योजनाएँ और रीकॉल विज़िट।",
 
     "auth.field.email": "ईमेल",
     "auth.field.password": "पासवर्ड",
@@ -132,13 +120,7 @@ export const auth = defineArea({
     "auth.error.googleSignIn": "Google से साइन इन नहीं हो सका",
   },
   mr: {
-    "auth.shell.headline1": "प्रत्येक गर्भावस्थेवर लक्ष.",
-    "auth.shell.headline2": "प्रत्येक पाठपुरावा वेळेवर.",
-    "auth.shell.point1": "LMP वरून ANC वेळापत्रक आपोआप तयार",
-    "auth.shell.point2": "दररोज सकाळी उशीर झालेले आणि जोखमीतील रुग्ण समोर",
-    "auth.shell.point3": "शोधता येणारे केस पेपर आणि OPD नोंदवही",
-    "auth.shell.tagline": "OB-GYN क्लिनिकसाठी प्रसूतीपूर्व काळजी आणि OPD डिजिटायझेशन.",
-    "auth.shell.subtitle": "माता व बाल आरोग्य",
+    "auth.shell.tagline": "तुमच्या ऑर्थोडॉन्टिक प्रॅक्टिससाठी उपचार योजना आणि रिकॉल भेटी.",
 
     "auth.field.email": "ईमेल",
     "auth.field.password": "पासवर्ड",

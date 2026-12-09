@@ -6,13 +6,13 @@ import { I18nProvider } from "@/lib/i18n/provider";
 import { isDemoModeEnabled } from "@/lib/demo";
 
 function isMarketPreview() {
-  return isDemoModeEnabled() && process.env.MATRUSEVA_MARKET_PREVIEW === "1";
+  return isDemoModeEnabled() && process.env.DANTSEVA_MARKET_PREVIEW === "1";
 }
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getT();
   return {
-    title: "MatruSetu",
+    title: "Dantseva",
     description: t("shell.meta.description"),
     manifest: "/manifest.webmanifest",
     ...(isMarketPreview() && { robots: { index: false, follow: false } }),

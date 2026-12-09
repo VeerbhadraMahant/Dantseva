@@ -17,7 +17,7 @@ describe("whatsappBot - Automated Reminder Formatting", () => {
       careEventName: "Anomaly scan (TIFFA)",
       reason: "due_soon",
       lang: "en",
-      clinicName: "MatruSetu Clinic",
+      clinicName: "Dantseva Clinic",
     });
 
     expect(text).toContain("Sunita Mahant");

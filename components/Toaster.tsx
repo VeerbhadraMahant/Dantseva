@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { CheckCircle, X } from "@phosphor-icons/react";
 import { useT } from "@/lib/i18n/provider";
 
-const TOAST_EVENT = "matrusetu:toast";
+const TOAST_EVENT = "dantseva:toast";
 const DURATION_MS = 3500;
 
 interface Toast {

@@ -163,7 +163,7 @@ export function OnePagePatientReport({
             <div>
               <div className="flex items-center gap-2">
                 <span className="font-serif text-[18px] sm:text-[22px] font-bold tracking-tight text-[var(--color-primary)]">
-                  MATRUSETU
+                  DANTSEVA
                 </span>
                 <span className="text-[10px] tracking-widest uppercase font-semibold text-[var(--color-charcoal)] border border-[var(--color-border)] px-1.5 py-0.5 rounded">
                   PMSMA / FRU
@@ -480,7 +480,7 @@ export function OnePagePatientReport({
           </div>
         </footer>
         <p className="hidden print:block mt-2 border-t border-slate-300 pt-1 text-[10px] text-slate-600">
-          MatruSetu · {patient.clinicName || t("reports.dossier.defaultClinic")} · {patient.name}
+          Dantseva · {patient.clinicName || t("reports.dossier.defaultClinic")} · {patient.name}
           {patient.clinicPatientNo ? ` · ${patient.clinicPatientNo}` : ""} · Confidential patient record
         </p>
       </div>

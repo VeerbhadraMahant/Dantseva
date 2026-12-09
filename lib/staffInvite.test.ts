@@ -72,7 +72,7 @@ describe("staff invitation delivery", () => {
     await expect(submitInvite()).resolves.toEqual({ error: null });
     expect(delivery).toHaveBeenCalledWith(recipient, {
       redirectTo: "https://clinic.example/auth/staff-invite",
-      data: { matrusetu_staff_invite: expect.any(String) },
+      data: { dantseva_staff_invite: expect.any(String) },
     });
     expect(insert).toHaveBeenCalledWith({ id: staffId, clinic_id: doctor.clinicId, full_name: "Clinic Nurse", role: "staff" });
     expect(revalidatePath).toHaveBeenCalledWith("/settings");

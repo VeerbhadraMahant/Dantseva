@@ -9,7 +9,7 @@ export function ClinicalPrintSummary({ patient, visits, careEvents, riskFlags, i
   const due = careEvents.filter(e => e.status === "overdue" || e.status === "due");
   return <article className="clinical-print-summary hidden print:block">
     {isDemo && <strong>DEMO — synthetic patient data, not for clinical use</strong>}
-    <header><h1>Matru Seva · Clinical summary</h1><p>{show(patient.clinicName)} · Confidential · Verify against full patient record</p></header>
+    <header><h1>Dantseva · Clinical summary</h1><p>{show(patient.clinicName)} · Confidential · Verify against full patient record</p></header>
     <section><h2>Patient and pregnancy</h2><dl className="clinical-print-grid">
       <div><dt>Name</dt><dd>{show(patient.name)}</dd></div><div><dt>Clinic record no.</dt><dd>{show(patient.clinicPatientNo)}</dd></div>
       <div><dt>Age</dt><dd>{show(patient.age)}</dd></div><div><dt>G / P</dt><dd>{show(patient.gravida)} / {show(patient.para)}</dd></div>

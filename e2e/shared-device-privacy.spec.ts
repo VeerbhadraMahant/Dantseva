@@ -4,7 +4,7 @@ import { demoSignIn, PATIENT } from "./helpers/demo";
 async function storedQueueCount(page: Page, previousUser?: string): Promise<number> {
   return page.evaluate(async (userId) => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
-      const request = indexedDB.open("matrusetu-offline", 1);
+      const request = indexedDB.open("dantseva-offline", 1);
       request.onupgradeneeded = () => request.result.createObjectStore("queue", { keyPath: "id" });
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);

@@ -1,6 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export const RECOVERY_COOKIE = "matrusetu_recovery";
+export const RECOVERY_COOKIE = "dantseva_recovery";
 export const RECOVERY_MAX_AGE = 10 * 60;
 
 function signature(sessionId: string, expires: string): Buffer | null {

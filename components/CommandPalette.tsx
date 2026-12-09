@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n/provider";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 const NO_PATIENTS: PatientHit[] = [];
-const OPEN_EVENT = "matrusetu:open-palette";
+const OPEN_EVENT = "dantseva:open-palette";
 
 export function openCommandPalette() {
   window.dispatchEvent(new Event(OPEN_EVENT));

@@ -1,8 +1,6 @@
-# MatruSetu
+# Dantseva
 
-Assistive pregnancy tracking and OPD digitisation for OB-GYN private practices in India — built for Health-a-thon 2026 (Koita Foundation / IIT Bombay), Maternal & Child Health track, "Patient Follow-up & Continuity of Care."
-
-For a doctor and care team managing dozens to hundreds of active pregnancies, MatruSetu tracks each patient's week-by-week ANC schedule (scans, tests, injections), flags patients who are drifting out of follow-up, and turns photographed OPD case papers, WhatsApp reports and PDFs into one searchable patient timeline.
+Treatment plans and recall visits for your orthodontic practice. Dantseva is a new version of the Matruseva (MatruSetu) app, being reshaped from pregnancy follow-up into orthodontic practice management.
 
 ## Stack
 
@@ -30,7 +28,7 @@ npx supabase db push
 
 ### Demo data
 
-`npm run db:seed` creates a demo clinic (`demo.doctor@matrusetu.test` / `DemoClinic123!`) with ~40 synthetic patients spread across trimesters and follow-up states (on track / at risk / lost). Safe to run against a shared project — it no-ops if that clinic already has patients rather than duplicating them. All data is fabricated.
+`npm run db:seed` creates a demo clinic (`demo.doctor@dantseva.test` / `DemoClinic123!`) with ~40 synthetic patients spread across trimesters and follow-up states (on track / at risk / lost). Safe to run against a shared project — it no-ops if that clinic already has patients rather than duplicating them. All data is fabricated.
 
 ### Scripts
 
@@ -41,7 +39,7 @@ npx supabase db push
 | `npm start` | Serve the production build |
 | `npm run lint` | ESLint |
 | `npm run typecheck` | `next typegen` then `tsc --noEmit` |
-| `npm test` / `npm run test:watch` | Unit tests (Vitest; 14 files, 95 tests) |
+| `npm test` / `npm run test:watch` | Unit tests (Vitest; 38 files, 345 tests) |
 | `npm run db:validate` | Offline SQL syntax check for migrations |
 | `npm run db:seed` | Seed a demo clinic with synthetic patients (needs `SUPABASE_SECRET_KEY`) |
 | `npm run smoke:keys` | Read-only check that Supabase (publishable, secret), local loopback inference and optional WhatsApp Graph credentials work, and that `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` and `NEXT_PUBLIC_SITE_URL` are set sensibly. Prints names and statuses only; exits 1 if a required check fails |
@@ -66,7 +64,7 @@ Copy `.env.example` to `.env.local`. Nothing below has an insecure default: if a
 
 ### Demo mode
 
-Demo mode is an explicit server-side opt-in and is **off by default**. With `DEMO_MODE=1` the shared demo login (`demo.doctor@matrusetu.test` / `DemoClinic123!`) works and the app serves a fabricated 10-patient dataset (`lib/demo-data.ts`) instead of Supabase; this also lets it run with no Supabase config at all (offline demo). Edits made in demo mode are kept in a local, gitignored `.matrusetu-demo-store.json`. Without `DEMO_MODE=1` the `matrusetu_demo` cookie is ignored, and missing Supabase config makes the app answer 503 instead of opening up. Use it only on a throwaway deployment.
+Demo mode is an explicit server-side opt-in and is **off by default**. With `DEMO_MODE=1` the shared demo login (`demo.doctor@dantseva.test` / `DemoClinic123!`) works and the app serves a fabricated 10-patient dataset (`lib/demo-data.ts`) instead of Supabase; this also lets it run with no Supabase config at all (offline demo). Edits made in demo mode are kept in a local, gitignored `.dantseva-demo-store.json`. Without `DEMO_MODE=1` the `dantseva_demo` cookie is ignored, and missing Supabase config makes the app answer 503 instead of opening up. Use it only on a throwaway deployment.
 
 ## Deployment
 

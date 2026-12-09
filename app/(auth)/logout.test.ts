@@ -25,8 +25,8 @@ it("clears the local session and redirects when remote sign-out is unavailable",
   try {
     await expect(logout()).rejects.toThrow("redirect:/login");
     expect(mocks.remove.mock.calls).toEqual([
-      ["matrusetu_demo"],
-      ["matrusetu_recovery"],
+      ["dantseva_demo"],
+      ["dantseva_recovery"],
       ["sb-local-auth-token.0"],
       ["sb-local-auth-token.1"],
     ]);

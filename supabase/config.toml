@@ -2,7 +2,7 @@
 # https://supabase.com/docs/guides/local-development/cli/config
 # A string used to distinguish different Supabase projects on the same host. Defaults to the
 # working directory name when running `supabase init`.
-project_id = "matrusetu"
+project_id = "dantseva"
 
 [api]
 enabled = true
@@ -243,7 +243,7 @@ otp_expiry = 3600
 # sender_name = "Admin"
 
 [auth.email.template.invite]
-subject = "Your MatruSetu staff invitation"
+subject = "Your Dantseva staff invitation"
 content_path = "./supabase/templates/staff-invite.html"
 
 # Uncomment to customize notification email template

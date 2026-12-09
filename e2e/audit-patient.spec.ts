@@ -20,11 +20,6 @@ test("Record visit is the primary patient action and More reveals secondary acti
 
 const patientDialogs = [
   {
-    trigger: "AI voice counselling",
-    title: "AI regional-language audio counselling",
-    action: "Copy counselling text",
-  },
-  {
     trigger: "Edit patient & dating",
     title: "Edit patient & pregnancy dating",
     action: "Save & recalculate",

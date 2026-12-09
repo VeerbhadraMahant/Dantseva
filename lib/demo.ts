@@ -4,8 +4,8 @@
 // Deliberately not prefixed NEXT_PUBLIC_ and not "server-only" so the proxy
 // (middleware) can share it.
 
-export const DEMO_COOKIE = "matrusetu_demo";
-export const DEMO_EMAIL = "demo.doctor@matrusetu.test";
+export const DEMO_COOKIE = "dantseva_demo";
+export const DEMO_EMAIL = "demo.doctor@dantseva.test";
 export const DEMO_PASSWORD = "DemoClinic123!";
 
 export function isDemoModeEnabled(): boolean {

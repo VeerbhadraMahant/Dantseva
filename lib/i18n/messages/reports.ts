@@ -76,7 +76,7 @@ export const reports = defineArea({
     "reports.dossier.lowRisk": "Low-risk antenatal profile",
     "reports.dossier.lowRiskBody": "Normal blood pressure and haemoglobin. Continue routine iron-folic acid and calcium supplementation.",
     "reports.dossier.hotline": "108 ambulance helpline",
-    "reports.dossier.footerStamp": "Official PMSMA & Govt. of India Digital Health Passport · Generated via MatruSetu",
+    "reports.dossier.footerStamp": "Official PMSMA & Govt. of India Digital Health Passport · Generated via Dantseva",
   },
   hi: {
     "reports.dossier.back": "इंटरैक्टिव चार्ट",
@@ -151,7 +151,7 @@ export const reports = defineArea({
     "reports.dossier.lowRisk": "कम जोखिम वाली गर्भावस्था",
     "reports.dossier.lowRiskBody": "रक्तचाप और हीमोग्लोबिन सामान्य हैं। नियमित आयरन-फ़ोलिक एसिड और कैल्शियम जारी रखें।",
     "reports.dossier.hotline": "108 एम्बुलेंस हेल्पलाइन",
-    "reports.dossier.footerStamp": "आधिकारिक PMSMA एवं भारत सरकार डिजिटल हेल्थ पासपोर्ट · MatruSetu द्वारा तैयार",
+    "reports.dossier.footerStamp": "आधिकारिक PMSMA एवं भारत सरकार डिजिटल हेल्थ पासपोर्ट · Dantseva द्वारा तैयार",
   },
   mr: {
     "reports.dossier.back": "इंटरॅक्टिव्ह चार्ट",
@@ -226,7 +226,7 @@ export const reports = defineArea({
     "reports.dossier.lowRisk": "कमी जोखमीची गर्भावस्था",
     "reports.dossier.lowRiskBody": "रक्तदाब आणि हिमोग्लोबिन सामान्य आहेत. नियमित आयर्न-फॉलिक अ‍ॅसिड व कॅल्शियम सुरू ठेवा.",
     "reports.dossier.hotline": "108 रुग्णवाहिका हेल्पलाइन",
-    "reports.dossier.footerStamp": "अधिकृत PMSMA व भारत सरकार डिजिटल हेल्थ पासपोर्ट · MatruSetu द्वारे तयार",
+    "reports.dossier.footerStamp": "अधिकृत PMSMA व भारत सरकार डिजिटल हेल्थ पासपोर्ट · Dantseva द्वारे तयार",
   },
 });
 

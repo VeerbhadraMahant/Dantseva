@@ -1,4 +1,4 @@
--- MatruSetu core schema: clinics, staff, patients, ANC schedule, visits,
+-- Dantseva core schema: clinics, staff, patients, ANC schedule, visits,
 -- documents (OPD capture + OCR + full-text search), contact log.
 -- Every clinical table is clinic-scoped and RLS is enabled + forced.
 

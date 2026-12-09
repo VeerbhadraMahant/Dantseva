@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "MatruSetu",
-    short_name: "MatruSetu",
+    name: "Dantseva",
+    short_name: "Dantseva",
     description: "Assistive pregnancy tracking and OPD digitisation for OB-GYN practices.",
     start_url: "/today",
     display: "standalone",

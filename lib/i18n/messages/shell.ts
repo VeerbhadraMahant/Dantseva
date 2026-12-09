@@ -79,7 +79,7 @@ export const shell = defineArea({
 
     "shell.offlinePage.title": "You're offline",
     "shell.offlinePage.body":
-      "MatruSetu needs a connection to load this page. Reconnect and try again — anything you already had open stays cached.",
+      "Dantseva needs a connection to load this page. Reconnect and try again — anything you already had open stays cached.",
   },
   hi: {
     "shell.meta.description": "OB-GYN क्लिनिक के लिए गर्भावस्था ट्रैकिंग और OPD डिजिटलीकरण में सहायक ऐप।",
@@ -157,7 +157,7 @@ export const shell = defineArea({
 
     "shell.offlinePage.title": "आप ऑफ़लाइन हैं",
     "shell.offlinePage.body":
-      "यह पेज लोड करने के लिए MatruSetu को इंटरनेट चाहिए। दोबारा जुड़कर फिर से प्रयास करें — जो पेज पहले से खुले थे, वे सुरक्षित रहेंगे।",
+      "यह पेज लोड करने के लिए Dantseva को इंटरनेट चाहिए। दोबारा जुड़कर फिर से प्रयास करें — जो पेज पहले से खुले थे, वे सुरक्षित रहेंगे।",
   },
   mr: {
     "shell.meta.description": "OB-GYN क्लिनिकसाठी गर्भावस्था ट्रॅकिंग आणि OPD डिजिटायझेशनसाठी सहाय्यक अ‍ॅप.",
@@ -235,7 +235,7 @@ export const shell = defineArea({
 
     "shell.offlinePage.title": "तुम्ही ऑफलाइन आहात",
     "shell.offlinePage.body":
-      "हे पेज लोड करण्यासाठी MatruSetu ला इंटरनेट लागते. पुन्हा जोडून प्रयत्न करा — आधीपासून उघडलेली पेजेस सुरक्षित राहतील.",
+      "हे पेज लोड करण्यासाठी Dantseva ला इंटरनेट लागते. पुन्हा जोडून प्रयत्न करा — आधीपासून उघडलेली पेजेस सुरक्षित राहतील.",
   },
 });
 

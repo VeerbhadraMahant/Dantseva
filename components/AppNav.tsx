@@ -60,7 +60,7 @@ function BrandMark() {
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src="/logo-80.jpg"
-      alt="MatruSetu"
+      alt="Dantseva"
       width={36}
       height={36}
       className="h-9 w-9 shrink-0 rounded-xl object-cover shadow-[0_4px_12px_-4px_rgba(62,42,92,0.4)] border border-white/20"
@@ -107,7 +107,7 @@ function MenuBody({
           <div className="flex min-w-0 items-center gap-3">
             <BrandMark />
             <div className={`min-w-0 ${collapsed ? "hidden" : ""}`}>
-              <p className="text-[16px] font-semibold tracking-tight text-[var(--color-foreground)]">MatruSetu</p>
+              <p className="text-[16px] font-semibold tracking-tight text-[var(--color-foreground)]">Dantseva</p>
               <p className="truncate text-[12px] text-[var(--color-charcoal)]">{clinicName}</p>
             </div>
           </div>
@@ -275,7 +275,7 @@ export function AppTopBar({
           </button>
           <div className="flex min-w-0 items-center gap-2.5">
             <BrandMark />
-            <span className="truncate text-[17px] font-semibold tracking-tight text-[var(--color-foreground)]">MatruSetu</span>
+            <span className="truncate text-[17px] font-semibold tracking-tight text-[var(--color-foreground)]">Dantseva</span>
             <span className="hidden truncate text-[13px] text-[var(--color-charcoal)] sm:inline">· {clinicName}</span>
           </div>
         </div>

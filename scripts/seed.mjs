@@ -29,7 +29,7 @@ const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.
   auth: { autoRefreshToken: false, persistSession: false },
 });
 
-const DEMO_EMAIL = "demo.doctor@matrusetu.test";
+const DEMO_EMAIL = "demo.doctor@dantseva.test";
 const DEMO_PASSWORD = "DemoClinic123!";
 
 const FIRST_NAMES = [

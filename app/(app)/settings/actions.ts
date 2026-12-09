@@ -230,11 +230,11 @@ export async function inviteStaff(_prev: ActionResult, formData: FormData): Prom
   const inviteId = crypto.randomUUID();
   const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(parsed.data.email, {
     redirectTo: inviteUrl.toString(),
-    data: { matrusetu_staff_invite: inviteId },
+    data: { dantseva_staff_invite: inviteId },
   });
   if (inviteError || !invited.user) return { error: inviteError?.message ?? t("settings.error.createAccount") };
   // Supabase may return an existing unconfirmed account. Only attach or clean up a user created by this request.
-  if (invited.user.user_metadata?.matrusetu_staff_invite !== inviteId) {
+  if (invited.user.user_metadata?.dantseva_staff_invite !== inviteId) {
     return { error: t("settings.error.inviteExisting") };
   }
 

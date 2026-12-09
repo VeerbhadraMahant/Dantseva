@@ -111,7 +111,7 @@ describe("reminderMessage", () => {
   });
 
   it("generates all 3 language messages at once", () => {
-    const msgs = allLanguageMessages("Sunita", "overdue", "Growth Scan", undefined, "Matru Clinic");
+    const msgs = allLanguageMessages("Sunita", "overdue", "Growth Scan", undefined, "Dantseva Clinic");
     expect(msgs.en).toContain("Sunita");
     expect(msgs.hi).toContain("Sunita");
     expect(msgs.mr).toContain("Sunita");

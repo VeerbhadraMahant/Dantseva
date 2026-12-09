@@ -19,7 +19,7 @@ import {
   type QueueEntry,
 } from "@/lib/offlineQueue";
 
-const LOCK_NAME = "matrusetu-offline-flush";
+const LOCK_NAME = "dantseva-offline-flush";
 
 function subscribeOnline(cb: () => void) {
   window.addEventListener("online", cb);
