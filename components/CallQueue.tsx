@@ -15,17 +15,15 @@ import {
   UsersThree,
   Warning,
 } from "@phosphor-icons/react";
-import { Tag, SEVERITY_TONE, type Tone, buttonPrimary, buttonSecondary, card, chipClass, chipCountClass } from "@/components/ui";
+import { Tag, type Tone, buttonPrimary, buttonSecondary, card, chipClass, chipCountClass } from "@/components/ui";
 import { ContactLogForm } from "@/components/ContactLogForm";
 import { logBatchContacts } from "@/app/(app)/calls/actions";
 import { submitQuickContact } from "@/components/offlineActions";
 import { PAGE_SIZE, nextLimit, remainingCount } from "@/lib/paging";
-import type { ClinicalFlag } from "@/lib/clinical";
 import type { ContactOutcome, ManualContactOutcome, FollowUpRisk } from "@/lib/supabase/enums";
 import { useT } from "@/lib/i18n/provider";
 import type { Translator } from "@/lib/i18n/translate-client";
 import { careEventName } from "@/lib/clinicalLabels";
-import { flagLabel } from "@/lib/clinical";
 import {
   SUPPORTED_LANGUAGES,
   type ReminderReason,
@@ -36,12 +34,12 @@ export interface CallRow {
   id: string;
   name: string;
   phone: string | null;
-  gaLabel: string | null;
+  /** Appliance, wire or tray, and phase, e.g. "Metal braces · 16x22 NiTi · Active". */
+  caseLine: string | null;
   reason: ReminderReason;
   risk: FollowUpRisk;
   overdueItems: string[];
   overdueDays: number;
-  flags: ClinicalFlag[];
   noAnswerStreak: number;
   attempts30d: number;
   contactedToday: boolean;
@@ -642,7 +640,7 @@ const CallCard = memo(function CallCard({
               {r.name}
             </Link>
             <span className="num text-[12px] text-[var(--color-charcoal)]">
-              {[r.gaLabel, r.phone].filter(Boolean).join(" · ") || t("calls.card.noPhone")}
+              {[r.caseLine, r.phone].filter(Boolean).join(" · ") || t("calls.card.noPhone")}
             </span>
           </div>
           <div className="flex flex-wrap gap-1">
@@ -650,11 +648,6 @@ const CallCard = memo(function CallCard({
             {isAtRisk(r.risk) && (
               <Tag tone="warning">{r.noAnswerStreak >= 2 ? t("calls.card.unreachable", { count: r.noAnswerStreak }) : t("calls.card.atRisk")}</Tag>
             )}
-            {r.flags.map((f) => (
-              <Tag key={f.code} tone={SEVERITY_TONE[f.severity]}>
-                {flagLabel(f, t)}
-              </Tag>
-            ))}
             {r.overdueItems.length > 0 && (
               <Tag tone="warning">
                 {t("calls.card.overdueItem", { days: r.overdueDays, item: careEventName(r.overdueItems[0].split("(")[0].trim(), t) })}

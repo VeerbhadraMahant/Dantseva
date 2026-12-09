@@ -9,12 +9,12 @@ import { useT } from "@/lib/i18n/provider";
 const selectClass =
   "min-h-10 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 text-[13px]";
 
-function ContactFields({ logged }: { logged: boolean }) {
+function ContactFields({ logged, defaultChannel }: { logged: boolean; defaultChannel: "call" | "whatsapp" }) {
   const { pending } = useFormStatus();
   const t = useT();
   return (
     <fieldset className="contents" disabled={pending || logged}>
-      <select name="channel" defaultValue="call" className={selectClass} aria-label={t("calls.log.channelAria")}>
+      <select name="channel" defaultValue={defaultChannel} className={selectClass} aria-label={t("calls.log.channelAria")}>
         <option value="call">{t("calls.channel.call")}</option>
         <option value="whatsapp">{t("calls.channel.whatsapp")}</option>
       </select>
@@ -35,7 +35,7 @@ function ContactFields({ logged }: { logged: boolean }) {
   );
 }
 
-export function ContactLogForm({ patientId }: { patientId: string }) {
+export function ContactLogForm({ patientId, defaultChannel = "call" }: { patientId: string; defaultChannel?: "call" | "whatsapp" }) {
   const t = useT();
   const [error, setError] = useState<string | null>(null);
   // Optimistic: shows the contact as logged immediately; reverts if the action fails.
@@ -55,7 +55,7 @@ export function ContactLogForm({ patientId }: { patientId: string }) {
 
   return (
     <form action={formAction} className="flex flex-wrap items-center gap-2">
-      <ContactFields logged={logged} />
+      <ContactFields logged={logged} defaultChannel={defaultChannel} />
       {error && (
         <span role="alert" className="ml-2 text-[13px] text-[var(--color-overdue)]">
           {error}
