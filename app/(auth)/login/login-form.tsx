@@ -4,9 +4,10 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { Sparkle } from "@phosphor-icons/react";
 import { login, loginDemo, type ActionResult } from "../actions";
-import { SubmitButton } from "@/components/SubmitButton";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { AuthSubmit } from "@/components/auth/AuthSubmit";
+import { inputClass, labelClass, linkClass, outlineButtonClass, titleClass } from "@/components/auth/authStyles";
 import { useT } from "@/lib/i18n/provider";
 
 const initialState: ActionResult = { error: null };
@@ -18,14 +19,12 @@ export function LoginForm({ demo }: { demo: boolean }) {
 
   return (
     <AuthShell>
-      <h1 className="mb-1 text-[24px] font-semibold tracking-tight text-[var(--color-foreground)]">
-        {t("auth.login.title")}
-      </h1>
+      <h1 className={titleClass}>{t("auth.login.title")}</h1>
       <p className="mb-6 text-[14px] text-[var(--color-charcoal)]">{t("auth.login.subtitle")}</p>
 
       <form action={formAction} className="space-y-4" noValidate>
         <div>
-          <label htmlFor="email" className="mb-1.5 block text-[13px] font-medium text-[var(--color-charcoal)]">
+          <label htmlFor="email" className={labelClass}>
             {t("auth.field.email")}
           </label>
           <input
@@ -35,7 +34,7 @@ export function LoginForm({ demo }: { demo: boolean }) {
             autoComplete="email"
             defaultValue={demo ? DEMO_EMAIL : undefined}
             required
-            className="min-h-11 w-full border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 text-[15px]"
+            className={inputClass}
           />
         </div>
         <div>
@@ -43,7 +42,7 @@ export function LoginForm({ demo }: { demo: boolean }) {
             <label htmlFor="password" className="text-[13px] font-medium text-[var(--color-charcoal)]">
               {t("auth.field.password")}
             </label>
-            <Link href="/forgot-password" className="text-[13px] font-medium text-[var(--color-primary)] underline">
+            <Link href="/forgot-password" className={`${linkClass} text-[13px]`}>
               {t("auth.reset.forgot")}
             </Link>
           </div>
@@ -55,11 +54,11 @@ export function LoginForm({ demo }: { demo: boolean }) {
               autoComplete="current-password"
               defaultValue={demo ? DEMO_PASSWORD : undefined}
               required
-              className="min-h-11 w-full border border-[var(--color-border-strong)] bg-[var(--color-background)] pl-3 pr-14 text-[15px]"
+              className={`${inputClass} pr-16`}
             />
             <button type="button" onClick={() => setShowPassword((visible) => !visible)}
               aria-label={t(showPassword ? "auth.reset.hidePassword" : "auth.reset.showPassword")}
-              className="absolute inset-y-0 right-0 min-w-11 px-2 text-[13px] font-medium text-[var(--color-primary)]">
+              className="absolute inset-y-0 right-2 min-w-11 px-2 text-[13px] font-medium text-[var(--color-ds-ocean)]">
               {t(showPassword ? "auth.reset.hide" : "auth.reset.show")}
             </button>
           </div>
@@ -71,7 +70,7 @@ export function LoginForm({ demo }: { demo: boolean }) {
           </p>
         )}
 
-        <SubmitButton>{t("auth.login.submit")}</SubmitButton>
+        <AuthSubmit>{t("auth.login.submit")}</AuthSubmit>
       </form>
 
       {demo && (
@@ -83,11 +82,8 @@ export function LoginForm({ demo }: { demo: boolean }) {
           </div>
 
           <form action={loginDemo}>
-            <button
-              type="submit"
-              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-buttons)] border border-[var(--color-border)] bg-[var(--color-background)] px-4 text-[15px] font-semibold text-[var(--color-foreground)] transition-all hover:border-[var(--color-primary)] hover:bg-[var(--color-surface-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-primary)]"
-            >
-              <Sparkle size={18} weight="fill" className="text-[var(--color-primary)]" aria-hidden />
+            <button type="submit" className={outlineButtonClass}>
+              <Sparkle size={18} weight="fill" className="text-[var(--color-ds-ocean)]" aria-hidden />
               {t("auth.login.demoButton")}
             </button>
           </form>
@@ -96,7 +92,7 @@ export function LoginForm({ demo }: { demo: boolean }) {
 
       <p className="mt-6 text-sm text-[var(--color-charcoal)]">
         {t("auth.login.noAccount")}{" "}
-        <Link href="/signup" className="font-medium text-[var(--color-primary)] underline">
+        <Link href="/signup" className={linkClass}>
           {t("auth.login.signUp")}
         </Link>
       </p>

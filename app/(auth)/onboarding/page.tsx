@@ -2,8 +2,9 @@
 
 import { useActionState } from "react";
 import { completeOnboarding, type ActionResult } from "../actions";
-import { SubmitButton } from "@/components/SubmitButton";
 import { AuthShell } from "@/components/auth/AuthShell";
+import { AuthSubmit } from "@/components/auth/AuthSubmit";
+import { inputClass, labelClass, titleClass } from "@/components/auth/authStyles";
 import { useT } from "@/lib/i18n/provider";
 
 const initialState: ActionResult = { error: null };
@@ -15,38 +16,23 @@ export default function OnboardingPage() {
   return (
     <AuthShell>
       <div>
-        <h1 className="mb-1 text-[24px] font-semibold tracking-tight text-[var(--color-foreground)]">
-          {t("auth.onboarding.title")}
-        </h1>
+        <h1 className={titleClass}>{t("auth.onboarding.title")}</h1>
         <p className="mb-6 text-[14px] text-[var(--color-charcoal)]">
           {t("auth.onboarding.subtitle")}
         </p>
 
         <form action={formAction} className="space-y-4" noValidate>
           <div>
-            <label htmlFor="clinicName" className="mb-1.5 block text-[13px] font-medium text-[var(--color-charcoal)]">
+            <label htmlFor="clinicName" className={labelClass}>
               {t("auth.onboarding.clinicName")}
             </label>
-            <input
-              id="clinicName"
-              name="clinicName"
-              type="text"
-              required
-              className="min-h-11 w-full border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 text-[15px]"
-            />
+            <input id="clinicName" name="clinicName" type="text" required className={inputClass} />
           </div>
           <div>
-            <label htmlFor="doctorFullName" className="mb-1.5 block text-[13px] font-medium text-[var(--color-charcoal)]">
+            <label htmlFor="doctorFullName" className={labelClass}>
               {t("auth.onboarding.yourName")}
             </label>
-            <input
-              id="doctorFullName"
-              name="doctorFullName"
-              type="text"
-              autoComplete="name"
-              required
-              className="min-h-11 w-full border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 text-[15px]"
-            />
+            <input id="doctorFullName" name="doctorFullName" type="text" autoComplete="name" required className={inputClass} />
           </div>
 
           {state.error && (
@@ -55,7 +41,7 @@ export default function OnboardingPage() {
             </p>
           )}
 
-          <SubmitButton>{t("auth.onboarding.submit")}</SubmitButton>
+          <AuthSubmit>{t("auth.onboarding.submit")}</AuthSubmit>
         </form>
       </div>
     </AuthShell>
