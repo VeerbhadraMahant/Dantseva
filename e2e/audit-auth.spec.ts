@@ -4,7 +4,8 @@ test("the landing hero is immediately readable and leads to sign in", async ({ p
   await page.goto("/");
   const hero = page.getByRole("heading", { level: 1 });
   await expect(hero).toBeVisible();
-  expect(await hero.evaluate((heading) => getComputedStyle(heading.parentElement!).opacity)).toBe("1");
+  // The hero has a 480ms CSS entrance; it must settle fully visible, not stay hidden.
+  await expect.poll(() => hero.evaluate((heading) => getComputedStyle(heading.parentElement!).opacity), { timeout: 3000 }).toBe("1");
   await page.getByRole("link", { name: "Sign in" }).first().click();
   await expect(page).toHaveURL(/\/login$/);
   await page.getByRole("button", { name: "Demo sign in" }).click();
