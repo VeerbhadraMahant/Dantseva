@@ -1,43 +1,42 @@
-# MatruSetu — Security notes
+# Dantseva security notes
 
-Current as of 4 Nov 2026. Verified against the code, not older docs.
+Verified against the code. Only behaviour visible in the code is listed.
 
 ## Authentication and fail-closed config
-- `proxy.ts` -> `lib/supabase/middleware.ts` refreshes the Supabase session on each request (`getClaims()`, local JWT verification) and redirects signed-out users to `/login`.
-- Public paths: `/`, `/login`, `/signup`, `/auth`, `/offline`, `/api/whatsapp`, `/listen/*`.
-- If `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` are missing, every path except `/`, `/offline`, `/api/whatsapp` and `/listen/*` returns 503. It never serves the app unauthenticated.
+- `proxy.ts` uses `lib/supabase/middleware.ts` to refresh the Supabase session and redirect signed-out users to `/login`. This applies only to non-public paths. Public paths return early with no session check: `/`, `/forgot-password` and `/reset-password` match exactly; `/login`, `/signup`, `/auth`, `/offline` and `/api/whatsapp` match by prefix (so `/auth/callback` and `/auth/staff-invite` are public).
+- If the Supabase URL or publishable key is not configured, every non-public path returns 503 (JSON `auth_unavailable` for `/api/*`). Public paths (listed in the previous bullet) are served without a session check.
 
 ## Demo mode
-- Opt-in only via server env `DEMO_MODE=1` (`lib/demo.ts`). The `matrusetu_demo` cookie is honoured only when `DEMO_MODE=1`; otherwise it is ignored.
-- Earlier versions treated the cookie (or missing Supabase config) as a login bypass. That is no longer the case. Never set `DEMO_MODE` in production.
-- With `DEMO_MODE=1` and no `LISTEN_LINK_SECRET`, listen links use a fixed demo-only secret.
+- Opt-in only through the server env `DEMO_MODE=1` (`lib/demo.ts`). Without it the `dantseva_demo` cookie is ignored.
+- `DEMO_MODE=1` is ignored when `VERCEL_ENV` is `production`.
 
 ## Data access
-- RLS is enabled on all tables and scoped to the caller's clinic; doctor-only actions also check `private.is_doctor()`. Views use `security_invoker = true`, including `latest_visits`.
-- The service-role client (`lib/supabase/admin.ts`, `server-only`) is used in: the WhatsApp bot/webhook (`lib/whatsappBot.ts`), the public listen page (`app/listen/[token]/page.tsx`), and staff invites (`app/(app)/settings/actions.ts`, which verifies the caller is a doctor first). It bypasses RLS, so these paths do their own scoping.
+- Every table in the baseline migration has row level security enabled and forced, with policies scoped to the caller's clinic through `private.current_clinic_id()`; doctor-only operations use `private.is_doctor()`.
+- Application functions (`create_patient_with_case`, `update_patient`, `save_case`, `open_case`, `record_visit`, `assign_document_atomic`, `delete_document_queued`) and all four views (`care_event_status`, `latest_visits`, `patient_contact_summary`, `patient_followup_risk`) are `security invoker`, so the caller's RLS applies. The helper functions `private.current_clinic_id()` and `private.is_doctor()` are `security definer` with an empty `search_path`.
+- The `documents` storage bucket is private, limited to PDF/JPEG/PNG, and object policies require the first path folder to equal the caller's clinic id.
+- The service-role client (`lib/supabase/admin.ts`, `server-only`) bypasses RLS. It is used by the WhatsApp bot (`lib/whatsappBot.ts`) and by staff invites (`app/(app)/settings/actions.ts`, doctor role required).
 
 ## WhatsApp webhook (`/api/whatsapp/webhook`)
-- GET handshake needs `WHATSAPP_VERIFY_TOKEN` (constant-time compare, no default).
-- POST needs `WHATSAPP_APP_SECRET` (503 if unset) and a valid `X-Hub-Signature-256` HMAC-SHA256 of the raw body (401 otherwise).
-- The in-app simulator uses the authenticated `processBotReply` server action, not this route.
+- Both GET and POST return 404 unless `ENABLE_WHATSAPP_WEBHOOK=1`.
+- GET needs `WHATSAPP_VERIFY_TOKEN` (constant-time compare, no default); otherwise 403.
+- POST returns 503 if `WHATSAPP_APP_SECRET` is unset, 413 above 256 KiB, and 401 unless `X-Hub-Signature-256` is a valid HMAC-SHA256 of the raw body.
+- Replies go out through the Graph API only if `WHATSAPP_API_TOKEN` and `WHATSAPP_PHONE_NUMBER_ID` are both set. Redelivered messages are de-duplicated with a `client_request_id` derived from the Meta message id.
+- Outgoing patient WhatsApp links are generated only when `NEXT_PUBLIC_ENABLE_PATIENT_SHARING=1` (`lib/whatsapp.ts`).
 
-## Signed listen links
-- `lib/listenLink.ts`: `base64url({p, l, e}) . base64url(HMAC-SHA256(LISTEN_LINK_SECRET))`, default TTL 14 days. Signed, not encrypted; contains patient id, language, expiry.
-- It is a bearer capability: anyone with the URL can view that patient's counselling page until expiry. Share it only with the mother.
-- `/listen/*` is served with `Referrer-Policy: no-referrer`, `X-Robots-Tag: noindex, nofollow`, `Cache-Control: private, no-store` (`next.config.ts`).
-- No secret -> link creation throws and verification returns null. Rotating the secret revokes all issued links; there is no per-link revocation.
+## OCR route (`/api/ocr`)
+- Requires a signed-in user (`requireApiUser`).
+- Accepts one file of at most 4,400,000 bytes (413 above), only `image/jpeg` or `image/png`, and checks the file content against the declared type (415 otherwise). Request bodies are read through a bounded reader.
+- Text is read by a local service (`lib/localOcr.ts`); inference endpoints must be loopback HTTP (`lib/localAI.ts`). There is no cloud fallback in this route.
+
+## Service worker
+- `app/sw.ts` makes navigations `NetworkOnly`; the only precached page content is the `/offline` fallback. On activation it deletes the older runtime caches (pages, RSC, images, data and others) that earlier installs created.
 
 ## Offline queue
-- Scope: only two writes can be queued while offline or unreachable: recording a visit and logging a contact (`lib/offlineQueue.ts`, replayed by `components/OfflineSync.tsx`). Nothing else is queued.
-- What is stored: IndexedDB database `matrusetu-offline` in the browser holds, per entry, an id, type, patient id, timestamps/attempt count/last error and a whitelisted set of form fields (visit vitals/notes/dates; contact channel/outcome/reason/notes). This is patient health data at rest on the device, unencrypted, readable by anything running in the app's origin and by anyone with access to the unlocked browser profile. Use clinic devices with a screen lock.
-- Queued entries are only sent through the normal server actions, so auth, zod validation and RLS apply at replay time exactly as for a live request; the queue grants no new access. `created_by` is whoever is signed in when the entry syncs.
-- Lifetime: an entry is removed once the server accepts it; permanent errors are kept as "failed" until the user retries or discards them. Sign-out (`AppNav`) asks for confirmation if unsynced entries exist and then wipes the queue. If the session simply expires, entries stay until the next sign-in syncs or discards them.
-- Idempotency: each entry's UUID is sent as `client_request_id` (unique partial index on `visits` and `contact_log`); a unique violation on it is treated as already applied. The key is not a secret and does not authorise anything.
-- Related: the service worker's runtime cache (`defaultCache`) may keep copies of visited authenticated pages in Cache Storage on the device; sign-out does not purge it.
+- Scope: only two writes are queued while offline or unreachable: recording a visit and logging a contact (`lib/offlineQueue.ts`, replayed by `components/OfflineSync.tsx`).
+- Storage: IndexedDB database `dantseva-offline` in the browser. Entries hold id, type, patient id, attempt data and a whitelisted set of form fields. This is patient data at rest on the device, unencrypted; use clinic devices with a screen lock.
+- Replay goes through the normal server actions, so authentication, validation and RLS apply as for a live request.
+- Idempotency: each entry id is sent as `client_request_id`, so a replay is not duplicated.
+- Sign-out: `AppNav` calls `discardQueueForLogout()`, which asks for confirmation if entries exist and then clears the queue.
 
 ## Dependencies and CI
-- CI runs `npm audit --omit=dev --audit-level=high` and fails on high/critical advisories. At the time of writing `npm audit --omit=dev` reports 0 vulnerabilities.
-
-## Known limits
-- OCR runs in the browser; uploaded documents are stored in the clinic-scoped Supabase Storage bucket.
-- Clinical flags and schedules are assistive and await Clinical Lead sign-off.
+- CI runs `npm audit --omit=dev --audit-level=high` and fails on high or critical advisories (`.github/workflows/ci.yml`).

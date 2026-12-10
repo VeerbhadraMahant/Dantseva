@@ -4,7 +4,7 @@ Use these exact terms everywhere so the same concept never has two names on
 screen. If a term you need is missing, add a row here in the same change.
 
 > **Review required.** These translations were drafted without a clinician
-> review. A Clinical Lead (Hindi- and Marathi-speaking OB-GYN) must review and
+> review. A Clinical Lead (a Hindi- and Marathi-speaking orthodontist) must review and
 > sign off the glossary and all clinical strings before clinical use.
 
 ## Style guide
