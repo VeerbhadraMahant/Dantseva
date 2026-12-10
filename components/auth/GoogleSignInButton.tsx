@@ -1,24 +1,49 @@
 "use client";
 
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { useT } from "@/lib/i18n/provider";
 import { outlineButtonClass } from "./authStyles";
 
 export function GoogleSignInButton() {
   const t = useT();
+  const router = useRouter();
+  const [pending, setPending] = useState(false);
+
+  // Coming back from Google with the Back button restores this page from the
+  // back-forward cache with the button still disabled; re-enable it.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setPending(false);
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
+  }, []);
+
   const handleClick = async () => {
-    const supabase = createClient();
-    await supabase.auth.signInWithOAuth({
-      provider: "google",
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
+    setPending(true);
+    try {
+      const { error } = await createClient().auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      });
+      // On success the browser is already leaving for Google.
+      if (!error) return;
+    } catch {
+      // Offline or the client failed to start: fall through to the message.
+    }
+    setPending(false);
+    router.push("/login?error=google");
   };
 
   return (
     <button
       type="button"
       onClick={handleClick}
-      className={outlineButtonClass}
+      disabled={pending}
+      aria-busy={pending}
+      className={`${outlineButtonClass} disabled:opacity-60`}
     >
       <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
         <path

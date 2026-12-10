@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import Link from "next/link";
 import { CheckCircle, Sparkle } from "@phosphor-icons/react";
 import { signup, loginDemo, type ActionResult } from "../actions";
@@ -15,11 +15,12 @@ const initialState: ActionResult = { error: null };
 
 export function SignupForm({ demo }: { demo: boolean }) {
   const t = useT();
+  const [showPassword, setShowPassword] = useState(false);
   const [state, formAction] = useActionState(signup, initialState);
 
   if (state.checkEmail) {
     return (
-      <AuthShell>
+      <AuthShell aside="steps-account">
         <div className="text-center">
           <CheckCircle size={40} weight="fill" className="mx-auto text-[var(--color-on-track)]" aria-hidden />
           <h1 className={`${titleClass} mt-4`}>{t("auth.signup.checkEmail.title")}</h1>
@@ -32,7 +33,7 @@ export function SignupForm({ demo }: { demo: boolean }) {
   }
 
   return (
-    <AuthShell>
+    <AuthShell aside="steps-account">
       <div>
         <h1 className={titleClass}>{t("auth.signup.title")}</h1>
         <p className="mb-6 text-[14px] text-[var(--color-charcoal)]">{t("auth.signup.subtitle")}</p>
@@ -55,15 +56,22 @@ export function SignupForm({ demo }: { demo: boolean }) {
             <label htmlFor="password" className={labelClass}>
               {t("auth.field.password")}
             </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              className={inputClass}
-            />
+            <div className="relative">
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                required
+                minLength={8}
+                className={`${inputClass} pr-16`}
+              />
+              <button type="button" onClick={() => setShowPassword((visible) => !visible)}
+                aria-label={t(showPassword ? "auth.reset.hidePassword" : "auth.reset.showPassword")}
+                className="absolute inset-y-0 right-2 min-w-11 px-2 text-[13px] font-medium text-[var(--color-ds-ocean)]">
+                {t(showPassword ? "auth.reset.hide" : "auth.reset.show")}
+              </button>
+            </div>
             <p className="mt-1 text-xs text-[var(--color-charcoal)]">{t("auth.signup.passwordHint")}</p>
           </div>
 

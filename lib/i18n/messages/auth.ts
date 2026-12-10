@@ -4,7 +4,13 @@ import { defineArea } from "../define";
 // Keys are prefixed "auth." (flat dotted keys). See docs/I18N.md and lib/i18n/GLOSSARY.md.
 export const auth = defineArea({
   en: {
-    "auth.shell.tagline": "Treatment plans and recall visits for your orthodontic practice.",
+    "auth.aside.todayHeading": "Who is due today, who is late, and who has gone quiet.",
+    "auth.aside.stepsHeading": "Set up in three steps.",
+    "auth.aside.step1": "Create your account",
+    "auth.aside.step2": "Name your clinic",
+    "auth.aside.step3": "Add patients, or bring in your Excel sheet",
+    "auth.aside.now": "Now",
+    "auth.aside.done": "Done",
 
     "auth.field.email": "Email",
     "auth.field.password": "Password",
@@ -35,7 +41,7 @@ export const auth = defineArea({
     "auth.login.noAccount": "Don't have an account?",
     "auth.login.signUp": "Sign up",
 
-    "auth.signup.title": "Set up your clinic",
+    "auth.signup.title": "Create your clinic account",
     "auth.signup.subtitle": "Create an account for your orthodontic practice",
     "auth.signup.passwordHint": "At least 8 characters.",
     "auth.signup.submit": "Create account",
@@ -62,7 +68,13 @@ export const auth = defineArea({
     "auth.error.googleSignIn": "Could not sign in with Google",
   },
   hi: {
-    "auth.shell.tagline": "आपकी ऑर्थोडॉन्टिक प्रैक्टिस के लिए उपचार योजनाएँ और रीकॉल विज़िट।",
+    "auth.aside.todayHeading": "आज किसकी विज़िट है, कौन देर से है, और कौन चुप हो गया है।",
+    "auth.aside.stepsHeading": "तीन चरणों में शुरू करें।",
+    "auth.aside.step1": "अपना खाता बनाएँ",
+    "auth.aside.step2": "अपने क्लिनिक का नाम दें",
+    "auth.aside.step3": "मरीज़ जोड़ें, या अपनी Excel शीट लाएँ",
+    "auth.aside.now": "अभी",
+    "auth.aside.done": "पूरा",
 
     "auth.field.email": "ईमेल",
     "auth.field.password": "पासवर्ड",
@@ -93,7 +105,7 @@ export const auth = defineArea({
     "auth.login.noAccount": "खाता नहीं है?",
     "auth.login.signUp": "साइन अप करें",
 
-    "auth.signup.title": "अपना क्लिनिक सेट अप करें",
+    "auth.signup.title": "अपना क्लिनिक खाता बनाएँ",
     "auth.signup.subtitle": "अपनी ऑर्थोडॉन्टिक प्रैक्टिस के लिए खाता बनाएँ",
     "auth.signup.passwordHint": "कम से कम 8 अक्षर।",
     "auth.signup.submit": "खाता बनाएँ",
@@ -120,7 +132,13 @@ export const auth = defineArea({
     "auth.error.googleSignIn": "Google से साइन इन नहीं हो सका",
   },
   mr: {
-    "auth.shell.tagline": "तुमच्या ऑर्थोडॉन्टिक प्रॅक्टिससाठी उपचार योजना आणि रिकॉल भेटी.",
+    "auth.aside.todayHeading": "आज कोणाची भेट आहे, कोण उशिरा आहे, आणि कोण शांत झाले आहे.",
+    "auth.aside.stepsHeading": "तीन टप्प्यांत सुरू करा.",
+    "auth.aside.step1": "तुमचे खाते तयार करा",
+    "auth.aside.step2": "तुमच्या क्लिनिकचे नाव द्या",
+    "auth.aside.step3": "रुग्ण जोडा, किंवा तुमची Excel शीट आणा",
+    "auth.aside.now": "आता",
+    "auth.aside.done": "पूर्ण",
 
     "auth.field.email": "ईमेल",
     "auth.field.password": "पासवर्ड",
@@ -151,7 +169,7 @@ export const auth = defineArea({
     "auth.login.noAccount": "खाते नाही का?",
     "auth.login.signUp": "साइन अप करा",
 
-    "auth.signup.title": "तुमचे क्लिनिक सेट अप करा",
+    "auth.signup.title": "तुमचे क्लिनिक खाते तयार करा",
     "auth.signup.subtitle": "तुमच्या ऑर्थोडॉन्टिक प्रॅक्टिससाठी खाते तयार करा",
     "auth.signup.passwordHint": "किमान 8 अक्षरे.",
     "auth.signup.submit": "खाते तयार करा",

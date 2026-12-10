@@ -15,7 +15,7 @@ export function PasswordResetForm({ update = false, expired = false }: { update?
   const [state, formAction] = useActionState(update ? updatePassword : requestPasswordReset, initialState);
 
   return (
-    <AuthShell>
+    <AuthShell aside="today">
       <h1 className={titleClass}>{t(update ? "auth.reset.updateTitle" : "auth.reset.requestTitle")}</h1>
       {!update && <p className="mb-5 text-[14px] text-[var(--color-charcoal)]">{t("auth.reset.requestBody")}</p>}
       {expired && <p role="alert" className="mb-4 text-sm text-[var(--color-overdue)]">{t("auth.reset.expired")}</p>}
