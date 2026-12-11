@@ -1,6 +1,6 @@
 # Dantseva project plan
 
-Last updated: 2026-12-09. This file is the whole plan in one place. The approved spec is the authority; where this file and the spec differ, the spec wins.
+Last updated: 2026-12-11. This file is the whole plan in one place. The approved spec is the authority; where this file and the spec differ, the spec wins.
 
 ## 1. What Dantseva is and who it is for
 
@@ -53,7 +53,7 @@ Both desktop and phone or tablet are first-class. Languages: English, Hindi, Mar
 ### Constraints
 
 - Same architecture as Matruseva: Next.js 16 App Router, TypeScript, Tailwind v4, Supabase, Serwist PWA, Vitest, Playwright, Vercel region `bom1`.
-- Supabase only, in the Mumbai region (`ap-south-1`).
+- Supabase only. Planned for Mumbai (`ap-south-1`); the live project is in Sydney (`ap-southeast-2`), which the owner chose to keep.
 - CI bar: lint, typecheck, unit tests, `db:validate`, `npm audit --omit=dev --audit-level=high`, production build.
 - Next.js 16 differs from older versions. Read `node_modules/next/dist/docs/` before Next-specific code.
 - India's DPDP Act rules phase in around May 2027. Many patients are minors. v1 records who consented and when; it is not a verifiable digital consent flow.
@@ -195,35 +195,35 @@ Clinic details, staff, message templates, risk thresholds (7, 30, 30), the ortho
 | # | Plan | Delivers | Depends on | Status |
 |---|---|---|---|---|
 | 1 | Foundation | Matruseva code renamed to Dantseva, pregnancy extras removed, cyan and white redesign, green CI, demo store | none | Done (PR 1 merged into main) |
-| 2 | Orthodontic core | Baseline migration on the new Supabase project, regenerated types, patients, case page, visit form, Today, calls, settings, demo data, sign-in check | 1 | In progress (Task 1 of 10 done) |
+| 2 | Orthodontic core | Baseline migration on the new Supabase project, regenerated types, patients, case page, visit form, Today, calls, settings, demo data, sign-in check | 1 | Tasks 1-9 done and on main; Task 10 (real-project check with the owner) open |
 | 3 | Fees | Agreed fee, payments, balance view, receipt, doctor-only edit and delete with log | 2 | Not started |
 | 4 | Excel import | Upload, mapping, preview, phase inference, batch import, duplicate match, opening payment | 2, 3 | Not started |
 | 5 | WhatsApp, photos, consent | Orthodontic templates and bot menu, sibling-safe writes, consent log, upload gate, stage tags, turning-18 prompt, Hindi and Marathi copy pass | 2 | Not started |
 
-Note: the landing page and the sign-in and sign-up redesign shipped as a separate PR (PR 2, `feat/landing-auth` into main), open and awaiting the owner's review. It covers the "full landing page" item the roadmap listed under Plan 5. Each plan after Plan 2 is written once the previous one has landed.
+Note: the landing page and the sign-in and sign-up redesign (PR 2) are merged into main with Plan 2. They cover the "full landing page" item the roadmap listed under Plan 5. Each plan after Plan 2 is written once the previous one has landed.
 
 ## 6. Plan 2 task list
 
-Full plan: `docs/superpowers/plans/2026-12-09-dantseva-orthodontic-core.md` on branch `feat/orthodontic-core` (not on main until its PR). One PR at the end, after Task 10.
+Full plan: `docs/superpowers/plans/2026-12-09-dantseva-orthodontic-core.md`. Tasks 1-9 were pushed to main on 2026-12-10 at the owner's request, with CI green.
 
 | Task | What | Status |
 |---|---|---|
-| 1 | Orthodontic domain logic: `lib/ortho.ts`, schedule, risk, enums, tests | Done, reviewed and approved |
-| 2 | Baseline migration file and its SQL test (no writes to Supabase) | Not started (next) |
-| 3 | Apply the migration to the Supabase project, regenerate types (orchestrator) | Not started; gated on the owner |
-| 4 | Data layer and demo data: snapshot, about 40 synthetic patients, seed script | Not started |
-| 5 | Patients: list, registration, edit | Not started |
-| 6 | Case page and visit form | Not started |
-| 7 | Today and calls | Not started |
-| 8 | Settings: schedule, thresholds, wire and appliance lists | Not started |
-| 9 | Remove the pregnancy remains, update e2e specs | Not started |
-| 10 | Real-project check and design finish with the owner, then open the PR | Not started |
+| 1 | Orthodontic domain logic: `lib/ortho.ts`, schedule, risk, enums, tests | Done |
+| 2 | Baseline migration `20261210000000_dantseva_baseline.sql` and its SQL test | Done |
+| 3 | Apply the migration to the Supabase project, regenerate types | Done (Sydney project; security advisor 0 lints) |
+| 4 | Data layer and demo data: snapshot, about 40 synthetic patients, seed script | Done; live project seeded with 40 synthetic patients |
+| 5 | Patients: list, registration, edit | Done |
+| 6 | Case page and visit form | Done |
+| 7 | Today and calls | Done |
+| 8 | Settings: schedule, thresholds, wire and appliance lists | Done |
+| 9 | Remove the pregnancy remains, update e2e specs | Done |
+| 10 | Real-project check and design finish with the owner | Open |
 
-From Task 3 to Task 9, regenerated types make old code fail `tsc`. A task passes when lint, tests and `db:validate` pass, `tsc` has no errors in files the task owns, and no more files error than before. Task 10 ends with the full check green.
+The full check is green on main: lint, typecheck, 395 unit tests in 42 files, `db:validate`, audit and build. The demo-mode e2e run passed 20 of 20; `e2e/documents.spec.ts` needs a local OCR service and has not been run.
 
 ## 7. Design direction
 
-Source: `DESIGN.md` and `.impeccable/surfaces/app-page-tsx.md` (on `feat/landing-auth`).
+Source: `DESIGN.md` and `.impeccable/surfaces/app-page-tsx.md`.
 
 ### "The Bright Clinic Instrument"
 
@@ -243,21 +243,20 @@ The product is the hero. The first viewport is two columns at about 5:7. Left: t
 
 ## 8. Open decisions and inputs needed from the owner
 
-Needed before Plan 2 Task 3 (writing to Supabase):
+Needed to close Plan 2 (Task 10):
 
-- Put `SUPABASE_SECRET_KEY` (the project's `sb_secret_` key) in `.env`. It is not there yet.
-- Confirm the Supabase project is the new, empty Dantseva one, and give the go-ahead to write to it.
-- Confirm Google is enabled under Authentication, Providers, and that the redirect URLs include `http://localhost:3300/auth/callback` and the deployed site's `/auth/callback`. The owner set the provider up; the return after a real sign-in is untested.
+- Sign in with Google on the real project and confirm the session lands on Today. The provider is set up and the button reaches Google; the return trip is untested. The Supabase redirect URLs must include `http://localhost:3300/auth/callback` and the deployed site's `/auth/callback`.
+- Walk through the real project: sign up by email, create the clinic, register a minor with a guardian and an adult aligner patient, log a visit for each, check Today and the case pages.
 
 Other inputs and decisions:
 
 - The Excel sheet's column headings, or one made-up row. The import works without them, but they would tune the import and the visit form.
-- A native Hindi and Marathi review of the landing, auth and Task 1 copy.
+- A native Hindi and Marathi review of all new copy (landing, auth, patients, case, visit, Today, settings).
 - A real logo.
 - A check on a real phone.
 - Whether the landing page should keep naming planned features (fees, Excel import, WhatsApp replies) before Plans 3 to 5 build them.
 - Cleanup of a leftover Neon CLI setup from earlier.
-- Review and merge of PR 2.
+- Go-ahead to write Plan 3 (fees).
 
 ## 9. Source documents
 
@@ -266,10 +265,10 @@ Other inputs and decisions:
 | Approved spec (the authority) | `docs/superpowers/specs/2026-12-08-dantseva-design.md` |
 | Roadmap | `docs/superpowers/plans/2026-12-08-dantseva-roadmap.md` |
 | Plan 1, Foundation (done) | `docs/superpowers/plans/2026-12-08-dantseva-foundation.md` |
-| Plan 2, Orthodontic core | `docs/superpowers/plans/2026-12-09-dantseva-orthodontic-core.md` (branch `feat/orthodontic-core`) |
+| Plan 2, Orthodontic core | `docs/superpowers/plans/2026-12-09-dantseva-orthodontic-core.md` |
 | Product brief | `PRODUCT.md` |
 | Design system | `DESIGN.md` |
-| Landing and auth direction contract | `.impeccable/surfaces/app-page-tsx.md` (branch `feat/landing-auth`) |
+| Landing and auth direction contract | `.impeccable/surfaces/app-page-tsx.md` |
 | Orthodontics research | `docs/research/2026-12-08-orthodontics.md` |
 | Setup and scripts | `README.md` |
 | Agent instructions | `AGENTS.md` |
