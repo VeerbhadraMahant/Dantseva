@@ -4,7 +4,7 @@ import { defineArea } from "../define";
 export const opd = defineArea({
   en: {
     "opd.title": "OPD register",
-    "opd.meta": "Daily register and case-paper pages. Not tied to one patient — browse by date or search the text.",
+    "opd.meta": "Daily register and case-paper pages. Not tied to one patient. Browse by date or search the text.",
     "opd.capture.panel": "Capture pages",
     "opd.capture.hint": "Handwriting recognition is limited. Use the register date to make pages easier to find.",
     "opd.panel": "Register",
@@ -19,7 +19,7 @@ export const opd = defineArea({
   },
   hi: {
     "opd.title": "OPD रजिस्टर",
-    "opd.meta": "रोज़ाना के रजिस्टर और केस पेपर के पन्ने। किसी एक मरीज़ से जुड़े नहीं — तारीख़ से देखें या टेक्स्ट खोजें।",
+    "opd.meta": "रोज़ाना के रजिस्टर और केस पेपर के पन्ने। किसी एक मरीज़ से जुड़े नहीं। तारीख़ से देखें या टेक्स्ट खोजें।",
     "opd.capture.panel": "पन्ने कैप्चर करें",
     "opd.capture.hint": "हस्तलिखित टेक्स्ट की पहचान सीमित है। पन्ने आसानी से खोजने के लिए रजिस्टर की तारीख़ दें।",
     "opd.panel": "रजिस्टर",
@@ -34,7 +34,7 @@ export const opd = defineArea({
   },
   mr: {
     "opd.title": "OPD नोंदवही",
-    "opd.meta": "दैनंदिन नोंदवही आणि केस पेपरची पाने. कोणत्याही एका रुग्णाशी जोडलेली नाहीत — तारखेनुसार पाहा किंवा मजकूर शोधा.",
+    "opd.meta": "दैनंदिन नोंदवही आणि केस पेपरची पाने. कोणत्याही एका रुग्णाशी जोडलेली नाहीत. तारखेनुसार पाहा किंवा मजकूर शोधा.",
     "opd.capture.panel": "पाने कॅप्चर करा",
     "opd.capture.hint": "हस्ताक्षरातील मजकुराची ओळख मर्यादित आहे. पाने सहज शोधण्यासाठी नोंदवहीची तारीख वापरा.",
     "opd.panel": "नोंदवही",

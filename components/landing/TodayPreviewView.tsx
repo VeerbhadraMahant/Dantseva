@@ -45,7 +45,6 @@ export function TodayPreviewView({ variant, t, locale }: { variant: "full" | "co
     waiting: [{ name: "Tanvi G., 12", detail: t("landing.preview.records"), tag: { label: t("landing.preview.status.waiting"), tone: "due" } }],
   };
 
-  let step = 0;
   return (
     <div
       role="img"
@@ -65,16 +64,12 @@ export function TodayPreviewView({ variant, t, locale }: { variant: "full" | "co
             <div className="flex min-h-8 items-center gap-2 py-1 pl-1">
               <span className={`size-2 shrink-0 rounded-full ${g.dot}`} />
               <span className="flex-1 text-[14px] font-semibold">{t(`landing.group.${g.id}`)}</span>
-              <span className="num rounded-full bg-[var(--color-ds-mist)] px-2.5 text-[12px] font-semibold leading-5">{COUNTS[g.id]}</span>
+              <span className="num text-[13px] font-medium text-[var(--color-pc-muted)]">{COUNTS[g.id]}</span>
             </div>
             {showRows && (
               <ul className={rowCls}>
                 {rows[g.id].map((r) => (
-                  <li
-                    key={r.name}
-                    className="lp-rise flex items-center gap-2 border-t border-[var(--color-border)] py-1.5 pl-1 first:border-t-0"
-                    style={{ "--d": `${280 + 40 * step++}ms` } as React.CSSProperties}
-                  >
+                  <li key={r.name} className="flex items-center gap-2 border-t border-[var(--color-border)] py-1.5 pl-1 first:border-t-0">
                     <span className="min-w-0 flex-1">
                       <span className="block text-[14px] font-semibold leading-tight">{r.name}</span>
                       <span className="block text-[13px] font-medium leading-tight text-[var(--color-pc-muted)]">{r.detail}</span>

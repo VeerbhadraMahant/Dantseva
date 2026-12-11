@@ -485,11 +485,11 @@ export function CallQueue({
         <div
           role="region"
           aria-label={t("calls.batch.regionAria")}
-          className="sticky bottom-[var(--mobile-nav-height)] md:bottom-0 z-20 border-t-2 border-[var(--color-primary)] bg-[var(--color-background)] p-3 animate-in slide-in-from-bottom duration-200"
+          className="sticky bottom-[var(--mobile-nav-height)] md:bottom-0 z-20 border-t border-[var(--color-border)] bg-[var(--color-background)] p-3 animate-in slide-in-from-bottom duration-200"
         >
           <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5 bg-[var(--color-primary)] text-white text-xs font-bold px-2.5 py-1">
+              <div className="flex items-center gap-1.5 rounded-full bg-[var(--color-primary)] text-white text-xs font-semibold px-2.5 py-1">
                 <UsersThree size={16} weight="bold" />
                 <span>{t("calls.select.count", { count: selectedIds.length })}</span>
               </div>
@@ -553,7 +553,7 @@ export function CallQueue({
           className="fixed inset-0 z-50 flex items-center justify-center bg-[rgb(4_34_44/0.5)] p-4"
         >
           <div className="ds-pop rounded-[var(--radius-cards)] w-full max-w-md border border-[var(--color-border-strong)] bg-[var(--color-background)] p-5 space-y-3">
-            <h3 id="batch-confirm-title" className="text-[15px] font-bold text-[var(--color-foreground)]">
+            <h3 id="batch-confirm-title" className="text-[15px] font-semibold text-[var(--color-foreground)]">
               {t("calls.batch.confirmTitle")}
             </h3>
             <p className="text-xs text-[var(--color-charcoal)] leading-relaxed">

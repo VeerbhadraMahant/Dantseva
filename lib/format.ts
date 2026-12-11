@@ -48,17 +48,8 @@ export function formatContactDate(value: string, locale: Locale = DEFAULT_LOCALE
   });
 }
 
-/**
- * "today", "in 3d", "5d ago" relative to `today`. English output is the
- * legacy compact form; hi/mr use Intl.RelativeTimeFormat (numeric: "auto").
- */
+/** "today", "in 3 days", "5 days ago" relative to `today`, via Intl.RelativeTimeFormat (numeric: "auto"). */
 export function relativeDays(isoDate: string, today: Date, locale: Locale = DEFAULT_LOCALE): string {
   const d = daysBetween(today, parseLocalDate(isoDate));
-  if (locale !== "en") {
-    return new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: "auto" }).format(d, "day");
-  }
-  if (d === 0) return "today";
-  if (d === 1) return "tomorrow";
-  if (d === -1) return "yesterday";
-  return d > 0 ? `in ${d}d` : `${-d}d ago`;
+  return new Intl.RelativeTimeFormat(intlLocale(locale), { numeric: "auto" }).format(d, "day");
 }

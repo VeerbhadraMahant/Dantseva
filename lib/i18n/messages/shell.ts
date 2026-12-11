@@ -47,15 +47,15 @@ export const shell = defineArea({
 
     "shell.toast.dismiss": "Dismiss",
 
-    "shell.offline.saved": "Saved offline — will sync when you're back online",
+    "shell.offline.saved": "Saved offline. It syncs when you are back online",
     "shell.offline.saveFailed": "You're offline and this could not be saved on the device. Please try again when connected.",
     "shell.offline.visitSaved": "Visit saved",
     "shell.offline.syncing": "Syncing…",
     "shell.offline.offline": "Offline",
     "shell.offline.waiting_one": "{count} change waiting",
     "shell.offline.waiting_other": "{count} changes waiting",
-    "shell.offline.offlineWaiting_one": "Offline — {count} change waiting",
-    "shell.offline.offlineWaiting_other": "Offline — {count} changes waiting",
+    "shell.offline.offlineWaiting_one": "Offline: {count} change waiting",
+    "shell.offline.offlineWaiting_other": "Offline: {count} changes waiting",
     "shell.offline.synced_one": "Synced {count} offline change",
     "shell.offline.synced_other": "Synced {count} offline changes",
     "shell.offline.failedTitle": "Changes that could not sync",
@@ -79,7 +79,7 @@ export const shell = defineArea({
 
     "shell.offlinePage.title": "You're offline",
     "shell.offlinePage.body":
-      "Dantseva needs a connection to load this page. Reconnect and try again — anything you already had open stays cached.",
+      "Dantseva needs a connection to load this page. Reconnect and try again. Anything you already had open stays cached.",
   },
   hi: {
     "shell.meta.description": "ऑर्थोडॉन्टिक प्रैक्टिस के लिए उपचार योजनाएँ और रीकॉल विज़िट।",
@@ -124,7 +124,7 @@ export const shell = defineArea({
 
     "shell.toast.dismiss": "हटाएँ",
 
-    "shell.offline.saved": "ऑफ़लाइन सहेजा गया — इंटरनेट आने पर सिंक होगा",
+    "shell.offline.saved": "ऑफ़लाइन सहेजा गया। इंटरनेट आने पर सिंक होगा",
     "shell.offline.saveFailed":
       "आप ऑफ़लाइन हैं और यह डिवाइस पर सहेजा नहीं जा सका। कृपया इंटरनेट से जुड़ने पर फिर से प्रयास करें।",
     "shell.offline.visitSaved": "विज़िट सहेजी गई",
@@ -132,8 +132,8 @@ export const shell = defineArea({
     "shell.offline.offline": "ऑफ़लाइन",
     "shell.offline.waiting_one": "{count} बदलाव प्रतीक्षा में",
     "shell.offline.waiting_other": "{count} बदलाव प्रतीक्षा में",
-    "shell.offline.offlineWaiting_one": "ऑफ़लाइन — {count} बदलाव प्रतीक्षा में",
-    "shell.offline.offlineWaiting_other": "ऑफ़लाइन — {count} बदलाव प्रतीक्षा में",
+    "shell.offline.offlineWaiting_one": "ऑफ़लाइन: {count} बदलाव प्रतीक्षा में",
+    "shell.offline.offlineWaiting_other": "ऑफ़लाइन: {count} बदलाव प्रतीक्षा में",
     "shell.offline.synced_one": "{count} ऑफ़लाइन बदलाव सिंक हुआ",
     "shell.offline.synced_other": "{count} ऑफ़लाइन बदलाव सिंक हुए",
     "shell.offline.failedTitle": "ये बदलाव सिंक नहीं हो सके",
@@ -157,7 +157,7 @@ export const shell = defineArea({
 
     "shell.offlinePage.title": "आप ऑफ़लाइन हैं",
     "shell.offlinePage.body":
-      "यह पेज लोड करने के लिए Dantseva को इंटरनेट चाहिए। दोबारा जुड़कर फिर से प्रयास करें — जो पेज पहले से खुले थे, वे सुरक्षित रहेंगे।",
+      "यह पेज लोड करने के लिए Dantseva को इंटरनेट चाहिए। दोबारा जुड़कर फिर से प्रयास करें। जो पेज पहले से खुले थे, वे सुरक्षित रहेंगे।",
   },
   mr: {
     "shell.meta.description": "ऑर्थोडॉन्टिक प्रॅक्टिससाठी उपचार योजना आणि रिकॉल भेटी.",
@@ -202,7 +202,7 @@ export const shell = defineArea({
 
     "shell.toast.dismiss": "बंद करा",
 
-    "shell.offline.saved": "ऑफलाइन जतन केले — इंटरनेट आल्यावर सिंक होईल",
+    "shell.offline.saved": "ऑफलाइन जतन केले. इंटरनेट आल्यावर सिंक होईल",
     "shell.offline.saveFailed":
       "तुम्ही ऑफलाइन आहात आणि हे डिव्हाइसवर जतन करता आले नाही. कृपया इंटरनेटशी जोडले गेल्यावर पुन्हा प्रयत्न करा.",
     "shell.offline.visitSaved": "भेट जतन केली",
@@ -210,8 +210,8 @@ export const shell = defineArea({
     "shell.offline.offline": "ऑफलाइन",
     "shell.offline.waiting_one": "{count} बदल प्रतीक्षेत",
     "shell.offline.waiting_other": "{count} बदल प्रतीक्षेत",
-    "shell.offline.offlineWaiting_one": "ऑफलाइन — {count} बदल प्रतीक्षेत",
-    "shell.offline.offlineWaiting_other": "ऑफलाइन — {count} बदल प्रतीक्षेत",
+    "shell.offline.offlineWaiting_one": "ऑफलाइन: {count} बदल प्रतीक्षेत",
+    "shell.offline.offlineWaiting_other": "ऑफलाइन: {count} बदल प्रतीक्षेत",
     "shell.offline.synced_one": "{count} ऑफलाइन बदल सिंक झाला",
     "shell.offline.synced_other": "{count} ऑफलाइन बदल सिंक झाले",
     "shell.offline.failedTitle": "सिंक न झालेले बदल",
@@ -235,7 +235,7 @@ export const shell = defineArea({
 
     "shell.offlinePage.title": "तुम्ही ऑफलाइन आहात",
     "shell.offlinePage.body":
-      "हे पेज लोड करण्यासाठी Dantseva ला इंटरनेट लागते. पुन्हा जोडून प्रयत्न करा — आधीपासून उघडलेली पेजेस सुरक्षित राहतील.",
+      "हे पेज लोड करण्यासाठी Dantseva ला इंटरनेट लागते. पुन्हा जोडून प्रयत्न करा. आधीपासून उघडलेली पेजेस सुरक्षित राहतील.",
   },
 });
 

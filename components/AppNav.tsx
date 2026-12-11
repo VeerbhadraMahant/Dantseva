@@ -55,16 +55,13 @@ function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function BrandMark() {
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src="/logo-80.jpg"
-      alt="Dantseva"
-      width={36}
-      height={36}
-      className="h-9 w-9 shrink-0 rounded-xl object-cover"
-    />
+const WORDMARK = "font-[family-name:var(--font-display)] text-[28px] font-semibold leading-none tracking-wide text-[var(--color-pc-ink)]";
+
+function Wordmark({ collapsed = false }: { collapsed?: boolean }) {
+  return collapsed ? (
+    <span className={WORDMARK}>D<span className="sr-only">antseva</span></span>
+  ) : (
+    <span className={WORDMARK}>Dantseva</span>
   );
 }
 
@@ -104,12 +101,9 @@ function MenuBody({
   return (
     <>
         <div className={`flex items-center gap-3 pb-4 pt-5 ${collapsed ? "justify-center" : "justify-between px-5"}`}>
-          <div className="flex min-w-0 items-center gap-3">
-            <BrandMark />
-            <div className={`min-w-0 ${collapsed ? "hidden" : ""}`}>
-              <p className="text-[16px] font-semibold tracking-tight text-[var(--color-foreground)]">Dantseva</p>
-              <p className="truncate text-[12px] text-[var(--color-charcoal)]">{clinicName}</p>
-            </div>
+          <div className="min-w-0">
+            <Wordmark collapsed={collapsed} />
+            <p className={`mt-1 truncate text-[12px] text-[var(--color-charcoal)] ${collapsed ? "hidden" : ""}`}>{clinicName}</p>
           </div>
           {onClose && (
             <button
@@ -274,8 +268,7 @@ export function AppTopBar({
             <List size={22} weight="bold" aria-hidden />
           </button>
           <div className="flex min-w-0 items-center gap-2.5">
-            <BrandMark />
-            <span className="truncate text-[17px] font-semibold tracking-tight text-[var(--color-foreground)]">Dantseva</span>
+            <Wordmark />
             <span className="hidden truncate text-[13px] text-[var(--color-charcoal)] sm:inline">· {clinicName}</span>
           </div>
         </div>
