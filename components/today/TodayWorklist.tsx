@@ -103,7 +103,7 @@ export function TodayWorklist({ sections, links }: { sections: TodaySections; li
             <div className="flex min-h-11 items-center gap-2.5">
               <span aria-hidden className={`size-2 shrink-0 rounded-full ${SECTION_DOT[id]}`} />
               <h2 id={`sec-${id}`} className="flex-1 text-[15px] font-semibold">{t(`today.section.${id}`)}</h2>
-              <span className="rounded-full bg-[var(--color-ds-mist)] px-2.5 text-[12px] font-semibold leading-5 tabular-nums">{rows.length}</span>
+              <span className="text-[13px] font-medium tabular-nums text-pc-muted">{rows.length}</span>
             </div>
             {rows.length === 0 ? (
               <p className="pb-2 text-[13px] text-pc-muted">{t(`today.empty.${id}`)}</p>

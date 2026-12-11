@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { CheckCircle, Sparkle } from "@phosphor-icons/react";
+import { CheckCircle } from "@phosphor-icons/react";
 import { signup, loginDemo, type ActionResult } from "../actions";
 import { GoogleSignInButton } from "@/components/auth/GoogleSignInButton";
 import { AuthShell } from "@/components/auth/AuthShell";
@@ -93,7 +93,6 @@ export function SignupForm({ demo }: { demo: boolean }) {
 
         <form action={loginDemo} className="mt-3">
           <button type="submit" className={outlineButtonClass}>
-            <Sparkle size={18} weight="fill" className="text-[var(--color-ds-ocean)]" aria-hidden />
             {t("auth.login.demoButton")}
           </button>
         </form>

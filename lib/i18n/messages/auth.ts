@@ -17,7 +17,7 @@ export const auth = defineArea({
     "auth.google.continue": "Continue with Google",
 
     "auth.login.title": "Sign in",
-    "auth.login.subtitle": "Welcome back to your clinic",
+    "auth.login.subtitle": "Use your clinic account",
     "auth.login.submit": "Sign in",
     "auth.login.demoButton": "Demo sign in",
     "auth.reset.forgot": "Forgot password?",
@@ -81,7 +81,7 @@ export const auth = defineArea({
     "auth.google.continue": "Google से जारी रखें",
 
     "auth.login.title": "साइन इन करें",
-    "auth.login.subtitle": "अपने क्लिनिक में वापसी पर स्वागत है",
+    "auth.login.subtitle": "अपने क्लिनिक खाते का उपयोग करें",
     "auth.login.submit": "साइन इन करें",
     "auth.login.demoButton": "डेमो साइन इन करें",
     "auth.reset.forgot": "पासवर्ड भूल गए?",
@@ -145,7 +145,7 @@ export const auth = defineArea({
     "auth.google.continue": "Google सह सुरू ठेवा",
 
     "auth.login.title": "साइन इन करा",
-    "auth.login.subtitle": "तुमच्या क्लिनिकमध्ये पुन्हा स्वागत आहे",
+    "auth.login.subtitle": "तुमचे क्लिनिक खाते वापरा",
     "auth.login.submit": "साइन इन करा",
     "auth.login.demoButton": "डेमो साइन इन करा",
     "auth.reset.forgot": "पासवर्ड विसरलात?",

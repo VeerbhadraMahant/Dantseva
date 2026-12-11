@@ -67,8 +67,8 @@ describe("locale-aware formatting", () => {
     expect(formatShortDate("2026-11-04")).toBe("04 Nov");
     expect(formatDate(null)).toBe("—");
     const today = new Date(2026, 10, 4);
-    expect(relativeDays("2026-11-07", today)).toBe("in 3d");
-    expect(relativeDays("2026-11-01", today)).toBe("3d ago");
+    expect(relativeDays("2026-11-07", today)).toBe("in 3 days");
+    expect(relativeDays("2026-11-01", today)).toBe("3 days ago");
   });
   it("localises month names but keeps Latin digits", () => {
     expect(formatDate("2026-11-04", "hi")).toMatch(/^04 .+ 2026$/);

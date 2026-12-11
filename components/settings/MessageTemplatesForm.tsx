@@ -89,7 +89,7 @@ export function MessageTemplatesForm({ templates, readOnly = false }: { template
             <span className="font-semibold text-[var(--color-foreground)]">
               {t("settings.templates.certTitle")}
             </span>
-            <span className="rounded-xl flex items-center gap-1 bg-white px-2 py-0.5 text-[10px] font-bold text-[#128C7E] border border-[#128C7E]/30">
+            <span className="rounded-xl flex items-center gap-1 bg-white px-2 py-0.5 text-[10px] font-semibold text-[#128C7E] border border-[#128C7E]/30">
               <CheckCircle size={12} weight="fill" />
               {t("settings.templates.certBadge")}
             </span>

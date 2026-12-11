@@ -168,7 +168,7 @@ export function QRScannerModal({ onClose }: { onClose: () => void }) {
               <Camera size={16} weight="bold" />
             </div>
             <div>
-              <h2 className="text-[14px] font-bold text-[var(--color-foreground)]">{t("patients.qr.title")}</h2>
+              <h2 className="text-[14px] font-semibold text-[var(--color-foreground)]">{t("patients.qr.title")}</h2>
               <p className="text-[11px] text-[var(--color-charcoal)]">{t("patients.qr.subtitle")}</p>
             </div>
           </div>
@@ -190,7 +190,7 @@ export function QRScannerModal({ onClose }: { onClose: () => void }) {
                 <CheckCircle size={36} weight="fill" />
               </div>
               <div>
-                <h3 className="text-base font-bold text-[var(--color-foreground)]">{t("patients.qr.detected")}</h3>
+                <h3 className="text-base font-semibold text-[var(--color-foreground)]">{t("patients.qr.detected")}</h3>
                 <p className="text-xs text-[var(--color-charcoal)] font-mono mt-0.5">{t("patients.qr.opening")}</p>
               </div>
             </div>

@@ -5,7 +5,7 @@ import { clinicDate, demoSignIn, PATIENT, PATIENT_NAME } from "./helpers/demo";
 
 test("Today shows the five worklist sections", async ({ page }) => {
   await demoSignIn(page);
-  await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today", level: 1 })).toBeVisible();
   for (const name of ["Due today", "Overdue", "Retention checks", "Aligners running out", "Waiting to start"]) {
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
   }

@@ -402,6 +402,10 @@ h1 {
 @media (prefers-reduced-motion: reduce) {
   .lp-rise { animation: none; }
 }
+@media print {
+  .tl[data-run="armed"] .tl-stop { opacity: 1; transform: none; }
+  .tl[data-run="armed"] .tl-fill { transform: none; }
+}
 
 /* Auth shell entrance: opacity + 8px rise, once; staggered by --d. */
 @keyframes au-rise {

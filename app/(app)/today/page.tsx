@@ -47,7 +47,7 @@ export default async function TodayPage() {
       <div className="mx-auto max-w-6xl space-y-5">
         <header className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-[40px] md:text-[44px]">{t("today.welcome", { name: me.fullName })}</h1>
+            <h1 className="text-[40px] md:text-[44px]">{t("shell.nav.today")}</h1>
             <p className="mt-1 text-[14px] text-pc-muted">{dateLabel}</p>
           </div>
           <QuickActions />

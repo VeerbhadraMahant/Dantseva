@@ -20,7 +20,7 @@ async function uploadAndWait(page: Page) {
   ]);
   await chooser.setFiles(IMAGE);
   const status = page.locator('ul[aria-live="polite"] li').filter({ hasText: "lab-report.png" });
-  await expect(status).toContainText("Extracted — doctor review required", { timeout: OCR_TIMEOUT });
+  await expect(status).toContainText("Extracted: doctor review required", { timeout: OCR_TIMEOUT });
 }
 
 const panel = (page: Page, heading: RegExp) => page.locator("section").filter({ has: page.getByRole("heading", { name: heading }) });
@@ -41,9 +41,9 @@ test("inbox upload is read (never stuck on pending), shows values, and can be as
 
   await expect(inbox.locator("ul > li")).toHaveCount(inboxBefore + 1);
   const card = inbox.locator("ul > li").first(); // newest first
-  await expect(card).toContainText("Extracted — unverified");
+  await expect(card).toContainText("Extracted: unverified");
 
-  await card.getByText(/Page 1 of 1 —/).click();
+  await card.getByText(/Page 1 of 1:/).click();
   const values = card.locator("details").filter({ hasText: "Extracted values - please verify" }).last();
   await values.locator("summary").click();
   await expect(values).toContainText("10.5");
