@@ -6,12 +6,12 @@ export const landing = defineArea({
   en: {
     "landing.meta.title": "Dantseva",
     "landing.meta.description":
-      "The recall list for orthodontic practices: braces and aligner cases, next visits, and WhatsApp reminders.",
+      "Manage dental treatments, visits and follow-ups in one patient record. Dantseva helps multispecialty dental clinics track each case and send WhatsApp reminders.",
     "landing.cta.create": "Create your clinic account",
     "landing.cta.signIn": "Sign in",
-    "landing.headline": "Every brace, every aligner, every next visit.",
+    "landing.headline": "One patient record for every dental specialty.",
     "landing.lead":
-      "The recall list for orthodontic practices. Dantseva books the next visit for every braces and aligner patient, and each morning shows your front desk who is due, who is late and who has gone quiet.",
+      "Track a root canal, a crown and braces for the same patient. Each treatment has its own visits and follow-ups. Your front desk sees who’s due today and who needs a call.",
 
     "landing.preview.label":
       "Sample Today list in five groups: due today, overdue, retention checks, aligners running out and waiting to start.",
@@ -21,9 +21,11 @@ export const landing = defineArea({
     "landing.group.retention": "Retention checks",
     "landing.group.aligners": "Aligners running out",
     "landing.group.waiting": "Waiting to start",
-    "landing.preview.adjustment": "Adjustment",
-    "landing.preview.alignerCheck": "Aligner check",
-    "landing.preview.tray": "Tray {n} of {total}",
+    "landing.preview.adjustment": "Braces adjustment",
+    "landing.preview.rootCanal": "Root canal · 36",
+    "landing.preview.filling": "Filling · 75",
+    "landing.preview.crown": "Crown fitting",
+    "landing.preview.implant": "Implant review",
     "landing.preview.daysLate": "{count} days late",
     "landing.preview.retainer": "6-month retainer check",
     "landing.preview.lastTray": "Last tray before next visit",
@@ -35,9 +37,9 @@ export const landing = defineArea({
     "landing.preview.whatsapp": "WhatsApp",
     "landing.preview.call": "Call",
 
-    "landing.today.title": "One list your front desk works from every morning.",
+    "landing.today.title": "Start the morning with one list for the whole clinic.",
     "landing.today.body":
-      "Dantseva sorts every open case into five groups, oldest first. Tap WhatsApp or Call on any row, and the attempt goes into the patient's contact log.",
+      "See which treatment each visit is for. Call or open WhatsApp from the list, then log the outcome so everyone can see when the patient was contacted.",
     "landing.today.due": "Patients whose next visit is today.",
     "landing.today.overdue": "At risk after 7 days late, lost after 30. You can change both.",
     "landing.today.retention": "Retainer checks 1, 3, 6, 12 and 24 months after debond.",
@@ -53,28 +55,20 @@ export const landing = defineArea({
     "landing.log.t2": "Yesterday, 17:40",
     "landing.log.t3": "3 days ago, 11:20",
 
-    "landing.visit.title": "Log an adjustment faster than a spreadsheet row.",
+    "landing.visit.title": "Record the visit and set the next date.",
     "landing.visit.body":
-      "Pick wires from your own list, note elastics and the tray reached, and rate hygiene. The next visit is filled in from the case's recall interval, and an active case cannot be saved without one.",
+      "Select the treatment and mark the teeth involved. Add a note for the next visit, such as which crown is due back from the lab.",
     "landing.visit.label":
-      "Sample visit form: upper and lower wire, elastics, brackets rebonded, oral hygiene rated good, and a required next visit date six weeks away.",
-    "landing.visit.upperWire": "Upper wire",
-    "landing.visit.lowerWire": "Lower wire",
-    "landing.visit.elasticsValue": "Class II 3/16 medium, both sides",
-    "landing.visit.elastics": "Elastics",
-    "landing.visit.rebonded": "Brackets rebonded",
-    "landing.visit.hygiene": "Oral hygiene",
-    "landing.visit.good": "Good",
-    "landing.visit.fair": "Fair",
-    "landing.visit.poor": "Poor",
+      "Sample crown visit for tooth 26 with a fitting booked in two weeks.",
+    "landing.visit.notes": "Impression sent to the lab. Fit crown on 26 at the next visit.",
     "landing.visit.next": "Next visit",
     "landing.visit.inWeeks": "in {count} weeks",
     "landing.visit.required": "Required",
     "landing.visit.save": "Save visit",
 
-    "landing.case.title": "One case, from first consultation to the last retainer check.",
+    "landing.case.title": "Follow a braces case through its last retainer check.",
     "landing.case.body":
-      "Every case keeps its phase, appliance, wire or tray and start date. Retention checks are booked from the debond date, so finished patients are followed up too.",
+      "Orthodontic cases keep the appliance, wire or aligner tray with each visit. Retainer checks follow the date the braces come off, even when the patient starts another treatment.",
     "landing.case.label":
       "Case timeline: consultation, records, bonding, adjustments every 6 weeks, debond, then retainer checks at 1, 3, 6, 12 and 24 months.",
     "landing.case.consultation": "Consultation",
@@ -97,10 +91,10 @@ export const landing = defineArea({
     "landing.practice.title": "Made for a working practice.",
     "landing.practice.fees.title": "Fees and balance",
     "landing.practice.fees.body":
-      "Record the agreed fee and every payment. The balance shows on the case and on the Today list.",
+      "Record each treatment’s agreed fee and payments. Check the outstanding balance in the case record.",
     "landing.practice.excel.title": "Your Excel sheet",
     "landing.practice.excel.body":
-      "Upload .xlsx or .csv, match your columns, and bring in every patient and current case at once.",
+      "Upload an .xlsx or .csv file and match your columns to import existing patients.",
     "landing.practice.phone.title": "Phone or desk",
     "landing.practice.phone.body":
       "Log visits on a phone in the operatory. Entries made offline sync when the signal returns.",
@@ -113,12 +107,12 @@ export const landing = defineArea({
   hi: {
     "landing.meta.title": "Dantseva",
     "landing.meta.description":
-      "ऑर्थोडॉन्टिक प्रैक्टिस के लिए रीकॉल सूची: ब्रेस और अलाइनर केस, अगली विज़िट और WhatsApp रिमाइंडर।",
+      "एक ही मरीज़ के रिकॉर्ड में सभी दंत उपचार, विज़िट और फ़ॉलो-अप दर्ज करें। Dantseva से अपने डेंटल क्लिनिक के हर विभाग के केस देखें और WhatsApp रिमाइंडर भेजें।",
     "landing.cta.create": "अपने क्लिनिक का खाता बनाएँ",
     "landing.cta.signIn": "साइन इन करें",
-    "landing.headline": "हर ब्रेस, हर अलाइनर, हर अगली विज़िट।",
+    "landing.headline": "हर दंत उपचार के लिए एक ही मरीज़ रिकॉर्ड।",
     "landing.lead":
-      "ऑर्थोडॉन्टिक प्रैक्टिस के लिए रीकॉल सूची। Dantseva ब्रेस और अलाइनर के हर मरीज़ की अगली विज़िट तय रखता है, और हर सुबह आपके फ्रंट डेस्क को दिखाता है कि किसकी विज़िट है, कौन छूट गया है और किसका संपर्क टूट गया है।",
+      "एक ही मरीज़ के रूट कैनाल, क्राउन और ब्रेसेस का रिकॉर्ड साथ रखें। हर उपचार की विज़िट और फ़ॉलो-अप अलग हैं। फ्रंट डेस्क पर देखें कि आज किसकी विज़िट है और किसे कॉल करना है।",
 
     "landing.preview.label":
       "आज की नमूना सूची, पाँच समूहों में: आज देय, विलंबित, रिटेंशन जाँच, खत्म होते अलाइनर और शुरू होने की प्रतीक्षा।",
@@ -128,9 +122,11 @@ export const landing = defineArea({
     "landing.group.retention": "रिटेंशन जाँच",
     "landing.group.aligners": "खत्म होते अलाइनर",
     "landing.group.waiting": "शुरू होने की प्रतीक्षा",
-    "landing.preview.adjustment": "एडजस्टमेंट",
-    "landing.preview.alignerCheck": "अलाइनर जाँच",
-    "landing.preview.tray": "ट्रे {n}/{total}",
+    "landing.preview.adjustment": "ब्रेसेस एडजस्टमेंट",
+    "landing.preview.rootCanal": "रूट कैनाल · 36",
+    "landing.preview.filling": "फिलिंग · 75",
+    "landing.preview.crown": "क्राउन फिटिंग",
+    "landing.preview.implant": "इम्प्लांट जाँच",
     "landing.preview.daysLate": "{count} दिन देरी",
     "landing.preview.retainer": "6 माह की रिटेनर जाँच",
     "landing.preview.lastTray": "अगली विज़िट से पहले आख़िरी ट्रे",
@@ -142,9 +138,9 @@ export const landing = defineArea({
     "landing.preview.whatsapp": "WhatsApp",
     "landing.preview.call": "कॉल",
 
-    "landing.today.title": "एक सूची, जिससे आपका फ्रंट डेस्क हर सुबह काम करता है।",
+    "landing.today.title": "हर सुबह पूरे क्लिनिक की एक सूची देखें।",
     "landing.today.body":
-      "Dantseva हर खुले केस को पाँच समूहों में बाँटता है, सबसे पुराना पहले। किसी भी पंक्ति में WhatsApp या कॉल दबाएँ, और वह कोशिश मरीज़ के संपर्क लॉग में दर्ज हो जाती है।",
+      "हर विज़िट के साथ उसका उपचार देखें। सूची से कॉल करें या WhatsApp खोलें और नतीजा दर्ज करें, ताकि पूरी टीम को पता रहे कि मरीज़ से कब संपर्क हुआ था।",
     "landing.today.due": "वे मरीज़ जिनकी अगली विज़िट आज है।",
     "landing.today.overdue": "7 दिन देरी पर जोखिम में, 30 दिन पर संपर्क टूटा। दोनों बदले जा सकते हैं।",
     "landing.today.retention": "डिबॉन्ड के 1, 3, 6, 12 और 24 माह बाद रिटेनर जाँच।",
@@ -160,28 +156,20 @@ export const landing = defineArea({
     "landing.log.t2": "कल, 17:40",
     "landing.log.t3": "3 दिन पहले, 11:20",
 
-    "landing.visit.title": "स्प्रेडशीट की पंक्ति से तेज़ विज़िट दर्ज करें।",
+    "landing.visit.title": "विज़िट दर्ज करें और अगली तारीख़ तय करें।",
     "landing.visit.body":
-      "अपनी सूची से वायर चुनें, इलास्टिक और पहुँची हुई ट्रे लिखें, और स्वच्छता को दर्जा दें। अगली विज़िट केस के रीकॉल अंतराल से भर जाती है, और सक्रिय केस बिना अगली विज़िट के सहेजा नहीं जा सकता।",
+      "उपचार चुनें और संबंधित दाँत चिह्नित करें। अगली विज़िट के लिए नोट लिखें, जैसे लैब से किस दाँत का क्राउन आने वाला है।",
     "landing.visit.label":
-      "नमूना विज़िट फ़ॉर्म: ऊपरी और निचला वायर, इलास्टिक, दोबारा लगाए गए ब्रैकेट, मौखिक स्वच्छता अच्छी, और छह सप्ताह बाद की अनिवार्य अगली विज़िट।",
-    "landing.visit.upperWire": "ऊपरी वायर",
-    "landing.visit.lowerWire": "निचला वायर",
-    "landing.visit.elasticsValue": "क्लास II 3/16 मीडियम, दोनों तरफ़",
-    "landing.visit.elastics": "इलास्टिक",
-    "landing.visit.rebonded": "दोबारा लगाए ब्रैकेट",
-    "landing.visit.hygiene": "मौखिक स्वच्छता",
-    "landing.visit.good": "अच्छी",
-    "landing.visit.fair": "ठीक-ठाक",
-    "landing.visit.poor": "कमज़ोर",
+      "दाँत 26 के क्राउन की नमूना विज़िट, दो सप्ताह बाद फिटिंग तय है।",
+    "landing.visit.notes": "इम्प्रेशन लैब में भेजा। अगली विज़िट में दाँत 26 पर क्राउन लगाना है।",
     "landing.visit.next": "अगली विज़िट",
     "landing.visit.inWeeks": "{count} सप्ताह में",
     "landing.visit.required": "ज़रूरी",
     "landing.visit.save": "विज़िट सहेजें",
 
-    "landing.case.title": "एक केस, पहली कंसल्टेशन से आख़िरी रिटेनर जाँच तक।",
+    "landing.case.title": "ब्रेसेस के केस पर आख़िरी रिटेनर जाँच तक नज़र रखें।",
     "landing.case.body":
-      "हर केस में उसका चरण, उपकरण, वायर या ट्रे और शुरुआत की तारीख़ दर्ज रहती है। रिटेंशन जाँच डिबॉन्ड की तारीख़ से तय होती है, इसलिए इलाज पूरा कर चुके मरीज़ों का भी फ़ॉलो-अप होता है।",
+      "ऑर्थोडॉन्टिक केस में हर विज़िट के साथ उपकरण, वायर या अलाइनर ट्रे दर्ज करें। रिटेनर की जाँच ब्रेसेस हटाने की तारीख़ के अनुसार तय होती है, भले ही मरीज़ का दूसरा उपचार शुरू हो जाए।",
     "landing.case.label":
       "केस की समयरेखा: कंसल्टेशन, रिकॉर्ड, बॉन्डिंग, हर 6 सप्ताह पर एडजस्टमेंट, डिबॉन्ड, फिर 1, 3, 6, 12 और 24 माह पर रिटेनर जाँच।",
     "landing.case.consultation": "कंसल्टेशन",
@@ -204,10 +192,10 @@ export const landing = defineArea({
     "landing.practice.title": "चलती प्रैक्टिस के लिए बनाया गया।",
     "landing.practice.fees.title": "फ़ीस और बकाया",
     "landing.practice.fees.body":
-      "तय फ़ीस और हर भुगतान दर्ज करें। बकाया राशि केस पर और आज की सूची में दिखती है।",
+      "हर उपचार की तय फ़ीस और भुगतान दर्ज करें। केस के रिकॉर्ड में बकाया राशि देखें।",
     "landing.practice.excel.title": "आपकी Excel शीट",
     "landing.practice.excel.body":
-      ".xlsx या .csv अपलोड करें, अपने कॉलम मिलाएँ, और हर मरीज़ व मौजूदा केस एक साथ ले आएँ।",
+      "मौजूदा मरीज़ों का रिकॉर्ड लाने के लिए .xlsx या .csv फ़ाइल अपलोड करें और कॉलम मिलाएँ।",
     "landing.practice.phone.title": "फ़ोन या डेस्क",
     "landing.practice.phone.body":
       "ऑपरेटरी में फ़ोन से विज़िट दर्ज करें। ऑफ़लाइन की गई प्रविष्टियाँ सिग्नल लौटते ही सिंक हो जाती हैं।",
@@ -220,12 +208,12 @@ export const landing = defineArea({
   mr: {
     "landing.meta.title": "Dantseva",
     "landing.meta.description":
-      "ऑर्थोडॉन्टिक प्रॅक्टिससाठी रिकॉल यादी: ब्रेस आणि अलाइनर केसेस, पुढच्या भेटी आणि WhatsApp रिमाइंडर.",
+      "रुग्णाच्या एकाच नोंदीत सर्व दंत उपचार, भेटी आणि पाठपुरावा नोंदवा. Dantseva मधून तुमच्या दंतचिकित्सा क्लिनिकमधील प्रत्येक विभागाच्या केसेस पाहा आणि WhatsApp रिमाइंडर पाठवा.",
     "landing.cta.create": "तुमच्या क्लिनिकचे खाते तयार करा",
     "landing.cta.signIn": "साइन इन करा",
-    "landing.headline": "प्रत्येक ब्रेस, प्रत्येक अलाइनर, प्रत्येक पुढची भेट.",
+    "landing.headline": "सर्व दंत उपचारांसाठी रुग्णाची एकच नोंद.",
     "landing.lead":
-      "ऑर्थोडॉन्टिक प्रॅक्टिससाठी रिकॉल यादी. Dantseva ब्रेस आणि अलाइनरच्या प्रत्येक रुग्णाची पुढची भेट ठरवून ठेवते, आणि दररोज सकाळी तुमच्या फ्रंट डेस्कला दाखवते की कोणाची भेट आहे, कोण चुकले आहे आणि कोणाशी संपर्क तुटला आहे.",
+      "एकाच रुग्णाचे रूट कॅनल, क्राउन आणि ब्रेसेसचे उपचार एकत्र नोंदवा. प्रत्येक उपचाराच्या भेटी आणि पाठपुरावा स्वतंत्र ठेवा. आज कोणाची भेट आहे आणि कोणाला फोन करायचा हे फ्रंट डेस्कवर लगेच दिसते.",
 
     "landing.preview.label":
       "आजची नमुना यादी, पाच गटांत: आज देय, उशीर झालेले, रिटेन्शन तपासणी, संपत येणारे अलाइनर आणि सुरू होण्याची प्रतीक्षा.",
@@ -235,9 +223,11 @@ export const landing = defineArea({
     "landing.group.retention": "रिटेन्शन तपासणी",
     "landing.group.aligners": "संपत येणारे अलाइनर",
     "landing.group.waiting": "सुरू होण्याची प्रतीक्षा",
-    "landing.preview.adjustment": "अ‍ॅडजस्टमेंट",
-    "landing.preview.alignerCheck": "अलाइनर तपासणी",
-    "landing.preview.tray": "ट्रे {n}/{total}",
+    "landing.preview.adjustment": "ब्रेसेसचे अ‍ॅडजस्टमेंट",
+    "landing.preview.rootCanal": "रूट कॅनल · 36",
+    "landing.preview.filling": "फिलिंग · 75",
+    "landing.preview.crown": "क्राउन फिटिंग",
+    "landing.preview.implant": "इम्प्लांट तपासणी",
     "landing.preview.daysLate": "{count} दिवस उशीर",
     "landing.preview.retainer": "6 महिन्यांची रिटेनर तपासणी",
     "landing.preview.lastTray": "पुढच्या भेटीआधीची शेवटची ट्रे",
@@ -249,9 +239,9 @@ export const landing = defineArea({
     "landing.preview.whatsapp": "WhatsApp",
     "landing.preview.call": "कॉल",
 
-    "landing.today.title": "एक यादी, जिच्यावरून तुमचा फ्रंट डेस्क रोज सकाळी काम करतो.",
+    "landing.today.title": "दररोज सकाळी संपूर्ण क्लिनिकची एकच यादी पाहा.",
     "landing.today.body":
-      "Dantseva प्रत्येक खुला केस पाच गटांत मांडते, सर्वात जुना आधी. कोणत्याही ओळीवर WhatsApp किंवा कॉल दाबा, आणि तो प्रयत्न रुग्णाच्या संपर्क लॉगमध्ये नोंदला जातो.",
+      "प्रत्येक भेट कोणत्या उपचारासाठी आहे ते पाहा. यादीतून कॉल करा किंवा WhatsApp उघडा आणि निकाल नोंदवा. रुग्णाशी कधी संपर्क झाला हे सर्वांना दिसेल.",
     "landing.today.due": "ज्या रुग्णांची पुढची भेट आज आहे.",
     "landing.today.overdue": "7 दिवस उशिरा जोखमीत, 30 दिवसांनी संपर्क तुटला. दोन्ही बदलता येतात.",
     "landing.today.retention": "डिबॉन्डनंतर 1, 3, 6, 12 आणि 24 महिन्यांनी रिटेनर तपासणी.",
@@ -267,28 +257,20 @@ export const landing = defineArea({
     "landing.log.t2": "काल, 17:40",
     "landing.log.t3": "3 दिवसांपूर्वी, 11:20",
 
-    "landing.visit.title": "स्प्रेडशीटच्या ओळीपेक्षा वेगाने भेट नोंदवा.",
+    "landing.visit.title": "भेट नोंदवा आणि पुढची तारीख ठरवा.",
     "landing.visit.body":
-      "तुमच्या यादीतून वायर निवडा, इलास्टिक आणि गाठलेली ट्रे नोंदवा, आणि स्वच्छतेला श्रेणी द्या. पुढची भेट केसच्या रिकॉल अंतरावरून भरली जाते, आणि सक्रिय केस पुढच्या भेटीशिवाय जतन करता येत नाही.",
+      "उपचार निवडा आणि संबंधित दात चिन्हांकित करा. पुढच्या भेटीसाठी नोंद लिहा, जसे की लॅबमधून कोणत्या दाताचा क्राउन येणार आहे.",
     "landing.visit.label":
-      "नमुना भेट फॉर्म: वरची आणि खालची वायर, इलास्टिक, पुन्हा बसवलेले ब्रॅकेट, तोंडाची स्वच्छता चांगली, आणि सहा आठवड्यांनंतरची आवश्यक पुढची भेट.",
-    "landing.visit.upperWire": "वरची वायर",
-    "landing.visit.lowerWire": "खालची वायर",
-    "landing.visit.elasticsValue": "क्लास II 3/16 मीडियम, दोन्ही बाजूंना",
-    "landing.visit.elastics": "इलास्टिक",
-    "landing.visit.rebonded": "पुन्हा बसवलेले ब्रॅकेट",
-    "landing.visit.hygiene": "तोंडाची स्वच्छता",
-    "landing.visit.good": "चांगली",
-    "landing.visit.fair": "बरी",
-    "landing.visit.poor": "कमकुवत",
+      "दात 26 च्या क्राउनसाठी नमुना भेट. दोन आठवड्यांनी फिटिंग ठरले आहे.",
+    "landing.visit.notes": "इम्प्रेशन लॅबमध्ये पाठवले. पुढच्या भेटीत दात 26 वर क्राउन बसवायचा आहे.",
     "landing.visit.next": "पुढची भेट",
     "landing.visit.inWeeks": "{count} आठवड्यांत",
     "landing.visit.required": "आवश्यक",
     "landing.visit.save": "भेट जतन करा",
 
-    "landing.case.title": "एक केस, पहिल्या कन्सल्टेशनपासून शेवटच्या रिटेनर तपासणीपर्यंत.",
+    "landing.case.title": "ब्रेसेसच्या केसचा शेवटच्या रिटेनर तपासणीपर्यंत पाठपुरावा करा.",
     "landing.case.body":
-      "प्रत्येक केसमध्ये त्याचा टप्पा, उपकरण, वायर किंवा ट्रे आणि सुरुवातीची तारीख नोंदलेली असते. रिटेन्शन तपासण्या डिबॉन्डच्या तारखेपासून ठरतात, म्हणून उपचार संपलेल्या रुग्णांचाही पाठपुरावा होतो.",
+      "ऑर्थोडॉन्टिक केसमध्ये प्रत्येक भेटीसोबत उपकरण, वायर किंवा अलाइनर ट्रे नोंदवा. रुग्णाचा दुसरा उपचार सुरू झाला तरी रिटेनरच्या तपासण्या ब्रेसेस काढल्याच्या तारखेनुसार ठरतात.",
     "landing.case.label":
       "केसची कालरेषा: कन्सल्टेशन, रेकॉर्ड, बॉन्डिंग, दर 6 आठवड्यांनी अ‍ॅडजस्टमेंट, डिबॉन्ड, मग 1, 3, 6, 12 आणि 24 महिन्यांनी रिटेनर तपासणी.",
     "landing.case.consultation": "कन्सल्टेशन",
@@ -311,10 +293,10 @@ export const landing = defineArea({
     "landing.practice.title": "चालत्या प्रॅक्टिससाठी बनवलेले.",
     "landing.practice.fees.title": "फी आणि बाकी रक्कम",
     "landing.practice.fees.body":
-      "ठरलेली फी आणि प्रत्येक भरणा नोंदवा. बाकी रक्कम केसवर आणि आजच्या यादीत दिसते.",
+      "प्रत्येक उपचाराची ठरलेली फी आणि भरलेली रक्कम नोंदवा. केसमधील बाकी रक्कम पाहा.",
     "landing.practice.excel.title": "तुमची Excel शीट",
     "landing.practice.excel.body":
-      ".xlsx किंवा .csv अपलोड करा, तुमचे कॉलम जुळवा, आणि प्रत्येक रुग्ण व सध्याचा केस एकदम आणा.",
+      "आधीच्या रुग्णांच्या नोंदी आणण्यासाठी .xlsx किंवा .csv फाइल अपलोड करा आणि कॉलम जुळवा.",
     "landing.practice.phone.title": "फोन किंवा डेस्क",
     "landing.practice.phone.body":
       "ऑपरेटरीमध्ये फोनवरून भेटी नोंदवा. ऑफलाइन केलेल्या नोंदी सिग्नल परत येताच सिंक होतात.",

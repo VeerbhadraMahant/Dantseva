@@ -25,7 +25,7 @@ function SubStat({ href, value, label, dot }: { href?: string; value: number; la
   );
 }
 
-/** The screen's one ocean surface: patients due today and the other four section counts. */
+/** The screen's one ocean surface: cases due today and the other four section counts. */
 export async function HeroCard({ counts, totalActive }: { counts: Record<SectionId, number>; totalActive: number }) {
   const { t } = await getT();
   // The number is bolded in place; word order differs per language, so split around a sentinel.

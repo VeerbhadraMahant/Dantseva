@@ -5,7 +5,7 @@ import { defineArea } from "../define";
 // Keys are prefixed "shell." (flat dotted keys). See docs/I18N.md and lib/i18n/GLOSSARY.md.
 export const shell = defineArea({
   en: {
-    "shell.meta.description": "Treatment plans and recall visits for orthodontic practices.",
+    "shell.meta.description": "Track treatments, appointments and follow-ups across specialties in your dental clinic.",
 
     "shell.nav.today": "Today",
     "shell.nav.patients": "Patients",
@@ -70,8 +70,8 @@ export const shell = defineArea({
     "shell.offline.logoutConfirm_other":
       "{count} changes saved offline have not synced yet. Signing out will discard them. Sign out anyway?",
 
-    "shell.callBadge.followUp_one": "{count} patient needs follow-up",
-    "shell.callBadge.followUp_other": "{count} patients need follow-up",
+    "shell.callBadge.followUp_one": "{count} case needs follow-up",
+    "shell.callBadge.followUp_other": "{count} cases need follow-up",
 
     "shell.loading.settings": "Loading doctor profile and settings",
     "shell.loading.patient": "Loading patient",
@@ -82,7 +82,7 @@ export const shell = defineArea({
       "Dantseva needs a connection to load this page. Reconnect and try again — anything you already had open stays cached.",
   },
   hi: {
-    "shell.meta.description": "ऑर्थोडॉन्टिक प्रैक्टिस के लिए उपचार योजनाएँ और रीकॉल विज़िट।",
+    "shell.meta.description": "अपने डेंटल क्लिनिक के सभी विभागों के उपचार, अपॉइंटमेंट और फ़ॉलो-अप पर नज़र रखें।",
 
     "shell.nav.today": "आज",
     "shell.nav.patients": "मरीज़",
@@ -148,8 +148,8 @@ export const shell = defineArea({
     "shell.offline.logoutConfirm_other":
       "ऑफ़लाइन सहेजे गए {count} बदलाव अभी सिंक नहीं हुए हैं। साइन आउट करने पर ये हट जाएँगे। फिर भी साइन आउट करें?",
 
-    "shell.callBadge.followUp_one": "{count} मरीज़ को फ़ॉलो-अप चाहिए",
-    "shell.callBadge.followUp_other": "{count} मरीज़ों को फ़ॉलो-अप चाहिए",
+    "shell.callBadge.followUp_one": "{count} केस का फ़ॉलो-अप बाकी है",
+    "shell.callBadge.followUp_other": "{count} केस का फ़ॉलो-अप बाकी है",
 
     "shell.loading.settings": "डॉक्टर की प्रोफ़ाइल और सेटिंग्स लोड हो रही हैं",
     "shell.loading.patient": "मरीज़ की जानकारी लोड हो रही है",
@@ -160,7 +160,7 @@ export const shell = defineArea({
       "यह पेज लोड करने के लिए Dantseva को इंटरनेट चाहिए। दोबारा जुड़कर फिर से प्रयास करें — जो पेज पहले से खुले थे, वे सुरक्षित रहेंगे।",
   },
   mr: {
-    "shell.meta.description": "ऑर्थोडॉन्टिक प्रॅक्टिससाठी उपचार योजना आणि रिकॉल भेटी.",
+    "shell.meta.description": "तुमच्या दंतचिकित्सा क्लिनिकमधील सर्व विभागांचे उपचार, भेटी आणि पाठपुरावा यांची नोंद ठेवा.",
 
     "shell.nav.today": "आज",
     "shell.nav.patients": "रुग्ण",
@@ -226,8 +226,8 @@ export const shell = defineArea({
     "shell.offline.logoutConfirm_other":
       "ऑफलाइन जतन केलेले {count} बदल अजून सिंक झालेले नाहीत. साइन आउट केल्यास ते काढून टाकले जातील. तरीही साइन आउट करायचे?",
 
-    "shell.callBadge.followUp_one": "{count} रुग्णाला पाठपुरावा हवा",
-    "shell.callBadge.followUp_other": "{count} रुग्णांना पाठपुरावा हवा",
+    "shell.callBadge.followUp_one": "{count} केसचा पाठपुरावा बाकी आहे",
+    "shell.callBadge.followUp_other": "{count} केसेसचा पाठपुरावा बाकी आहे",
 
     "shell.loading.settings": "डॉक्टरांचे प्रोफाइल आणि सेटिंग्ज लोड होत आहेत",
     "shell.loading.patient": "रुग्णाची माहिती लोड होत आहे",

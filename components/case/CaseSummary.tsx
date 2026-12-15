@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import type { Translator } from "@/lib/i18n/translate-client";
 import type { Locale } from "@/lib/i18n/config";
 import { formatDate, formatShortDate } from "@/lib/format";
-import { alignersRunningOut, NEXT_VISIT_PHASES, type CasePhase } from "@/lib/ortho";
+import { dentalLabel } from "@/lib/dental";
+import { alignersRunningOut, isOpenPhase, NEXT_VISIT_PHASES, type CasePhase } from "@/lib/ortho";
 import { Panel, Tag } from "@/components/ui";
 import type { CaseRecord, VisitRecord } from "@/app/(app)/patients/[id]/data";
 import {
@@ -13,12 +14,12 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="text-[12px] font-medium text-[var(--color-charcoal)]">{label}</dt>
-      <dd className="num mt-0.5 text-[15px] font-semibold">{children}</dd>
+      <dd className="num mt-0.5 break-words text-[15px] font-semibold">{children}</dd>
     </div>
   );
 }
 
-/** The open case: phase, what happens next, the appliance state, and the diagnosis and plan folded away. */
+/** The selected case, with its diagnosis and treatment plan. */
 export function CaseSummary({ t, locale, today, c, latestVisit, nextVisitDate, editor }: {
   t: Translator;
   locale: Locale;
@@ -30,7 +31,9 @@ export function CaseSummary({ t, locale, today, c, latestVisit, nextVisitDate, e
   editor: ReactNode;
 }) {
   const phase = c.phase as CasePhase;
-  const isAligner = c.appliance_type === "clear_aligners";
+  const open = isOpenPhase(phase);
+  const ortho = (c.specialty ?? "orthodontics") === "orthodontics";
+  const isAligner = ortho && c.appliance_type === "clear_aligners";
   const needsNextVisit = NEXT_VISIT_PHASES.includes(phase);
   const dash = t("patientDetail.fact.notRecorded");
   const running = isAligner && alignersRunningOut({
@@ -43,17 +46,22 @@ export function CaseSummary({ t, locale, today, c, latestVisit, nextVisitDate, e
   const upper = latestVisit?.upper_wire;
   const lower = latestVisit?.lower_wire;
   const tray = latestVisit?.aligner_tray;
-  const diagnosis = [c.angle_class, c.overjet_mm, c.overbite_mm, c.problem_notes, c.plan_notes, c.estimated_months].some((x) => x !== null && x !== "")
-    || c.problems.length > 0 || c.extractions.length > 0;
+  const diagnosis = c.problem_notes || c.plan_notes || (ortho && (
+    c.angle_class || c.overjet_mm != null || c.overbite_mm != null || c.estimated_months != null ||
+    c.problems.length > 0 || c.extractions.length > 0
+  ));
 
   return (
-    <Panel title={t("patientDetail.case.title")}>
+    <Panel title={t(open ? "patientDetail.case.title" : "patientDetail.next.closed")}>
       <div className="space-y-5 px-4 pb-5 pt-2 md:px-5">
+        <p className="text-[16px] font-semibold">{dentalLabel(c, t)}</p>
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <span className="inline-flex min-h-12 items-center rounded-full bg-[var(--color-ds-mist)] px-5 text-[20px] font-semibold">
             {phaseLabel(phase, t)}
           </span>
-          {nextVisitDate ? (
+          {!open ? (
+            c.closed_date && <p className="text-[15px] font-medium">{t("patientDetail.editor.closedDate")} · {formatDate(c.closed_date, locale)}</p>
+          ) : nextVisitDate ? (
             <p className="text-[15px] font-medium">
               {t("patientDetail.next.booked", { date: formatShortDate(nextVisitDate, locale), when: whenLabel(nextVisitDate, today, t) })}
             </p>
@@ -68,14 +76,14 @@ export function CaseSummary({ t, locale, today, c, latestVisit, nextVisitDate, e
         </div>
 
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-4">
-          <Fact label={t("patientDetail.fact.appliance")}>{applianceLabel(c.appliance_type, t)}</Fact>
+          {ortho && <Fact label={t("patientDetail.fact.appliance")}>{applianceLabel(c.appliance_type, t)}</Fact>}
           {isAligner ? (
             <Fact label={t("patientDetail.fact.tray")}>
               {tray == null ? dash : c.aligner_total_trays
                 ? t("patientDetail.fact.trayValue", { tray, total: c.aligner_total_trays })
                 : t("patientDetail.fact.trayOnly", { tray })}
             </Fact>
-          ) : phase === "retention" ? null : (
+          ) : !ortho || phase === "retention" ? null : (
             <Fact label={t("patientDetail.fact.wires")}>
               {upper || lower ? t("patientDetail.fact.wiresValue", { upper: upper || "—", lower: lower || "—" }) : dash}
             </Fact>
@@ -83,21 +91,21 @@ export function CaseSummary({ t, locale, today, c, latestVisit, nextVisitDate, e
           {c.start_date ? (
             <Fact label={t("patientDetail.fact.started")}>
               {formatDate(c.start_date, locale)}
-              <span className="block text-[12px] font-medium text-[var(--color-charcoal)]">
+              {open && <span className="block text-[12px] font-medium text-[var(--color-charcoal)]">
                 {t("patientDetail.fact.inTreatment", { span: t("common.unit.month", { count: monthsBetween(c.start_date, today) }) })}
-              </span>
+              </span>}
             </Fact>
           ) : (
             <Fact label={t("patientDetail.fact.started")}>{t("patientDetail.fact.notStarted")}</Fact>
           )}
-          <Fact label={t("patientDetail.fact.recall")}>
+          {open && <Fact label={t("patientDetail.fact.recall")}>
             {t("patientDetail.fact.recallValue", { span: spanLabel(c.recall_weeks * 7, t) })}
-          </Fact>
+          </Fact>}
           {!c.start_date && c.consultation_date && (
             <Fact label={t("patientDetail.fact.consultation")}>{formatDate(c.consultation_date, locale)}</Fact>
           )}
-          {c.debond_date && <Fact label={t("patientDetail.fact.debond")}>{formatDate(c.debond_date, locale)}</Fact>}
-          {phase === "retention" && (
+          {ortho && c.debond_date && <Fact label={t("patientDetail.fact.debond")}>{formatDate(c.debond_date, locale)}</Fact>}
+          {ortho && phase === "retention" && (
             <Fact label={t("patientDetail.fact.retainers")}>
               {c.retainer_upper || c.retainer_lower
                 ? t("patientDetail.fact.retainersValue", {
@@ -109,22 +117,25 @@ export function CaseSummary({ t, locale, today, c, latestVisit, nextVisitDate, e
           )}
         </dl>
 
+        {c.discontinued_reason && <p className="text-[14px]">{t("patientDetail.earlier.reason", { reason: c.discontinued_reason })}</p>}
         <details className="group border-t border-[var(--color-border)] pt-3">
           <summary className="flex min-h-11 cursor-pointer list-none items-center text-[14px] font-semibold [&::-webkit-details-marker]:hidden">
             {t("patientDetail.diag.title")}
           </summary>
           {diagnosis ? (
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 pb-1 pt-2 md:grid-cols-3">
-              {c.angle_class && <Fact label={t("patientDetail.diag.angle")}>{angleLabel(c.angle_class, t)}</Fact>}
-              {c.overjet_mm !== null && <Fact label={t("patientDetail.diag.overjet")}>{c.overjet_mm} mm</Fact>}
-              {c.overbite_mm !== null && <Fact label={t("patientDetail.diag.overbite")}>{c.overbite_mm} mm</Fact>}
-              {c.problems.length > 0 && (
-                <Fact label={t("patientDetail.diag.problems")}>{c.problems.map((p) => problemLabel(p, t)).join(", ")}</Fact>
-              )}
-              {c.extractions.length > 0 && <Fact label={t("patientDetail.diag.extractions")}>{c.extractions.join(", ")}</Fact>}
-              {c.estimated_months !== null && (
-                <Fact label={t("patientDetail.diag.estimated")}>{t("common.unit.month", { count: c.estimated_months })}</Fact>
-              )}
+              {ortho && (<>
+                {c.angle_class && <Fact label={t("patientDetail.diag.angle")}>{angleLabel(c.angle_class, t)}</Fact>}
+                {c.overjet_mm !== null && <Fact label={t("patientDetail.diag.overjet")}>{c.overjet_mm} mm</Fact>}
+                {c.overbite_mm !== null && <Fact label={t("patientDetail.diag.overbite")}>{c.overbite_mm} mm</Fact>}
+                {c.problems.length > 0 && (
+                  <Fact label={t("patientDetail.diag.problems")}>{c.problems.map((p) => problemLabel(p, t)).join(", ")}</Fact>
+                )}
+                {c.extractions.length > 0 && <Fact label={t("patientDetail.diag.extractions")}>{c.extractions.join(", ")}</Fact>}
+                {c.estimated_months !== null && (
+                  <Fact label={t("patientDetail.diag.estimated")}>{t("common.unit.month", { count: c.estimated_months })}</Fact>
+                )}
+              </>)}
               {c.problem_notes && <Fact label={t("patientDetail.diag.problemNotes")}><span className="font-medium">{c.problem_notes}</span></Fact>}
               {c.plan_notes && <Fact label={t("patientDetail.diag.planNotes")}><span className="font-medium">{c.plan_notes}</span></Fact>}
             </dl>

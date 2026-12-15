@@ -4,6 +4,8 @@ import { todayInClinicTimezone, toISODate, WORKLIST_DAYS } from "@/lib/today";
 import { parseLocalDate } from "@/lib/format";
 import { isManualContact } from "@/lib/followUp";
 import { computeFollowUpRisk } from "@/lib/risk";
+import { isTooth, isTreatment, TREATMENTS } from "@/lib/dental";
+import { compareTreatmentRisk, patientRows } from "@/lib/snapshotRows";
 import {
   contactPhone,
   DEFAULT_WIRES,
@@ -52,6 +54,9 @@ export interface DemoPatientRecord {
 export interface DemoCaseRecord {
   id: string;
   patientId: string;
+  specialty?: string;
+  treatment?: string;
+  teeth?: number[];
   phase: CasePhase;
   applianceType: string;
   alignerBrand: string | null;
@@ -152,6 +157,7 @@ export interface DemoStoreState {
   /** IST date the dataset was generated for; a new day regenerates it so dates stay relative to today. */
   seededOn: string;
   doctorProfile?: DemoDoctorProfile;
+  disabledTreatments?: string[];
   patients: DemoPatientRecord[];
   cases: DemoCaseRecord[];
   visits: DemoVisitRecord[];
@@ -194,6 +200,7 @@ function eventStatus(e: { completedAt: string | null; skippedReason: string | nu
 
 /** Events for anchors that are known but not yet generated for the case (once per case and item). */
 function newCareEvents(c: DemoCaseRecord, existing: DemoCareEventRecord[], generatedOn: Date): DemoCareEventRecord[] {
+  if (c.specialty && c.specialty !== "orthodontics") return [];
   const have = new Set(existing.filter((e) => e.caseId === c.id).map((e) => e.templateItemId));
   return generateCaseSchedule({ startDate: c.startDate, debondDate: c.debondDate }, DEMO_SCHEDULE_ITEMS, have, generatedOn).map((g) => ({
     id: `${c.id}:${g.templateItemId}`,
@@ -243,6 +250,7 @@ function buildSeedStore(today: Date): DemoStoreState {
 
     const c: DemoCaseRecord = {
       id: `${s.key}-c1`, patientId: s.key, phase: s.phase, applianceType: s.appliance,
+      specialty: "orthodontics", treatment: "orthodontic_care", teeth: [],
       alignerBrand: s.appliance === "clear_aligners" ? "Synthetic Aligners" : null, alignerTotalTrays: s.alignerTotal,
       trayChangeDays: s.trayDays, recallWeeks: s.recall, angleClass: null, overjetMm: null, overbiteMm: null, problems: [],
       problemNotes: null, extractions: [], estimatedMonths: null, planNotes: null,
@@ -365,6 +373,15 @@ export function setDemoDoctorProfile(profile: DemoDoctorProfile): void {
   saveDemoStore({ ...getDemoStore(), doctorProfile: profile });
 }
 
+export function getDemoDisabledTreatments(): string[] {
+  return [...(getDemoStore().disabledTreatments ?? [])];
+}
+
+export function setDemoDisabledTreatments(ids: string[]): void {
+  if (ids.some((id) => !TREATMENTS.includes(id))) throw new Error("invalid_treatment");
+  commit({ ...getDemoStore(), disabledTreatments: [...new Set(ids)] });
+}
+
 export function resetDemoStore(): void {
   saveDemoStore(buildSeedStore(todayInClinicTimezone()));
   invalidateDemoCache();
@@ -400,36 +417,38 @@ function latestVisitOf(store: DemoStoreState, caseId: string): DemoVisitRecord |
   let latest: DemoVisitRecord | null = null;
   for (const v of store.visits) {
     if (v.case_id !== caseId) continue;
-    if (!latest || v.visit_date > latest.visit_date || (v.visit_date === latest.visit_date && v.created_at > latest.created_at)) latest = v;
+    if (!latest || v.visit_date > latest.visit_date || (v.visit_date === latest.visit_date && v.created_at >= latest.created_at)) latest = v;
   }
   return latest;
 }
 
-function openCaseOf(store: DemoStoreState, patientId: string): DemoCaseRecord | null {
-  return store.cases.find((c) => c.patientId === patientId && isOpenPhase(c.phase)) ?? null;
+function dentalFields(c: DemoCaseRecord) {
+  return { specialty: c.specialty ?? "orthodontics", treatment: c.treatment ?? "orthodontic_care", teeth: [...(c.teeth ?? [])] };
 }
 
 function deriveFor(store: DemoStoreState, p: DemoPatientRecord, today: Date) {
   const todayIso = iso(today);
-  const openCase = openCaseOf(store, p.id);
-  const latest = openCase ? latestVisitOf(store, openCase.id) : null;
+  const openCases = store.cases.filter((c) => c.patientId === p.id && isOpenPhase(c.phase));
   const events = store.careEvents.filter((e) => e.patientId === p.id).map((e) => ({ ...e, status: eventStatus(e, todayIso) }));
   const contacts = patientContacts(store, p.id);
   const noAnswerStreak = contacts.filter((c) => isManualContact(c.outcome)).slice(0, 2)
     .filter((c) => c.outcome === "no_answer" || c.outcome === "wrong_number").length;
-  const nextVisitDate = openCase ? latest?.next_visit_date ?? null : null;
-  const risk = computeFollowUpRisk({
-    patientStatus: p.status,
-    hasOpenCase: openCase !== null,
-    phase: openCase?.phase ?? null,
-    nextVisitDate: nextVisitDate ? parseLocalDate(nextVisitDate) : null,
-    hasOverdueCriticalEvent: !!openCase && events.some((e) => e.caseId === openCase.id && e.status === "overdue" && CRITICAL_ITEMS.has(e.templateItemId)),
-    recentContactNoAnswerStreak: noAnswerStreak,
-    today,
-    riskAtRiskDays: DEMO_CLINIC.riskAtRiskDays,
-    riskLostDays: DEMO_CLINIC.riskLostDays,
+  return (openCases.length ? openCases : [null]).map((openCase) => {
+    const latest = openCase ? latestVisitOf(store, openCase.id) : null;
+    const nextVisitDate = latest?.next_visit_date ?? null;
+    const risk = computeFollowUpRisk({
+      patientStatus: p.status,
+      hasOpenCase: openCase !== null,
+      phase: openCase?.phase ?? null,
+      nextVisitDate: nextVisitDate ? parseLocalDate(nextVisitDate) : null,
+      hasOverdueCriticalEvent: !!openCase && events.some((e) => e.caseId === openCase.id && e.status === "overdue" && CRITICAL_ITEMS.has(e.templateItemId)),
+      recentContactNoAnswerStreak: noAnswerStreak,
+      today,
+      riskAtRiskDays: DEMO_CLINIC.riskAtRiskDays,
+      riskLostDays: DEMO_CLINIC.riskLostDays,
+    });
+    return { openCase, latest, events, contacts, noAnswerStreak, nextVisitDate, risk };
   });
-  return { openCase, latest, events, contacts, noAnswerStreak, nextVisitDate, risk };
 }
 
 export function getDemoSnapshot(): ClinicSnapshot {
@@ -440,9 +459,9 @@ export function getDemoSnapshot(): ClinicSnapshot {
 
   const store = getDemoStore();
   const weekEnd = iso(shift(today, WORKLIST_DAYS - 1));
-  const rows: PatientRow[] = store.patients.map((p) => {
-    const d = deriveFor(store, p, today);
+  const caseRows = store.patients.flatMap((p) => deriveFor(store, p, today).map((d): PatientRow => {
     const caseRow: CaseRow | null = d.openCase && {
+      ...dentalFields(d.openCase),
       id: d.openCase.id, phase: d.openCase.phase, applianceType: d.openCase.applianceType,
       alignerTotalTrays: d.openCase.alignerTotalTrays, trayChangeDays: d.openCase.trayChangeDays, recallWeeks: d.openCase.recallWeeks,
       consultationDate: d.openCase.consultationDate, startDate: d.openCase.startDate, debondDate: d.openCase.debondDate,
@@ -466,14 +485,15 @@ export function getDemoSnapshot(): ClinicSnapshot {
       status: p.status, openCase: caseRow, latestVisit, risk: d.risk, nextVisitDate: d.nextVisitDate, noAnswerStreak: d.noAnswerStreak,
       lastContact: last ? { outcome: last.outcome, channel: last.channel, at: last.created_at } : null, openEvents,
     };
-  }).sort((a, b) => a.name.localeCompare(b.name));
+  })).sort((a, b) => a.name.localeCompare(b.name));
 
   const snapshot: ClinicSnapshot = {
     clinic: {
       name: DEMO_CLINIC.name, riskAtRiskDays: DEMO_CLINIC.riskAtRiskDays, riskLostDays: DEMO_CLINIC.riskLostDays,
       waitingStartDays: DEMO_CLINIC.waitingStartDays, wireOptions: [...DEFAULT_WIRES], applianceOptions: [...KNOWN_APPLIANCES],
+      disabledTreatments: getDemoDisabledTreatments(),
     },
-    rows, today: todayIso,
+    rows: patientRows(caseRows), caseRows, today: todayIso,
   };
   globalThis.__dantseva_demo_snapshot_cache__ = snapshot;
   return snapshot;
@@ -492,6 +512,7 @@ const toPatientRow = (p: DemoPatientRecord): PatientRowDb => ({
 });
 
 const toCaseRow = (c: DemoCaseRecord): CaseRowDb => ({
+  ...dentalFields(c),
   id: c.id, clinic_id: DEMO_CLINIC_ID, patient_id: c.patientId, phase: c.phase, angle_class: c.angleClass, overjet_mm: c.overjetMm,
   overbite_mm: c.overbiteMm, problems: c.problems, problem_notes: c.problemNotes, appliance_type: c.applianceType,
   aligner_brand: c.alignerBrand, aligner_total_trays: c.alignerTotalTrays, tray_change_days: c.trayChangeDays,
@@ -516,7 +537,7 @@ function computeDemoPatientDetail(id: string, today: Date) {
   const store = getDemoStore();
   const p = store.patients.find((x) => x.id === id);
   if (!p) return null;
-  const d = deriveFor(store, p, today);
+  const [d] = deriveFor(store, p, today).sort(compareTreatmentRisk);
   const cases = store.cases.filter((c) => c.patientId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id));
   return {
     patient: toPatientRow(p),
@@ -585,8 +606,12 @@ function contactDigits(p: { phone: string | null; guardianPhone: string | null; 
 const PATIENT_STATUSES = ["active", "transferred", "closed"];
 
 /** The CHECK constraints of the cases table. */
-function assertCaseChecks(c: Pick<DemoCaseRecord, "recallWeeks" | "trayChangeDays" | "alignerTotalTrays">): void {
+function assertCaseChecks(c: DemoCaseRecord): void {
   const bad = (message: string) => Object.assign(new Error(message), { code: "23514" });
+  const { specialty, treatment, teeth } = dentalFields(c);
+  if (!isTreatment(specialty, treatment)) throw bad("invalid_treatment");
+  if (teeth.some((n) => !isTooth(n)) || new Set(teeth).size !== teeth.length) throw bad("invalid_teeth");
+  if (specialty !== "orthodontics" && (c.applianceType !== "none" || c.phase === "retention")) throw bad("invalid_specialty");
   if (!Number.isInteger(c.recallWeeks) || c.recallWeeks < 1 || c.recallWeeks > 26) throw bad("cases_recall_weeks_check");
   if (!Number.isInteger(c.trayChangeDays) || c.trayChangeDays < 1 || c.trayChangeDays > 60) throw bad("cases_tray_change_days_check");
   if (c.alignerTotalTrays !== null && !(Number.isInteger(c.alignerTotalTrays) && c.alignerTotalTrays > 0)) throw bad("cases_aligner_total_trays_check");
@@ -602,7 +627,10 @@ function assertPatientChecks(store: DemoStoreState, p: DemoPatientRecord): void 
 }
 
 function buildCase(patientId: string, input: DemoCaseInput, today: Date): DemoCaseRecord {
-  const appliance = input.applianceType.trim();
+  const specialty = input.specialty ?? "orthodontics";
+  const treatment = input.treatment ?? "orthodontic_care";
+  if (getDemoDisabledTreatments().includes(treatment)) throw new Error("treatment_disabled");
+  const appliance = specialty === "orthodontics" ? input.applianceType.trim() : "none";
   if (!appliance) throw new Error("appliance_required");
   const phase = input.phase ?? "consultation";
   if (phase === "discontinued" && !clean(input.discontinuedReason)) throw new Error("discontinued_reason_required");
@@ -610,6 +638,7 @@ function buildCase(patientId: string, input: DemoCaseInput, today: Date): DemoCa
   const now = new Date().toISOString();
   const record: DemoCaseRecord = {
     id: nextId("c"), patientId, phase, applianceType: appliance,
+    specialty, treatment, teeth: [...(input.teeth ?? [])],
     alignerBrand: clean(input.alignerBrand), alignerTotalTrays: input.alignerTotalTrays ?? null, trayChangeDays: input.trayChangeDays ?? 14,
     recallWeeks: input.recallWeeks ?? defaultRecallWeeks(appliance), angleClass: input.angleClass ?? null,
     overjetMm: input.overjetMm ?? null, overbiteMm: input.overbiteMm ?? null, problems: input.problems ?? [],
@@ -622,11 +651,6 @@ function buildCase(patientId: string, input: DemoCaseInput, today: Date): DemoCa
   };
   assertCaseChecks(record);
   return record;
-}
-
-/** The partial unique index cases_one_open_per_patient raises 23505; the app maps it to case_already_open. */
-function duplicateOpenCase(): Error {
-  return Object.assign(new Error('duplicate key value violates unique constraint "cases_one_open_per_patient"'), { code: "23505" });
 }
 
 export function addDemoPatient(input: DemoPatientInput, caseInput: DemoCaseInput): string {
@@ -682,12 +706,17 @@ export function saveDemoCase(caseId: string, changes: Partial<DemoCaseInput>, ex
 
   const merged: DemoCaseRecord = { ...c };
   for (const [key, value] of Object.entries(changes)) if (value !== undefined) (merged as unknown as Record<string, unknown>)[key] = value;
+  const original = dentalFields(c);
+  if ((merged.specialty ?? "orthodontics") !== original.specialty || (merged.treatment ?? "orthodontic_care") !== original.treatment) {
+    throw new Error("treatment_immutable");
+  }
+  merged.teeth = [...(merged.teeth ?? [])];
+  if (original.specialty !== "orthodontics") merged.applianceType = "none";
   if (!merged.applianceType.trim()) throw new Error("appliance_required");
   assertCaseChecks(merged);
   const closed = !isOpenPhase(merged.phase);
   if (merged.phase === "discontinued" && !clean(merged.discontinuedReason)) throw new Error("discontinued_reason_required");
   if (merged.phase === "retention" && !merged.debondDate) throw new Error("debond_required");
-  if (!closed && store.cases.some((o) => o.id !== c.id && o.patientId === c.patientId && isOpenPhase(o.phase))) throw duplicateOpenCase();
   merged.closedDate = closed ? merged.closedDate || iso(today) : null;
   if (merged.phase !== "discontinued") merged.discontinuedReason = null;
   merged.updatedAt = new Date().toISOString();
@@ -706,7 +735,6 @@ export function openDemoCase(patientId: string, caseInput: DemoCaseInput): strin
   if (!store.patients.some((p) => p.id === patientId)) throw new Error("patient_not_found");
   const today = todayInClinicTimezone();
   const c = buildCase(patientId, caseInput, today);
-  if (isOpenPhase(c.phase) && openCaseOf(store, patientId)) throw duplicateOpenCase();
   store.cases.push(c);
   store.careEvents.push(...newCareEvents(c, store.careEvents, today));
   commit(store);
@@ -717,11 +745,19 @@ export function recordDemoVisit(caseId: string, v: DemoVisitInput, clientRequest
   const store = getDemoStore();
   if (clientRequestId) {
     const seen = store.visits.find((x) => x.client_request_id === clientRequestId);
+    if (seen && seen.case_id !== caseId) throw new Error("visit_case_mismatch");
     if (seen) return seen.id;
   }
   const c = store.cases.find((x) => x.id === caseId);
   if (!c) throw new Error("case_not_found");
   if (!isOpenPhase(c.phase)) throw new Error("case_closed");
+  const ortho = (c.specialty ?? "orthodontics") === "orthodontics";
+  const allowed = ortho
+    ? ["consultation", "records", "start", "adjustment", "aligner_check", "emergency", "debond", "retainer_check"]
+    : ["consultation", "start", "procedure", "review", "emergency"];
+  const orthoFields = clean(v.upperWire) || clean(v.lowerWire) || clean(v.elastics)
+    || v.bracketsRebonded?.length || v.alignerTray != null || v.traysGivenThrough != null;
+  if (!allowed.includes(v.visitType) || (!ortho && orthoFields)) throw new Error("invalid_visit_type");
 
   const today = todayInClinicTimezone();
   const visitDate = v.visitDate || iso(today);

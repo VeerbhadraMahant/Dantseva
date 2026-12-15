@@ -81,17 +81,13 @@ begin
   end if;
 end $$;
 
--- One open case per patient; closing it allows the next.
+-- Closing one concurrent case leaves the other open.
 do $$
 declare pid uuid; cid uuid; stamp timestamptz;
 begin
   select id into pid from public.patients where name = 'Synthetic Child One';
-  begin
-    perform public.open_case(pid, jsonb_build_object('appliance_type','ceramic_braces'), '[]'::jsonb);
-    raise exception 'accepted a second open case';
-  exception when unique_violation then null;
-  end;
   select id, updated_at into cid, stamp from public.cases where patient_id = pid;
+  perform public.open_case(pid, jsonb_build_object('appliance_type','ceramic_braces'), '[]'::jsonb);
   insert into public.care_events(patient_id, case_id, name, kind, due_from, due_to)
   values (pid, cid, 'Synthetic open event', 'records', private.today_ist() + 10, private.today_ist() + 20);
   select updated_at into stamp from public.cases where id = cid;
@@ -108,8 +104,9 @@ begin
   exception when others then
     if sqlerrm <> 'case_closed' then raise; end if;
   end;
-  perform public.open_case(pid, jsonb_build_object('appliance_type','ceramic_braces'), '[]'::jsonb);
-  if (select count(*) from public.cases where patient_id = pid) <> 2 then raise exception 'second case missing'; end if;
+  if not exists (select 1 from public.cases where patient_id = pid and id <> cid and phase = 'consultation') then
+    raise exception 'second case missing';
+  end if;
   -- A stale updated_at is refused.
   begin
     perform public.save_case(cid, stamp - interval '1 second', '{}'::jsonb, '[]'::jsonb);

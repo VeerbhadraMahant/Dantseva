@@ -31,6 +31,8 @@ const VISIT_TYPE_KEYS: Record<string, MessageKey> = {
   consultation: "visits.type.consultation",
   records: "visits.type.records",
   start: "visits.type.start",
+  procedure: "visits.type.procedure",
+  review: "visits.type.review",
   adjustment: "visits.type.adjustment",
   aligner_check: "visits.type.aligner_check",
   emergency: "visits.type.emergency",

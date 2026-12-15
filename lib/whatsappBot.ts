@@ -30,7 +30,7 @@ export function buildAutomatedReminderMessage(opts: BotPromptOptions): string {
   if (lang === "mr") {
     return (
       `*${clinic}*\n\n` +
-      `नमस्कार *${name}*, आपली *${item}* अपॉइंटमेंट जवळ आली आहे. ब्रेसेस किंवा अलाइनरचे उपचार वेळेवर पूर्ण होण्यासाठी नियमित भेटी आवश्यक आहेत.\n\n` +
+      `नमस्कार *${name}*, आपली *${item}* अपॉइंटमेंट जवळ आली आहे.\n\n` +
       `कृपया खालील पर्यायांपैकी क्रमांक टाईप करून उत्तर द्या:\n` +
       `1 - मी या आठवड्यात क्लिनिकला भेट देईन (पुष्टी करा)\n` +
       `2 - मला नवीन तारीख हवी आहे (क्लिनिकमधून कॉल हवा)\n` +
@@ -42,7 +42,7 @@ export function buildAutomatedReminderMessage(opts: BotPromptOptions): string {
   if (lang === "hi") {
     return (
       `*${clinic}*\n\n` +
-      `नमस्ते *${name}*, आपकी *${item}* अपॉइंटमेंट का समय नज़दीक है। ब्रेसेस या अलाइनर का इलाज समय पर पूरा हो, इसके लिए नियमित विज़िट ज़रूरी हैं।\n\n` +
+      `नमस्ते *${name}*, आपकी *${item}* अपॉइंटमेंट का समय नज़दीक है।\n\n` +
       `कृपया नीचे दिए गए विकल्पों में से नंबर लिखकर उत्तर दें:\n` +
       `1 - मैं इस सप्ताह क्लिनिक आऊंगा/आऊंगी (पुष्टि करें)\n` +
       `2 - मुझे नई तारीख चाहिए (क्लिनिक से कॉल प्राप्त करें)\n` +
@@ -54,7 +54,7 @@ export function buildAutomatedReminderMessage(opts: BotPromptOptions): string {
   // English (default)
   return (
     `*${clinic}*\n\n` +
-    `Hello *${name}*, your *${item}* is due soon. Regular visits keep braces and aligner treatment on schedule.\n\n` +
+    `Hello *${name}*, your *${item}* is due soon.\n\n` +
     `Please reply with a number:\n` +
     `1 - I will visit this week (Confirm)\n` +
     `2 - Request a callback to reschedule\n` +

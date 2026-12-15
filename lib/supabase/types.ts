@@ -133,7 +133,10 @@ export type Database = {
           retainer_lower: string | null
           retainer_upper: string | null
           retention_instructions: string | null
+          specialty: string
           start_date: string | null
+          teeth: number[]
+          treatment: string
           tray_change_days: number
           updated_at: string
         }
@@ -164,7 +167,10 @@ export type Database = {
           retainer_lower?: string | null
           retainer_upper?: string | null
           retention_instructions?: string | null
+          specialty?: string
           start_date?: string | null
+          teeth?: number[]
+          treatment?: string
           tray_change_days?: number
           updated_at?: string
         }
@@ -194,7 +200,10 @@ export type Database = {
           retainer_lower?: string | null
           retainer_upper?: string | null
           retention_instructions?: string | null
+          specialty?: string
           start_date?: string | null
+          teeth?: number[]
+          treatment?: string
           tray_change_days?: number
           updated_at?: string
         }
@@ -232,6 +241,7 @@ export type Database = {
       clinics: {
         Row: {
           appliance_options: string[]
+          disabled_treatments: string[]
           city: string | null
           created_at: string
           id: string
@@ -246,6 +256,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           appliance_options?: string[]
+          disabled_treatments?: string[]
           city?: string | null
           created_at?: string
           id?: string
@@ -259,6 +270,7 @@ export type Database = {
         }
         Update: {
           appliance_options?: string[]
+          disabled_treatments?: string[]
           city?: string | null
           created_at?: string
           id?: string
@@ -1050,6 +1062,29 @@ export type Database = {
             columns: ["patient_id"]
             isOneToOne: false
             referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      case_followup_risk: {
+        Row: {
+          case_id: string | null
+          clinic_id: string | null
+          next_visit_date: string | null
+          no_answer_streak: number | null
+          patient_id: string | null
+          patient_status: string | null
+          phase: string | null
+          risk: string | null
+          row_id: string | null
+        }
+        ComputedFields: never
+        Relationships: [
+          {
+            foreignKeyName: "patients_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
             referencedColumns: ["id"]
           },
         ]

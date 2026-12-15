@@ -6,6 +6,7 @@ export const OPEN_PHASES: readonly CasePhase[] = ["consultation", "records", "aw
 export const isOpenPhase = (p: CasePhase): boolean => OPEN_PHASES.includes(p);
 
 export type VisitType =
+  | "procedure" | "review"
   | "consultation" | "records" | "start" | "adjustment" | "aligner_check" | "emergency" | "debond" | "retainer_check";
 export type Rating = "good" | "fair" | "poor";
 export type RetainerType = "fixed" | "clear" | "hawley" | "none";

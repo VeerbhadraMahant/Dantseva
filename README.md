@@ -1,14 +1,16 @@
 # Dantseva
 
-Treatment plans and recall visits for an orthodontic practice. Dantseva is a new version of Matruseva, reshaped for orthodontic practice.
+Treatment plans, visits and follow-ups for multispecialty dental clinics.
 
 ## Features
 
 - Staff sign-up, onboarding and sign-in (`app/(auth)/`), with password recovery.
-- Patient registration with an orthodontic case (appliance, phase, guardian details for minors) and visit recording (`app/(app)/patients/`, `lib/ortho.ts`).
+- Register patients with a specialty, treatment, and optional FDI tooth selection. The interactive chart supports permanent, primary, and mixed dentition. Minors require a guardian.
+- Open an additional case from the patient profile to manage simultaneous treatments. Each case has its own tooth selection, notes, visits, phase and follow-up date. The patient report groups history by case.
+- Doctors can configure the 12 specialties and their treatments under Settings. Disabling an option affects new cases. Existing treatments remain accessible. Orthodontic cases also track appliances, wires, trays and retention.
 - "Today" worklist in five sections: due today, overdue, retention checks due, aligners running out, waiting to start (`app/(app)/today/view-model.ts`).
 - Follow-up call queue with contact logging (`app/(app)/calls/`) and an OPD register (`app/(app)/opd/`).
-- Document capture with OCR (in-browser Tesseract, or a local OCR service) and a one-page patient report (`app/(app)/documents/`, `app/api/ocr`, `app/(app)/patients/[id]/report/`).
+- Document capture with OCR (in-browser Tesseract or a local OCR service) and printable patient reports (`app/(app)/documents/`, `app/api/ocr`, `app/(app)/patients/[id]/report/`).
 - QR patient card scanner (`app/(app)/scan/`).
 - Doctor settings: clinic details, schedule template, risk thresholds, message templates, staff invites (`app/(app)/settings/`).
 - Offline write queue for visits and contact logs, replayed when the connection returns (`lib/offlineQueue.ts`).
@@ -31,6 +33,8 @@ npm run dev
 Variables in `.env.example` (set values in `.env.local`, never commit them): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_ENABLE_PATIENT_SHARING`, `ENABLE_WHATSAPP_WEBHOOK`, `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `LOCAL_LLM_URL`, `LOCAL_LLM_MODEL`, `LOCAL_OCR_MODEL`. Optional: `WHATSAPP_API_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID` (webhook replies), `LOCAL_OCR_URL`.
 
 The schema is in `supabase/migrations/` (apply with `npx supabase db push` on a linked project).
+
+Before deploying this version, apply `20261214000000_multispecialty.sql` after the baseline. It preserves existing cases as orthodontic care, removes the single-open-case limit and adds per-case follow-up tracking.
 
 ## Scripts
 
@@ -58,7 +62,7 @@ Setting `DEMO_MODE=1` on the server enables a demo login and a fabricated datase
 
 - Unit: `npm test` (Vitest, `lib/`, `app/`, `components/`).
 - End to end: `npm run test:e2e` (Playwright, `e2e/`), normally against a demo-mode build. See `e2e/README.md`.
-- SQL: `supabase/tests/orthodontic_core.sql` and `supabase/tests/document_integrity.sql`, run as postgres against a migrated disposable local database; fixtures roll back.
+- Run `supabase/tests/orthodontic_core.sql`, `supabase/tests/document_integrity.sql` and `supabase/tests/multispecialty.sql` as postgres against a migrated disposable local database. Fixtures roll back.
 
 ## Seeding
 

@@ -32,9 +32,10 @@ import {
 
 export interface CallRow {
   id: string;
+  caseId: string | null;
   name: string;
   phone: string | null;
-  /** Appliance, wire or tray, and phase, e.g. "Metal braces · 16x22 NiTi · Active". */
+  /** Treatment, tooth numbers and phase, with appliance details for orthodontics. */
   caseLine: string | null;
   reason: ReminderReason;
   risk: FollowUpRisk;
@@ -80,6 +81,7 @@ function ago(t: Translator, days: number) {
 
 interface QuickLogTarget {
   patientId: string;
+  caseLine: string | null;
   name: string;
   phone: string | null;
   channel: "call" | "whatsapp";
@@ -134,8 +136,10 @@ export function CallQueue({
 
   // Batch contact logging state
   const [selection, setSelection] = useState<Set<string>>(new Set());
-  const selectedIds = useMemo(() => visible.filter((r) => selection.has(r.id)).map((r) => r.id), [visible, selection]);
-  const allSelected = visible.length > 0 && selectedIds.length === visible.length;
+  // Multiple treatments may need follow-up, but each patient gets one contact entry.
+  const patientIds = useMemo(() => [...new Set(visible.map((r) => r.id))], [visible]);
+  const selectedIds = useMemo(() => patientIds.filter((id) => selection.has(id)), [patientIds, selection]);
+  const allSelected = patientIds.length > 0 && selectedIds.length === patientIds.length;
   const partiallySelected = selectedIds.length > 0 && !allSelected;
   const [batchOutcome, setBatchOutcome] = useState<ContactOutcome>("no_answer");
   const [batchNotes, setBatchNotes] = useState("");
@@ -154,13 +158,14 @@ export function CallQueue({
 
   const triggerCall = useCallback((r: CallRow) => {
     if (r.tel) window.location.href = r.tel;
-    setQuickLogTarget({ patientId: r.id, name: r.name, phone: r.phone, channel: "call" });
+    setQuickLogTarget({ patientId: r.id, caseLine: r.caseLine, name: r.name, phone: r.phone, channel: "call" });
   }, []);
 
   const triggerWhatsApp = useCallback((r: CallRow, waLink: string | null) => {
     if (waLink) window.open(waLink, "_blank");
     setQuickLogTarget({
       patientId: r.id,
+      caseLine: r.caseLine,
       name: r.name,
       phone: r.phone,
       channel: "whatsapp",
@@ -292,14 +297,14 @@ export function CallQueue({
               <input
                 type="checkbox"
                 checked={allSelected}
-                onChange={(event) => setSelection(new Set(event.currentTarget.checked ? visible.map((r) => r.id) : []))}
+                onChange={(event) => setSelection(new Set(event.currentTarget.checked ? patientIds : []))}
                 ref={(el) => {
                   if (el) el.indeterminate = partiallySelected;
                 }}
                 className="h-4 w-4 accent-[var(--color-primary)] rounded cursor-pointer"
                 aria-label={t("calls.select.allAria")}
               />
-              <span>{t("calls.select.all", { count: visible.length })}</span>
+              <span>{t("calls.select.all", { count: patientIds.length })}</span>
             </label>
 
             {selectedIds.length > 0 && (
@@ -313,7 +318,7 @@ export function CallQueue({
         <ol>
           {shown.map((r, i) => (
             <CallCard
-              key={r.id}
+              key={r.caseId ?? r.id}
               row={r}
               index={i}
               selectedLang={selectedLang}
@@ -370,7 +375,7 @@ export function CallQueue({
                       : t("calls.quick.titleWhatsapp", { name: quickLogTarget.name })}
                   </h3>
                   <p className="num text-[12px] text-[var(--color-charcoal)]">
-                    {quickLogTarget.phone ?? t("calls.card.noPhone")}
+                    {[quickLogTarget.caseLine, quickLogTarget.phone ?? t("calls.card.noPhone")].filter(Boolean).join(" · ")}
                   </p>
                 </div>
               </div>
@@ -625,7 +630,7 @@ const CallCard = memo(function CallCard({
         <label className="-mx-2 inline-flex min-h-11 min-w-10 cursor-pointer items-center justify-center justify-self-start">
           <input
             type="checkbox"
-            id={`chk-${r.id}`}
+            id={`chk-${r.caseId ?? r.id}`}
             checked={isSelected}
             onChange={() => onToggleSelect(r.id)}
             className="h-4 w-4 rounded border-[var(--color-border-strong)] accent-[var(--color-primary)] cursor-pointer"
@@ -639,10 +644,11 @@ const CallCard = memo(function CallCard({
 
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-baseline gap-x-2">
-            <Link href={`/patients/${r.id}`} className="inline-flex min-h-11 min-w-11 items-center font-semibold hover:underline">
+            <Link href={`/patients/${r.id}${r.caseId ? `?case=${r.caseId}` : ""}`} aria-describedby={`case-${r.caseId ?? r.id}`}
+              className="inline-flex min-h-11 min-w-11 items-center font-semibold hover:underline">
               {r.name}
             </Link>
-            <span className="num text-[12px] text-[var(--color-charcoal)]">
+            <span id={`case-${r.caseId ?? r.id}`} className="num text-[12px] text-[var(--color-charcoal)]">
               {[r.caseLine, r.phone ?? t("calls.card.noPhone")].filter(Boolean).join(" · ")}
             </span>
           </div>
