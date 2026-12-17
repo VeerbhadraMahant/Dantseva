@@ -35,7 +35,7 @@ Set in Project Settings -> Environment Variables. Full list with comments: `.env
 ## Supabase
 
 1. Apply every file in `supabase/migrations/` in filename order: `20261210000000_dantseva_baseline.sql`, then `20261214000000_multispecialty.sql`. The multispecialty migration must be applied before deploying this version. With a linked project: `npx supabase db push`.
-2. Auth -> URL Configuration: set Site URL to your production origin and add `<domain>/auth/callback` to Redirect URLs. Add preview URLs too if you sign in on previews.
+2. Auth -> URL Configuration: set Site URL to your production origin and add `<domain>/auth/callback` and `<domain>/auth/staff-invite` (staff invite links) to Redirect URLs. Add preview URLs too if you sign in on previews.
 3. If Google sign-in is used: in Auth -> Providers -> Google, keep the redirect URI Supabase shows registered in the Google Cloud console.
 
 ## First deploy checklist
