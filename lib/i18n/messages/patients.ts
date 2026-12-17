@@ -43,7 +43,7 @@ export const patients = defineArea({
 
     // Table
     "patients.table.new": "New",
-    "patients.table.searchPlaceholder": "Search name, phone, clinic no.",
+    "patients.table.searchPlaceholder": "Search name, phone, clinic no. or treatment",
     "patients.table.searchLabel": "Search patients",
     "patients.table.filterLabel": "Filter patients",
     "patients.table.colPatient": "Patient",
@@ -84,7 +84,7 @@ export const patients = defineArea({
 
     // Register patient form
     "patients.new.title": "Register patient",
-    "patients.new.meta": "Patient details and the first case. The follow-up schedule starts when treatment starts.",
+    "patients.new.meta": "Enter patient details and select the first treatment. You can add more cases later.",
     "patients.new.sectionCase": "Case",
     "patients.new.phase": "Phase",
     "patients.new.appliance": "Appliance",
@@ -192,7 +192,7 @@ export const patients = defineArea({
     "patients.appliance.expander": "एक्सपैंडर",
 
     "patients.table.new": "नया",
-    "patients.table.searchPlaceholder": "नाम, फ़ोन, क्लिनिक नं. खोजें",
+    "patients.table.searchPlaceholder": "नाम, फ़ोन, क्लिनिक नं. या उपचार खोजें",
     "patients.table.searchLabel": "मरीज़ खोजें",
     "patients.table.filterLabel": "मरीज़ फ़िल्टर करें",
     "patients.table.colPatient": "मरीज़",
@@ -231,7 +231,7 @@ export const patients = defineArea({
     "patients.field.guardianOptional": "वयस्क मरीज़ के लिए वैकल्पिक।",
 
     "patients.new.title": "मरीज़ पंजीकृत करें",
-    "patients.new.meta": "मरीज़ का विवरण और पहला केस। इलाज शुरू होने पर फ़ॉलो-अप कार्यक्रम शुरू होता है।",
+    "patients.new.meta": "मरीज़ का विवरण भरें और पहला उपचार चुनें। बाद में और केस जोड़ सकते हैं।",
     "patients.new.sectionCase": "केस",
     "patients.new.phase": "चरण",
     "patients.new.appliance": "उपकरण",
@@ -336,7 +336,7 @@ export const patients = defineArea({
     "patients.appliance.expander": "एक्स्पांडर",
 
     "patients.table.new": "नवीन",
-    "patients.table.searchPlaceholder": "नाव, फोन, क्लिनिक क्र. शोधा",
+    "patients.table.searchPlaceholder": "नाव, फोन, क्लिनिक क्र. किंवा उपचार शोधा",
     "patients.table.searchLabel": "रुग्ण शोधा",
     "patients.table.filterLabel": "रुग्ण फिल्टर करा",
     "patients.table.colPatient": "रुग्ण",
@@ -375,7 +375,7 @@ export const patients = defineArea({
     "patients.field.guardianOptional": "प्रौढ रुग्णासाठी ऐच्छिक.",
 
     "patients.new.title": "रुग्ण नोंदवा",
-    "patients.new.meta": "रुग्णाचा तपशील आणि पहिली केस. उपचार सुरू झाल्यावर पाठपुरावा वेळापत्रक सुरू होते.",
+    "patients.new.meta": "रुग्णाचा तपशील भरा आणि पहिला उपचार निवडा. नंतर आणखी केस जोडता येतील.",
     "patients.new.sectionCase": "केस",
     "patients.new.phase": "टप्पा",
     "patients.new.appliance": "उपकरण",

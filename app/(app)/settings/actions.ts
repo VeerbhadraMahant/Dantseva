@@ -7,13 +7,33 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentUser, type CurrentUser } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getT } from "@/lib/i18n/server";
-import { setDemoDoctorProfile } from "@/lib/demo-data";
+import { setDemoDoctorProfile, setDemoDisabledTreatments } from "@/lib/demo-data";
+import { TREATMENTS } from "@/lib/dental";
 import { DEFAULT_ORTHO_SCHEDULE } from "@/lib/schedule";
 import { genericError } from "@/lib/actionBoundary";
 
 import type { ActionResult } from "@/app/(app)/patients/[id]/actions";
 
 export type { ActionResult };
+
+export async function updateDentalServices(_prev: ActionResult, form: FormData): Promise<ActionResult> {
+  const [{ t }, me] = await Promise.all([getT(), getCurrentUser()]);
+  if (me.role !== "doctor") return { error: t("settings.error.doctorOnly") };
+  const enabled = new Set(form.getAll("enabled").map(String));
+  if (!enabled.size) return { error: t("dental.empty") };
+  if ([...enabled].some((id) => !TREATMENTS.includes(id))) return { error: t("dental.invalid") };
+  const disabled = TREATMENTS.filter((id) => !enabled.has(id));
+  if (me.isDemo) {
+    setDemoDisabledTreatments(disabled);
+  } else {
+    const supabase = await createClient();
+    const { data, error } = await supabase.from("clinics").update({ disabled_treatments: disabled })
+      .eq("id", me.clinicId).select("id").maybeSingle();
+    if (error || !data) return { error: t("settings.error.saveFailed") };
+  }
+  revalidatePath("/(app)", "layout");
+  return { error: null };
+}
 
 /** Logs the raw database error server-side; the user sees a translated message. */
 const saveFailed = (err: unknown, t: Parameters<typeof genericError>[2]) =>

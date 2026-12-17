@@ -78,9 +78,26 @@ describe("recordVisit", () => {
 });
 
 describe("openCase", () => {
-  it("answers case_already_open while a case is still open", async () => {
-    const r = await openCase("demo-p09", form({ applianceType: "metal_braces" }));
-    expect(r.error).toBe("patientDetail.error.caseAlreadyOpen");
+  it("keeps a root canal and orthodontic visits independent, including when a case closes", async () => {
+    const original = { ...caseOf("demo-p09-c1") };
+    const dental = { specialty: "endodontics", treatment: "root_canal", teeth: "36" };
+    const result = await openCase("demo-p09", form(dental));
+    expect(result.error).toBeNull();
+    const id = result.caseId!;
+    expect(caseOf(id)).toMatchObject({ specialty: "endodontics", teeth: [36], applianceType: "none" });
+    expect((await recordVisit("demo-p09", id, form({ visitType: "debond" }))).error).toBeTruthy();
+    expect((await recordVisit("demo-p09", id, form({ visitType: "start", nextVisitDate: inDays(10) }))).error).toBeNull();
+    expect(getDemoStore().careEvents.some((event) => event.caseId === id)).toBe(false);
+    expect((await saveCase(id, caseOf(id).updatedAt, form({ ...dental, phase: "completed" }))).error).toBeNull();
+    expect(caseOf(id).phase).toBe("completed");
+    expect(caseOf(original.id)).toEqual(original);
+  });
+
+  it("rejects a treatment from a different specialty and invalid primary teeth", async () => {
+    for (const treatment of ["root_canal", "crown"]) {
+      const result = await openCase("demo-p09", form({ specialty: "prosthodontics", treatment, teeth: treatment === "crown" ? "56" : "36" }));
+      expect(result.error).toBeTruthy();
+    }
   });
 
   it("opens a case once the previous one is closed", async () => {

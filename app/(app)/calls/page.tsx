@@ -3,12 +3,14 @@ import { createClient } from "@/lib/supabase/server";
 import { getClinicSnapshot, daysOverdue, followUpPriority } from "@/lib/snapshot";
 import { isManualContact, needsFollowUp } from "@/lib/followUp";
 import { daysBetween, parseLocalDate } from "@/lib/format";
-import { caseLine } from "@/components/today/labels";
+import { caseDetails, caseLine, reminderItem } from "@/components/today/labels";
+import { makeTranslator } from "@/lib/i18n/translate";
 import { todayInClinicTimezone } from "@/lib/today";
 import {
   telLink,
   patientWhatsAppLink,
-  allLanguageMessages,
+  reminderMessage,
+  type SupportedLanguage,
   type ReminderReason,
   type MessageTemplates,
 } from "@/lib/whatsapp";
@@ -25,18 +27,20 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
   const me = await getCurrentUser();
   const supabase = me.isDemo ? null : await createClient();
 
-  const [{ f }, { rows, today: todayIso }, { data: clinic }] = await Promise.all([
+  const [{ f }, snapshot, { data: clinic }] = await Promise.all([
     searchParams,
     getClinicSnapshot(),
     supabase
-      ? supabase.from("clinics").select("name, message_templates").eq("id", me.clinicId).single()
+      ? supabase.from("clinics").select("message_templates").eq("id", me.clinicId).single()
       : { data: null },
   ]);
 
+  const todayIso = snapshot.today;
   const today = parseLocalDate(todayIso);
+  const followUps = (snapshot.caseRows ?? snapshot.rows).filter(needsFollowUp);
   // Only the queued patients' summaries, chunked: PostgREST caps responses
   // (max-rows) and long .in() lists overflow the URL.
-  const followUpIds = rows.filter(needsFollowUp).map((r) => r.id);
+  const followUpIds = [...new Set(followUps.map((r) => r.id))];
   // Today's rows (IST) are fetched separately so "contacted today" sees every
   // contact, not just the latest one the summary keeps.
   const todayStart = `${todayIso}T00:00:00+05:30`;
@@ -96,15 +100,17 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
     });
   }
 
-  const queue: CallRow[] = rows
-    .filter(needsFollowUp)
+  const queue: CallRow[] = followUps
     .sort((a, b) => followUpPriority(a) - followUpPriority(b))
     .map((r) => {
       const overdue = r.openEvents.filter((e) => e.status === "overdue");
       const reason: ReminderReason = r.risk === "lost" ? "lost" : overdue.length > 0 ? "overdue" : "at_risk";
-      const item = overdue[0]?.name;
       const phone = r.contactPhone;
-      const messagesByLang = allLanguageMessages(r.name, reason, item, templates, clinic?.name);
+      const message = (language: SupportedLanguage) => {
+        const item = reminderItem(r.openCase ?? {}, overdue[0]?.name, makeTranslator(language));
+        return reminderMessage(r.name, reason, item, templates, language, snapshot.clinic.name);
+      };
+      const messagesByLang = { en: message("en"), hi: message("hi"), mr: message("mr") };
       const whatsappByLang = {
         en: phone ? patientWhatsAppLink(phone, messagesByLang.en) : null,
         hi: phone ? patientWhatsAppLink(phone, messagesByLang.hi) : null,
@@ -118,18 +124,10 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
         : null;
       return {
         id: r.id,
+        caseId: r.openCase?.id ?? null,
         name: r.name,
         phone,
-        caseLine: r.openCase
-          ? caseLine({
-              appliance: r.openCase.applianceType,
-              phase: r.openCase.phase,
-              wire: r.latestVisit?.upperWire ?? r.latestVisit?.lowerWire ?? null,
-              tray: r.openCase.applianceType === "clear_aligners" && r.latestVisit?.alignerTray != null
-                ? { reached: r.latestVisit.alignerTray, total: r.openCase.alignerTotalTrays }
-                : null,
-            }, t)
-          : null,
+        caseLine: r.openCase ? caseLine(caseDetails(r.openCase, r.latestVisit), t) : null,
         reason,
         risk: r.risk,
         overdueItems: overdue.map((e) => e.name),
@@ -151,7 +149,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
     });
 
   const initialFilter = FILTER_IDS.includes(f as CallFilter) ? (f as CallFilter) : "all";
-  const pending = queue.filter((row) => !row.contactedToday).length;
+  const pending = followUpIds.filter((id) => !summaryBy.get(id)?.contactedToday).length;
 
   return (
     <>

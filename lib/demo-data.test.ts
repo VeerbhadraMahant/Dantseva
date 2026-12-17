@@ -4,6 +4,7 @@ import {
   addDemoDocument,
   assignDemoDocument,
   deleteDemoDocument,
+  getDemoDisabledTreatments,
   getDemoDocuments,
   getDemoPatientDetail,
   getDemoSnapshot,
@@ -14,6 +15,7 @@ import {
   recordDemoVisit,
   resetDemoStore,
   saveDemoCase,
+  setDemoDisabledTreatments,
   updateDemoPatient,
 } from "./demo-data";
 import { alignersRunningOut, waitingToStart, ageOn, type CasePhase } from "./ortho";
@@ -158,16 +160,65 @@ describe("store operations apply the database rules", () => {
     expect(done).toEqual(["retention_3m"]);
   });
 
-  it("rejects a second open case, then allows one after the first closes", () => {
+  it("supports concurrent treatments of the same specialty", () => {
     const id = addDemoPatient({ ...adult, name: "Synthetic Second" }, { applianceType: "metal_braces" });
-    expect(() => openDemoCase(id, { applianceType: "clear_aligners" })).toThrowError(expect.objectContaining({ code: "23505" }));
     const first = getDemoPatientDetail(id)!.openCase!;
-    saveDemoCase(first.id, { phase: "completed" }, first.updated_at);
     const second = openDemoCase(id, { applianceType: "clear_aligners" });
+    expect(getDemoSnapshot().caseRows?.filter((row) => row.id === id)).toHaveLength(2);
+    saveDemoCase(first.id, { phase: "completed" }, first.updated_at);
     const detail = getDemoPatientDetail(id)!;
     expect(detail.cases).toHaveLength(2);
     expect(detail.openCase?.id).toBe(second);
     expect(detail.openCase?.recall_weeks).toBe(8);
+  });
+
+  it("keeps appointments, events and risk independent for the same patient and tooth", () => {
+    const id = addDemoPatient({ ...adult, name: "Synthetic Shared" }, {
+      applianceType: "metal_braces", phase: "retention", debondDate: iso(-30), teeth: [11],
+    });
+    const ortho = getDemoPatientDetail(id)!.openCase!;
+    expect(ortho).toMatchObject({ specialty: "orthodontics", treatment: "orthodontic_care", teeth: [11] });
+    const filling = openDemoCase(id, {
+      applianceType: "none", specialty: "general", treatment: "filling", teeth: [11, 51, 85], phase: "active", startDate: iso(-40),
+    });
+    recordDemoVisit(filling, { visitType: "procedure", visitDate: iso(-35), nextVisitDate: iso(-31) }, "offline-key");
+    expect(() => recordDemoVisit(ortho.id, { visitType: "adjustment" }, "offline-key")).toThrow("visit_case_mismatch");
+    recordDemoVisit(ortho.id, { visitType: "adjustment", nextVisitDate: iso(5) });
+    const { rows, caseRows } = getDemoSnapshot();
+    expect(rows.filter((r) => r.id === id)).toHaveLength(1);
+    expect(rows.find((r) => r.id === id)).toMatchObject({ openCase: { id: filling }, risk: "lost", nextVisitDate: iso(-31) });
+    expect(caseRows?.find((r) => r.openCase?.id === filling)).toMatchObject({
+      openCase: { teeth: [11, 51, 85], applianceType: "none" }, openEvents: [], latestVisit: { caseId: filling },
+    });
+    expect(caseRows?.find((r) => r.openCase?.id === ortho.id)).toMatchObject({
+      nextVisitDate: iso(5), latestVisit: { caseId: ortho.id }, risk: "on_track", openEvents: [expect.objectContaining({ status: "due" })],
+    });
+    expect(getDemoPatientDetail(id)!.risk.case_id).toBe(filling);
+    recordDemoVisit(filling, { visitType: "review", nextVisitDate: iso(7) });
+    expect(getDemoPatientDetail(id)!.risk.case_id).toBe(ortho.id);
+  });
+
+  it("validates specialty, primary and permanent teeth, and keeps disabled treatments editable", () => {
+    const input = { specialty: "general", treatment: "filling", applianceType: "none", teeth: [18, 48, 55, 85] };
+    const id = addDemoPatient({ ...adult, name: "Synthetic Teeth" }, input);
+    const c = getDemoPatientDetail(id)!.openCase!;
+    for (const teeth of [[19], [56], [91], [11, 11]]) {
+      expect(() => saveDemoCase(c.id, { teeth }, c.updated_at)).toThrow("invalid_teeth");
+    }
+    expect(() => openDemoCase(id, { ...input, specialty: "endodontics" })).toThrow("invalid_treatment");
+    expect(() => recordDemoVisit(c.id, { visitType: "debond" })).toThrow("invalid_visit_type");
+    expect(() => saveDemoCase(c.id, { treatment: "cleaning" }, c.updated_at)).toThrow("treatment_immutable");
+    setDemoDisabledTreatments(["filling"]);
+    try {
+      expect(getDemoDisabledTreatments()).toEqual(["filling"]);
+      expect(() => openDemoCase(id, input)).toThrow("treatment_disabled");
+      saveDemoCase(c.id, { teeth: [12] }, c.updated_at);
+      expect(getDemoPatientDetail(id)!.openCase?.teeth).toEqual([12]);
+      recordDemoVisit(c.id, { visitType: "start", nextVisitDate: iso(7) });
+      expect(getDemoPatientDetail(id)!.careEvents).toEqual([]);
+    } finally {
+      setDemoDisabledTreatments([]);
+    }
   });
 
   it("closes a case: closed date, events skipped, optimistic lock", () => {
@@ -183,14 +234,15 @@ describe("store operations apply the database rules", () => {
     expect(detail.careEvents[0]).toMatchObject({ status: "skipped", skipped_reason: "case_closed" });
   });
 
-  it("rejects visits on a closed case and reopening beside an open case", () => {
+  it("rejects visits on a closed case and allows reopening beside an open case", () => {
     const id = addDemoPatient({ ...adult, name: "Synthetic Reopen" }, { applianceType: "metal_braces", phase: "active", startDate: iso(-20) });
     const first = getDemoPatientDetail(id)!.openCase!;
     saveDemoCase(first.id, { phase: "completed" }, first.updated_at);
     expect(() => recordDemoVisit(first.id, { visitType: "adjustment", nextVisitDate: iso(7) })).toThrow("case_closed");
     openDemoCase(id, { applianceType: "clear_aligners" });
     const closed = getDemoPatientDetail(id)!.cases.find((c) => c.id === first.id)!;
-    expect(() => saveDemoCase(first.id, { phase: "active" }, closed.updated_at)).toThrowError(expect.objectContaining({ code: "23505" }));
+    saveDemoCase(first.id, { phase: "active" }, closed.updated_at);
+    expect(getDemoSnapshot().caseRows?.filter((r) => r.id === id)).toHaveLength(2);
   });
 
   it("keeps the start date when a second start visit is recorded", () => {

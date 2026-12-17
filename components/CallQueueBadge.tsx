@@ -3,7 +3,7 @@ import { needsFollowUp } from "@/lib/followUp";
 import { getT } from "@/lib/i18n/server";
 
 /**
- * Patients needing follow-up for the Call queue nav item. Async server component:
+ * Cases needing follow-up for the Call queue nav item. Async server component:
  * render it inside <Suspense fallback={null}> so the nav never waits on the
  * snapshot queries. Styling reacts to the sidebar's `group/sb` data-collapsed
  * attribute (number pill when expanded, small dot on the icon when collapsed).
@@ -11,8 +11,8 @@ import { getT } from "@/lib/i18n/server";
 export async function CallQueueBadge() {
   let count = 0;
   try {
-    const { rows } = await getClinicSnapshot();
-    count = rows.filter(needsFollowUp).length;
+    const { rows, caseRows } = await getClinicSnapshot();
+    count = (caseRows ?? rows).filter(needsFollowUp).length;
   } catch {
     return null;
   }

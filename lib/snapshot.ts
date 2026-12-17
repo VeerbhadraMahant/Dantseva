@@ -11,6 +11,7 @@ import type { RiskLevel } from "@/lib/risk";
 import { isDemoActive } from "@/lib/auth";
 import { getDemoSnapshot } from "@/lib/demo-data";
 import { readAllPages } from "@/lib/paging";
+import { patientRows } from "@/lib/snapshotRows";
 
 export interface OpenEvent {
   id: string;
@@ -23,6 +24,9 @@ export interface OpenEvent {
 
 export interface CaseRow {
   id: string;
+  specialty?: string;
+  treatment?: string;
+  teeth?: number[];
   phase: CasePhase;
   applianceType: string;
   alignerTotalTrays: number | null;
@@ -78,11 +82,15 @@ export interface ClinicSettings {
   waitingStartDays: number;
   wireOptions: string[];
   applianceOptions: string[];
+  disabledTreatments?: string[];
 }
 
 export interface ClinicSnapshot {
   clinic: ClinicSettings;
+  /** One row per patient, represented by their highest-risk open treatment. */
   rows: PatientRow[];
+  /** Worklists retain every open treatment and a fallback row for patients without one. */
+  caseRows?: PatientRow[];
   /** Clinic (IST) date, YYYY-MM-DD. */
   today: string;
 }
@@ -122,7 +130,7 @@ export const getClinicSnapshot = cache(async (): Promise<ClinicSnapshot> => {
   const logRead = (dataset: string) => (error: unknown): never => { console.error(`snapshot: ${dataset} read failed`, error); throw error; };
   const casesRead = readAllPages((after, size) => {
       const query = supabase.from("cases")
-        .select("id, patient_id, phase, appliance_type, aligner_total_trays, tray_change_days, recall_weeks, consultation_date, start_date, debond_date, created_at")
+        .select("id, patient_id, specialty, treatment, teeth, phase, appliance_type, aligner_total_trays, tray_change_days, recall_weeks, consultation_date, start_date, debond_date, created_at")
         .not("phase", "in", "(completed,discontinued)")
         .order("id").limit(size);
       return after === null ? query : query.gt("id", after);
@@ -130,7 +138,7 @@ export const getClinicSnapshot = cache(async (): Promise<ClinicSnapshot> => {
   const [clinic, patients, cases, events, risks, visits, contacts] = await Promise.all([
     (async () => {
       const { data, error } = await supabase.from("clinics")
-        .select("name, risk_at_risk_days, risk_lost_days, waiting_start_days, wire_options, appliance_options")
+        .select("name, risk_at_risk_days, risk_lost_days, waiting_start_days, wire_options, appliance_options, disabled_treatments")
         .single();
       if (error || !data) throw error ?? new Error("clinic missing");
       return data;
@@ -144,16 +152,16 @@ export const getClinicSnapshot = cache(async (): Promise<ClinicSnapshot> => {
     casesRead,
     readAllPages((after, size) => {
       const query = supabase.from("care_event_status")
-        .select("id, patient_id, name, kind, due_from, due_to, status")
+        .select("id, patient_id, case_id, name, kind, due_from, due_to, status")
         .or(`status.in.(due,overdue),and(status.eq.upcoming,due_to.lte.${toISODate(weekEnd)})`)
         .order("id").limit(size);
       return after === null ? query : query.gt("id", after);
     }, (row) => row.id).catch(logRead("care_event_status")),
     readAllPages((after, size) => {
-      const query = supabase.from("patient_followup_risk").select("patient_id, risk, next_visit_date, no_answer_streak")
-        .order("patient_id").limit(size);
-      return after === null ? query : query.gt("patient_id", after);
-    }, (row) => row.patient_id).catch(logRead("patient_followup_risk")),
+      const query = supabase.from("case_followup_risk").select("row_id, patient_id, case_id, risk, next_visit_date, no_answer_streak")
+        .order("row_id").limit(size);
+      return after === null ? query : query.gt("row_id", after);
+    }, (row) => row.row_id).catch(logRead("case_followup_risk")),
     casesRead.then((open) => readLatestVisits(supabase, open.map((c) => c.id))).catch(logRead("latest_visits")),
     readAllPages((after, size) => {
       const query = supabase.from("patient_contact_summary").select("patient_id, last_outcome, last_channel, last_contact_at")
@@ -162,25 +170,25 @@ export const getClinicSnapshot = cache(async (): Promise<ClinicSnapshot> => {
     }, (row) => row.patient_id).catch(logRead("patient_contact_summary")),
   ]).catch(() => { throw new Error(CLINICAL_UNAVAILABLE); });
 
-  const riskBy = new Map(risks.map((r) => [r.patient_id, r]));
+  const patientBy = new Map(patients.map((p) => [p.id, p]));
   const contactBy = new Map(contacts.map((c) => [c.patient_id, c]));
-  const caseBy = new Map(cases.map((c) => [c.patient_id, c]));
+  const caseBy = new Map(cases.map((c) => [c.id, c]));
   const visitBy = new Map(visits.map((v) => [v.case_id, v]));
   const eventsBy = new Map<string, OpenEvent[]>();
   events.sort((a, b) => (a.due_to ?? "").localeCompare(b.due_to ?? ""));
   for (const e of events) {
-    if (!e.patient_id || !e.id) continue;
-    const list = eventsBy.get(e.patient_id) ?? [];
+    if (!e.case_id || !e.id || caseBy.get(e.case_id)?.patient_id !== e.patient_id) continue;
+    const list = eventsBy.get(e.case_id) ?? [];
     list.push({ id: e.id, name: e.name!, kind: e.kind!, dueFrom: e.due_from!, dueTo: e.due_to!, status: e.status as OpenEvent["status"] });
-    eventsBy.set(e.patient_id, list);
+    eventsBy.set(e.case_id, list);
   }
 
-  patients.sort((a, b) => a.name.localeCompare(b.name));
-  const rows: PatientRow[] = patients.map((p) => {
-    const risk = riskBy.get(p.id);
-    if (!risk || clinicalReadUnavailable([], risk.risk)) throw new Error(CLINICAL_UNAVAILABLE);
-    const c = caseBy.get(p.id) ?? null;
+  const caseRows = risks.map((risk): PatientRow => {
+    const p = risk.patient_id && patientBy.get(risk.patient_id);
+    const c = risk.case_id ? caseBy.get(risk.case_id) : null;
+    if (!p || (risk.case_id && c?.patient_id !== p.id) || clinicalReadUnavailable([], risk.risk)) throw new Error(CLINICAL_UNAVAILABLE);
     const v = c ? visitBy.get(c.id) ?? null : null;
+    if ((v && v.patient_id !== p.id) || (v?.next_visit_date ?? null) !== risk.next_visit_date) throw new Error(CLINICAL_UNAVAILABLE);
     const last = contactBy.get(p.id);
     return {
       id: p.id,
@@ -193,8 +201,11 @@ export const getClinicSnapshot = cache(async (): Promise<ClinicSnapshot> => {
       guardianPhone: p.guardian_phone,
       contactPhone: contactPhone({ phone: p.phone, guardianPhone: p.guardian_phone, dateOfBirth: p.date_of_birth }, today),
       status: p.status as PatientStatus,
-      openCase: c && {
+      openCase: c ? {
         id: c.id,
+        specialty: c.specialty,
+        treatment: c.treatment,
+        teeth: c.teeth,
         phase: c.phase as CasePhase,
         applianceType: c.appliance_type,
         alignerTotalTrays: c.aligner_total_trays,
@@ -204,7 +215,7 @@ export const getClinicSnapshot = cache(async (): Promise<ClinicSnapshot> => {
         startDate: c.start_date,
         debondDate: c.debond_date,
         createdAt: istDate(c.created_at),
-      },
+      } : null,
       latestVisit: v && {
         id: v.id!,
         caseId: v.case_id!,
@@ -222,10 +233,14 @@ export const getClinicSnapshot = cache(async (): Promise<ClinicSnapshot> => {
       lastContact: last?.last_outcome && last.last_channel && last.last_contact_at
         ? { outcome: last.last_outcome as ContactOutcome, channel: last.last_channel as ContactChannel, at: last.last_contact_at }
         : null,
-      // Events of closed cases are skipped, so any open event belongs to the open case.
-      openEvents: eventsBy.get(p.id) ?? [],
+      openEvents: c ? eventsBy.get(c.id) ?? [] : [],
     };
-  });
+  }).sort((a, b) => a.name.localeCompare(b.name));
+  const rows = patientRows(caseRows);
+  // Fail closed when a concurrent change has left a patient or treatment without a risk row.
+  if (rows.length !== patients.length || caseRows.filter((r) => r.openCase).length !== cases.length) {
+    throw new Error(CLINICAL_UNAVAILABLE);
+  }
 
   return {
     clinic: {
@@ -235,8 +250,10 @@ export const getClinicSnapshot = cache(async (): Promise<ClinicSnapshot> => {
       waitingStartDays: clinic.waiting_start_days,
       wireOptions: clinic.wire_options,
       applianceOptions: clinic.appliance_options,
+      disabledTreatments: clinic.disabled_treatments,
     },
     rows,
+    caseRows,
     today: toISODate(today),
   };
 });

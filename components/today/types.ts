@@ -16,18 +16,25 @@ export type RowReason =
   | { code: "lastTray" }
   | { code: "waiting"; weeks: number };
 
-export interface WorklistRow {
+export interface WorklistRow extends CaseDetails {
   id: string;
   name: string;
   age: number | null;
   /** The number to call: guardian for minors (lib/ortho contactPhone). */
   phone: string | null;
   status: RowStatus;
+  reason: RowReason;
+}
+
+export interface CaseDetails {
+  caseId: string;
+  specialty?: string;
+  treatment?: string;
+  teeth?: number[];
   phase: CasePhase | null;
   appliance: string | null;
   wire: string | null;
   tray: { reached: number; total: number | null } | null;
-  reason: RowReason;
 }
 
 export type TodaySections = Record<SectionId, WorklistRow[]>;

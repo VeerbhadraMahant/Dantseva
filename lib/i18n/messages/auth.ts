@@ -4,7 +4,7 @@ import { defineArea } from "../define";
 // Keys are prefixed "auth." (flat dotted keys). See docs/I18N.md and lib/i18n/GLOSSARY.md.
 export const auth = defineArea({
   en: {
-    "auth.aside.todayHeading": "Who is due today, who is late, and who has gone quiet.",
+    "auth.aside.todayHeading": "Today’s visits and follow-ups across your clinic.",
     "auth.aside.stepsHeading": "Set up in three steps.",
     "auth.aside.step1": "Create your account",
     "auth.aside.step2": "Name your clinic",
@@ -42,7 +42,7 @@ export const auth = defineArea({
     "auth.login.signUp": "Sign up",
 
     "auth.signup.title": "Create your clinic account",
-    "auth.signup.subtitle": "Create an account for your orthodontic practice",
+    "auth.signup.subtitle": "Set up one account for your dental clinic",
     "auth.signup.passwordHint": "At least 8 characters.",
     "auth.signup.submit": "Create account",
     "auth.signup.or": "or",
@@ -54,7 +54,7 @@ export const auth = defineArea({
 
     "auth.onboarding.title": "Set up your clinic",
     "auth.onboarding.subtitle":
-      "This creates your clinic and the default orthodontic schedule, which you can edit later in Settings.",
+      "Enter your clinic details. You can choose which dental treatments to offer in Settings.",
     "auth.onboarding.clinicName": "Clinic name",
     "auth.onboarding.yourName": "Your name",
     "auth.onboarding.submit": "Create clinic",
@@ -68,7 +68,7 @@ export const auth = defineArea({
     "auth.error.googleSignIn": "Could not sign in with Google",
   },
   hi: {
-    "auth.aside.todayHeading": "आज किसकी विज़िट है, कौन देर से है, और कौन चुप हो गया है।",
+    "auth.aside.todayHeading": "आपके क्लिनिक में आज की विज़िट और फ़ॉलो-अप।",
     "auth.aside.stepsHeading": "तीन चरणों में शुरू करें।",
     "auth.aside.step1": "अपना खाता बनाएँ",
     "auth.aside.step2": "अपने क्लिनिक का नाम दें",
@@ -106,7 +106,7 @@ export const auth = defineArea({
     "auth.login.signUp": "साइन अप करें",
 
     "auth.signup.title": "अपना क्लिनिक खाता बनाएँ",
-    "auth.signup.subtitle": "अपनी ऑर्थोडॉन्टिक प्रैक्टिस के लिए खाता बनाएँ",
+    "auth.signup.subtitle": "अपने डेंटल क्लिनिक के लिए खाता बनाएँ",
     "auth.signup.passwordHint": "कम से कम 8 अक्षर।",
     "auth.signup.submit": "खाता बनाएँ",
     "auth.signup.or": "या",
@@ -118,7 +118,7 @@ export const auth = defineArea({
 
     "auth.onboarding.title": "अपना क्लिनिक सेट अप करें",
     "auth.onboarding.subtitle":
-      "इससे आपका क्लिनिक और डिफ़ॉल्ट ऑर्थोडॉन्टिक शेड्यूल बन जाएगा, जिसे आप बाद में सेटिंग्स में बदल सकते हैं।",
+      "अपने क्लिनिक की जानकारी भरें। सेटिंग्स में आप अपने क्लिनिक में उपलब्ध दंत उपचार चुन सकते हैं।",
     "auth.onboarding.clinicName": "क्लिनिक का नाम",
     "auth.onboarding.yourName": "आपका नाम",
     "auth.onboarding.submit": "क्लिनिक बनाएँ",
@@ -132,7 +132,7 @@ export const auth = defineArea({
     "auth.error.googleSignIn": "Google से साइन इन नहीं हो सका",
   },
   mr: {
-    "auth.aside.todayHeading": "आज कोणाची भेट आहे, कोण उशिरा आहे, आणि कोण शांत झाले आहे.",
+    "auth.aside.todayHeading": "तुमच्या क्लिनिकमधील आजच्या भेटी आणि पाठपुरावा.",
     "auth.aside.stepsHeading": "तीन टप्प्यांत सुरू करा.",
     "auth.aside.step1": "तुमचे खाते तयार करा",
     "auth.aside.step2": "तुमच्या क्लिनिकचे नाव द्या",
@@ -170,7 +170,7 @@ export const auth = defineArea({
     "auth.login.signUp": "साइन अप करा",
 
     "auth.signup.title": "तुमचे क्लिनिक खाते तयार करा",
-    "auth.signup.subtitle": "तुमच्या ऑर्थोडॉन्टिक प्रॅक्टिससाठी खाते तयार करा",
+    "auth.signup.subtitle": "तुमच्या दंतचिकित्सा क्लिनिकसाठी खाते तयार करा",
     "auth.signup.passwordHint": "किमान 8 अक्षरे.",
     "auth.signup.submit": "खाते तयार करा",
     "auth.signup.or": "किंवा",
@@ -182,7 +182,7 @@ export const auth = defineArea({
 
     "auth.onboarding.title": "तुमचे क्लिनिक सेट अप करा",
     "auth.onboarding.subtitle":
-      "यामुळे तुमचे क्लिनिक आणि डिफॉल्ट ऑर्थोडॉन्टिक वेळापत्रक तयार होईल, जे तुम्ही नंतर सेटिंग्जमध्ये बदलू शकता.",
+      "तुमच्या क्लिनिकची माहिती भरा. सेटिंग्जमध्ये तुमच्या क्लिनिकमधील दंत उपचार निवडा.",
     "auth.onboarding.clinicName": "क्लिनिकचे नाव",
     "auth.onboarding.yourName": "तुमचे नाव",
     "auth.onboarding.submit": "क्लिनिक तयार करा",

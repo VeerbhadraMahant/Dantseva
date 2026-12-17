@@ -19,8 +19,8 @@ export const today = defineArea({
     // Expected deliveries
 
     // Orthodontic Today (hi and mr drafted, pending native-speaker review)
-    "today.hero.title": "Patients due today",
-    "today.hero.ofActive": "of {total} active patients",
+    "today.hero.title": "Visits due today",
+    "today.hero.ofActive": "across {total} open cases",
     "today.section.dueToday": "Due today",
     "today.section.overdue": "Overdue",
     "today.section.retentionDue": "Retention checks",
@@ -83,8 +83,8 @@ export const today = defineArea({
 
 
     // Orthodontic Today (hi and mr drafted, pending native-speaker review)
-    "today.hero.title": "आज देय मरीज़",
-    "today.hero.ofActive": "कुल {total} सक्रिय मरीज़ों में से",
+    "today.hero.title": "आज की विज़िट",
+    "today.hero.ofActive": "कुल {total} खुले केस में से",
     "today.section.dueToday": "आज देय",
     "today.section.overdue": "विलंबित",
     "today.section.retentionDue": "रिटेंशन जाँच",
@@ -147,8 +147,8 @@ export const today = defineArea({
 
 
     // Orthodontic Today (hi and mr drafted, pending native-speaker review)
-    "today.hero.title": "आज देय असलेले रुग्ण",
-    "today.hero.ofActive": "एकूण {total} सक्रिय रुग्णांपैकी",
+    "today.hero.title": "आजच्या भेटी",
+    "today.hero.ofActive": "एकूण {total} सुरू असलेल्या केसेसपैकी",
     "today.section.dueToday": "आज देय",
     "today.section.overdue": "उशीर झालेले",
     "today.section.retentionDue": "रिटेन्शन तपासणी",

@@ -25,6 +25,8 @@ import { genericError, isUuid, patientFieldErrors } from "@/lib/actionBoundary";
 import { phaseAfterVisit, type CasePhase, type VisitType } from "@/lib/ortho";
 import { generateCaseSchedule, type ScheduleTemplateItem } from "@/lib/schedule";
 import { getT } from "@/lib/i18n/server";
+import { readDentalCase, type DentalCase } from "@/lib/dental";
+import { getDisabledTreatments } from "@/lib/dental-settings";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 export interface ActionResult {
@@ -100,7 +102,6 @@ const ERROR_KEYS: [RegExp, MessageKey][] = [
   [/case_closed/, "patientDetail.error.caseClosed"],
   [/stale_case/, "patientDetail.error.staleCase"],
   [/stale_patient/, "patientDetail.error.stale"],
-  [/cases_one_open_per_patient/, "patientDetail.error.caseAlreadyOpen"],
   [/guardian_required/, "patientDetail.error.guardianRequired"],
   [/dob_in_future/, "patientDetail.error.dobFuture"],
   [/invalid_date_of_birth/, "patientDetail.error.dobInvalid"],
@@ -177,7 +178,7 @@ const blank = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefi
 // Visits
 // ---------------------------------------------------------------------------
 
-const VISIT_TYPES = ["consultation", "records", "start", "adjustment", "aligner_check", "emergency", "debond", "retainer_check"] as const;
+const VISIT_TYPES = ["consultation", "records", "start", "adjustment", "aligner_check", "emergency", "debond", "retainer_check", "procedure", "review"] as const;
 const RATINGS = ["good", "fair", "poor"] as const;
 const optionalInt = (max: number) => z.preprocess(blank, z.coerce.number().int().min(0).max(max).optional());
 const optionalText = z.string().trim().max(500).optional();
@@ -198,6 +199,13 @@ const visitSchema = z.object({
   // Idempotency key from the offline queue / client (optional, backwards compatible).
   clientRequestId: z.uuid().optional().or(z.literal("")),
 });
+
+function validVisit(specialty: string | undefined, visit: z.infer<typeof visitSchema>) {
+  if (!specialty || specialty === "orthodontics") return !["procedure", "review"].includes(visit.visitType);
+  return ["consultation", "start", "procedure", "review", "emergency"].includes(visit.visitType)
+    && !visit.upperWire && !visit.lowerWire && !visit.elastics && !visit.bracketsRebonded
+    && visit.alignerTray === undefined && visit.traysGivenThrough === undefined;
+}
 
 export async function recordVisit(patientId: string, caseId: string, formData: FormData): Promise<ActionResult> {
   const { t } = await getT();
@@ -222,9 +230,9 @@ export async function recordVisit(patientId: string, caseId: string, formData: F
   const cookieStore = await cookies();
 
   if (isDemoActive(cookieStore)) {
-    if (!getDemoStore().cases.some((c) => c.id === caseId && c.patientId === patientId)) {
-      return { error: t("patientDetail.error.caseNotFound") };
-    }
+    const existing = getDemoStore().cases.find((c) => c.id === caseId && c.patientId === patientId);
+    if (!existing) return { error: t("patientDetail.error.caseNotFound") };
+    if (!validVisit(existing.specialty, v)) return { error: t("visits.error.invalid") };
     try {
       recordDemoVisit(caseId, {
         visitDate, visitType: v.visitType, upperWire: v.upperWire, lowerWire: v.lowerWire, elastics: v.elastics,
@@ -243,13 +251,14 @@ export async function recordVisit(patientId: string, caseId: string, formData: F
   try {
     const [supabase, me] = await Promise.all([createClient(), getCurrentUser()]);
     const { data: c, error: caseError } = await supabase.from("cases")
-      .select("phase, start_date, debond_date").eq("id", caseId).eq("patient_id", patientId).eq("clinic_id", me.clinicId).maybeSingle();
+      .select("phase, specialty, start_date, debond_date").eq("id", caseId).eq("patient_id", patientId).eq("clinic_id", me.clinicId).maybeSingle();
     if (caseError) return { error: mapError(caseError, t) };
     if (!c) return { error: t("patientDetail.error.caseNotFound") };
 
     // As record_visit: a phase change from this visit makes its anchor date known.
     const phaseChanges = phaseAfterVisit(c.phase as CasePhase, v.visitType as VisitType) !== c.phase;
-    const careEvents = phaseChanges ? await careEventsFor(supabase, {
+    if (!validVisit(c.specialty, v)) return { error: t("visits.error.invalid") };
+    const careEvents = phaseChanges && c.specialty === "orthodontics" ? await careEventsFor(supabase, {
       startDate: v.visitType === "start" ? c.start_date ?? visitDate : c.start_date,
       debondDate: v.visitType === "debond" ? visitDate : c.debond_date,
     }) : [];
@@ -313,9 +322,10 @@ const caseSchema = z.object({
   retentionInstructions: caseText,
   discontinuedReason: caseText,
 });
-type CaseFields = z.infer<typeof caseSchema> & { problems?: string[]; extractions?: string[] };
+type CaseFields = z.infer<typeof caseSchema> & Partial<DentalCase> & { problems?: string[]; extractions?: string[] };
 
 const CASE_COLUMNS: Record<keyof CaseFields, string> = {
+  specialty: "specialty", treatment: "treatment", teeth: "teeth",
   phase: "phase", applianceType: "appliance_type", alignerBrand: "aligner_brand", alignerTotalTrays: "aligner_total_trays",
   trayChangeDays: "tray_change_days", recallWeeks: "recall_weeks", angleClass: "angle_class", overjetMm: "overjet_mm",
   overbiteMm: "overbite_mm", problemNotes: "problem_notes", estimatedMonths: "estimated_months", planNotes: "plan_notes",
@@ -331,7 +341,17 @@ function parseCaseForm(formData: FormData): CaseFields | null {
   const parsed = caseSchema.safeParse(raw);
   if (!parsed.success) return null;
   const fields: CaseFields = { ...parsed.data };
+  if (formData.has("specialty") || formData.has("treatment") || formData.has("teeth")) {
+    const dental = readDentalCase(formData);
+    if (!dental) return null;
+    Object.assign(fields, dental);
+    if (dental.specialty !== "orthodontics") {
+      if (fields.phase === "retention" || fields.debondDate || fields.alignerBrand || fields.alignerTotalTrays) return null;
+      fields.applianceType = "none";
+    }
+  }
   for (const key of ["applianceType", "trayChangeDays", "recallWeeks"] as const) if (fields[key] === null) delete fields[key];
+  if (fields.specialty && fields.specialty !== "orthodontics") return fields;
   fields.problems = formData.getAll("problems").map(String).filter((p) => PROBLEMS.includes(p));
   const teeth = String(formData.get("extractions") ?? "").split(/[,\s]+/).filter(Boolean);
   if (teeth.some((tooth) => !/^[1-4][1-8]$/.test(tooth))) return null;
@@ -346,6 +366,12 @@ function caseJson(fields: CaseFields): Json {
   ) as Json;
 }
 
+function matchesCase(fields: CaseFields, current: Partial<DentalCase>) {
+  const specialty = current.specialty ?? "orthodontics";
+  if (fields.specialty === undefined) return specialty === "orthodontics";
+  return fields.specialty === specialty && fields.treatment === (current.treatment ?? "orthodontic_care");
+}
+
 export async function saveCase(caseId: string, expectedUpdatedAt: string, formData: FormData): Promise<ActionResult> {
   const { t } = await getT();
   const fields = parseCaseForm(formData);
@@ -355,6 +381,7 @@ export async function saveCase(caseId: string, expectedUpdatedAt: string, formDa
   if (isDemoActive(cookieStore)) {
     const existing = getDemoStore().cases.find((c) => c.id === caseId);
     if (!existing) return { error: t("patientDetail.error.caseNotFound") };
+    if (!matchesCase(fields, existing)) return { error: t("dental.invalid") };
     try {
       saveDemoCase(caseId, fields as Partial<DemoCaseInput>, expectedUpdatedAt);
     } catch (err) {
@@ -368,9 +395,10 @@ export async function saveCase(caseId: string, expectedUpdatedAt: string, formDa
   try {
     const [supabase, me] = await Promise.all([createClient(), getCurrentUser()]);
     const { data: c, error: caseError } = await supabase.from("cases")
-      .select("patient_id, start_date, debond_date, discontinued_reason").eq("id", caseId).eq("clinic_id", me.clinicId).maybeSingle();
+      .select("patient_id, specialty, treatment, start_date, debond_date, discontinued_reason").eq("id", caseId).eq("clinic_id", me.clinicId).maybeSingle();
     if (caseError) return { error: mapError(caseError, t) };
     if (!c) return { error: t("patientDetail.error.caseNotFound") };
+    if (!matchesCase(fields, c)) return { error: t("dental.invalid") };
     // The RPC does not check this; the table CHECK would surface as a database message.
     const reason = fields.discontinuedReason === undefined ? c.discontinued_reason : fields.discontinuedReason;
     if (fields.phase === "discontinued" && !reason?.trim()) return { error: t("patientDetail.error.discontinuedReason") };
@@ -378,7 +406,7 @@ export async function saveCase(caseId: string, expectedUpdatedAt: string, formDa
     const debondDate = fields.debondDate === undefined ? c.debond_date : fields.debondDate;
     // Retention checks hang off the debond date; without it the patient would vanish from every list.
     if (fields.phase === "retention" && !debondDate) return { error: t("patientDetail.error.debondRequired") };
-    const careEvents = await careEventsFor(supabase, {
+    const careEvents = c.specialty !== "orthodontics" ? [] : await careEventsFor(supabase, {
       startDate: fields.startDate === undefined ? c.start_date : fields.startDate,
       debondDate,
     });
@@ -393,11 +421,16 @@ export async function saveCase(caseId: string, expectedUpdatedAt: string, formDa
   }
 }
 
-export async function openCase(patientId: string, formData: FormData): Promise<ActionResult> {
+export async function openCase(patientId: string, formData: FormData): Promise<ActionResult & { caseId?: string }> {
   const { t } = await getT();
   const fields = parseCaseForm(formData);
   if (!fields) return { error: t("patientDetail.error.invalidInput") };
   if (!fields.applianceType) return { error: t("patientDetail.error.applianceRequired") };
+  try {
+    if ((await getDisabledTreatments()).includes(fields.treatment ?? "orthodontic_care")) return { error: t("dental.disabled") };
+  } catch {
+    return { error: t("patientDetail.error.dbConnection") };
+  }
   if (fields.phase === "retention" && !fields.debondDate) return { error: t("patientDetail.error.debondRequired") };
   if ((fields.phase === "completed" || fields.phase === "discontinued") && !fields.closedDate) {
     fields.closedDate = toISODate(todayInClinicTimezone());
@@ -406,12 +439,12 @@ export async function openCase(patientId: string, formData: FormData): Promise<A
   const cookieStore = await cookies();
   if (isDemoActive(cookieStore)) {
     try {
-      openDemoCase(patientId, fields as DemoCaseInput);
+      const caseId = openDemoCase(patientId, fields as DemoCaseInput);
+      revalidatePatientViews(patientId);
+      return { error: null, caseId };
     } catch (err) {
       return { error: mapError(err, t) };
     }
-    revalidatePatientViews(patientId);
-    return { error: null };
   }
 
   if (!isUuid(patientId)) return { error: t("patientDetail.error.caseNotFound") };
@@ -420,12 +453,12 @@ export async function openCase(patientId: string, formData: FormData): Promise<A
   }
   try {
     const supabase = await createClient();
-    const careEvents = await careEventsFor(supabase, { startDate: fields.startDate ?? null, debondDate: fields.debondDate ?? null });
-    // A second open case violates cases_one_open_per_patient (23505); mapError turns it into a message.
-    const { error } = await supabase.rpc("open_case", { p_patient_id: patientId, p_case: caseJson(fields), p_care_events: careEvents });
+    const careEvents = fields.specialty && fields.specialty !== "orthodontics" ? [] :
+      await careEventsFor(supabase, { startDate: fields.startDate ?? null, debondDate: fields.debondDate ?? null });
+    const { data: caseId, error } = await supabase.rpc("open_case", { p_patient_id: patientId, p_case: caseJson(fields), p_care_events: careEvents });
     if (error) return { error: mapError(error, t) };
     revalidatePatientViews(patientId);
-    return { error: null };
+    return { error: null, caseId };
   } catch (err) {
     return { error: mapError(err, t) };
   }

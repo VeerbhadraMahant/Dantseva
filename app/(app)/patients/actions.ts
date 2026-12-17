@@ -13,6 +13,8 @@ import { patientFieldErrors } from "@/lib/actionBoundary";
 import { addDemoPatient, getDemoStore, type DemoCaseInput } from "@/lib/demo-data";
 import { defaultRecallWeeks, validatePatientInput, type CasePhase, type PatientInput } from "@/lib/ortho";
 import { getT } from "@/lib/i18n/server";
+import { readDentalCase } from "@/lib/dental";
+import { getDisabledTreatments } from "@/lib/dental-settings";
 import type { MessageKey } from "@/lib/i18n/messages";
 
 import type { ActionResult } from "@/app/(app)/patients/[id]/actions";
@@ -69,9 +71,14 @@ export async function createPatient(_prev: CreatePatientResult, formData: FormDa
     clinicPatientNo: text(formData, "clinicPatientNo"),
   };
   const phase = (text(formData, "phase") ?? "consultation") as CasePhase;
-  const applianceType = text(formData, "applianceType") ?? "";
+  const dental = readDentalCase(formData);
+  if (!dental) return { error: t("dental.invalid") };
+  const ortho = dental.specialty === "orthodontics";
+  const applianceType = ortho ? text(formData, "applianceType") ?? "" : "none";
   const consultationDate = text(formData, "consultationDate");
   const startDate = text(formData, "startDate");
+  const problemNotes = text(formData, "problemNotes");
+  const planNotes = text(formData, "planNotes");
 
   const aligner = applianceType === "clear_aligners";
   const keys: Record<string, string> = {
@@ -79,6 +86,8 @@ export async function createPatient(_prev: CreatePatientResult, formData: FormDa
     ...patientFieldErrors({ ...patient }),
   };
   if (applianceType.length > 40) keys.applianceType = "patients.error.textLong";
+  if (problemNotes && problemNotes.length > 2000) keys.problemNotes = "patients.error.textLong";
+  if (planNotes && planNotes.length > 2000) keys.planNotes = "patients.error.textLong";
   if ((text(formData, "alignerBrand")?.length ?? 0) > 100) keys.alignerBrand = "patients.error.textLong";
   if (outOfRange(formData, "recallWeeks", 1, 26)) keys.recallWeeks = "patients.error.recallWeeks";
   if (aligner && outOfRange(formData, "alignerTotalTrays", 1, 200)) keys.alignerTotalTrays = "patients.error.alignerTrays";
@@ -98,6 +107,9 @@ export async function createPatient(_prev: CreatePatientResult, formData: FormDa
 
   const recallWeeks = whole(formData, "recallWeeks") || defaultRecallWeeks(applianceType);
   const caseInput: DemoCaseInput = {
+    ...dental,
+    problemNotes,
+    planNotes,
     phase,
     applianceType,
     consultationDate,
@@ -133,6 +145,11 @@ export async function createPatient(_prev: CreatePatientResult, formData: FormDa
   };
 
   const cookieStore = await cookies();
+  try {
+    if ((await getDisabledTreatments()).includes(dental.treatment)) return { error: t("dental.disabled") };
+  } catch {
+    return { error: t("patients.error.dbConnection") };
+  }
   if (isDemoActive(cookieStore)) {
     if (getDemoStore().patients.some((p) => (p.status ?? "active") === "active" && matchesRegistration(p))) {
       return { error: t("patients.error.duplicate") };
@@ -158,10 +175,10 @@ export async function createPatient(_prev: CreatePatientResult, formData: FormDa
     }
 
     // The default template's real item ids; events exist now only for anchors already known.
-    const { data: items, error: itemsError } = await supabase
+    const { data: items, error: itemsError } = ortho ? await supabase
       .from("schedule_template_items")
       .select("id, code, name, kind, anchor, offset_start_days, offset_end_days, is_critical, schedule_templates!inner(is_default)")
-      .eq("schedule_templates.is_default", true);
+      .eq("schedule_templates.is_default", true) : { data: [], error: null };
     if (itemsError) return { error: t("patients.error.dbConnection") };
     const template: ScheduleTemplateItem[] = (items ?? []).map((i) => ({
       id: i.id,
@@ -195,6 +212,9 @@ export async function createPatient(_prev: CreatePatientResult, formData: FormDa
         clinic_patient_no: patient.clinicPatientNo,
       },
       p_case: {
+        ...dental,
+        problem_notes: problemNotes,
+        plan_notes: planNotes,
         phase,
         appliance_type: applianceType,
         consultation_date: consultationDate,

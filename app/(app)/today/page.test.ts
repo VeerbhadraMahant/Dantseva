@@ -72,11 +72,22 @@ describe("buildToday", () => {
     expect(r.overdue[0].reason).toEqual({ code: "noVisitBooked" });
   });
 
-  it("shows a patient once, in the first section that claims them", () => {
+  it("shows a case once, in the first section that claims it", () => {
     const both = row("both", { nextVisitDate: "2026-12-09", risk: "at_risk", openEvents: [retention] });
     const r = buildToday([both], today, clinic);
     expect(Object.values(r).flat()).toHaveLength(1);
     expect(ids(r.dueToday)).toEqual(["both"]);
+  });
+
+  it("orders overdue treatments independently when a patient has several open cases", () => {
+    const r = buildToday([
+      row("same", { c: { id: "first", specialty: "general", treatment: "filling", teeth: [55] }, risk: "lost", nextVisitDate: "2026-10-01" }),
+      row("other", { risk: "at_risk", nextVisitDate: "2026-11-25" }),
+      row("same", { c: { id: "second", specialty: "endodontics", treatment: "root_canal", teeth: [36] }, risk: "at_risk", nextVisitDate: "2026-11-20" }),
+    ], today, clinic);
+    expect(r.overdue.map((item) => item.caseId)).toEqual(["second", "other-c", "first"]);
+    expect(r.overdue[0]).toMatchObject({ specialty: "endodontics", teeth: [36], appliance: null, wire: null, tray: null });
+    expect(r.overdue[1]).toMatchObject({ appliance: "metal_braces", wire: "16x22 NiTi" });
   });
 
   it("skips patients without an open case or who are not active", () => {

@@ -16,7 +16,6 @@ const TAG_DOT: Record<Tone, string> = {
   risk: "bg-[var(--color-pc-risk)]",
   lost: "bg-[var(--color-pc-overdue)]",
 };
-const COUNTS: Record<GroupId, number> = { due: 6, overdue: 3, retention: 2, aligners: 1, waiting: 2 };
 
 const ghost =
   "hidden h-8 items-center rounded-full border border-[var(--color-border)] bg-white px-3 text-[12px] font-semibold text-[var(--color-pc-ink)] @[560px]:inline-flex";
@@ -32,13 +31,13 @@ export function TodayPreviewView({ variant, t, locale }: { variant: "full" | "co
 
   const rows: Record<GroupId, Row[]> = {
     due: [
-      { name: "Aarav S., 14", detail: `${t("landing.preview.adjustment")}, Upper 16x22 NiTi`, tag: { label: t("landing.preview.status.due"), tone: "due" } },
-      { name: "Meera P., 29", detail: `${t("landing.preview.alignerCheck")}, ${t("landing.preview.tray", { n: 14, total: 30 })}`, tag: { label: t("landing.preview.status.due"), tone: "due" } },
-      { name: "Kabir J., 11", detail: t("landing.preview.adjustment"), tag: { label: t("landing.preview.status.due"), tone: "due" } },
+      { name: "Meera P., 29", detail: t("landing.preview.rootCanal"), tag: { label: t("landing.preview.status.due"), tone: "due" } },
+      { name: "Aarav S., 14", detail: t("landing.preview.adjustment"), tag: { label: t("landing.preview.status.due"), tone: "due" } },
+      { name: "Kabir J., 7", detail: t("landing.preview.filling"), tag: { label: t("landing.preview.status.due"), tone: "due" } },
     ],
     overdue: [
-      { name: "Riya K., 16", detail: t("landing.preview.daysLate", { count: 12 }), tag: { label: t("landing.preview.status.atRisk"), tone: "risk" } },
-      { name: "Sanjay D., 34", detail: t("landing.preview.daysLate", { count: 41 }), tag: { label: t("landing.preview.status.lost"), tone: "lost" } },
+      { name: "Riya K., 26", detail: `${t("landing.preview.crown")} · ${t("landing.preview.daysLate", { count: 12 })}`, tag: { label: t("landing.preview.status.atRisk"), tone: "risk" } },
+      { name: "Sanjay D., 54", detail: `${t("landing.preview.implant")} · ${t("landing.preview.daysLate", { count: 41 })}`, tag: { label: t("landing.preview.status.lost"), tone: "lost" } },
     ],
     retention: [{ name: "Ananya R., 19", detail: t("landing.preview.retainer"), tag: { label: t("landing.preview.status.due"), tone: "due" } }],
     aligners: [{ name: "Ishaan M., 24", detail: t("landing.preview.lastTray"), tag: { label: t("landing.preview.status.due"), tone: "due" } }],
@@ -64,7 +63,7 @@ export function TodayPreviewView({ variant, t, locale }: { variant: "full" | "co
             <div className="flex min-h-8 items-center gap-2 py-1 pl-1">
               <span className={`size-2 shrink-0 rounded-full ${g.dot}`} />
               <span className="flex-1 text-[14px] font-semibold">{t(`landing.group.${g.id}`)}</span>
-              <span className="num text-[13px] font-medium text-[var(--color-pc-muted)]">{COUNTS[g.id]}</span>
+              <span className="num text-[13px] font-medium text-[var(--color-pc-muted)]">{rows[g.id].length}</span>
             </div>
             {showRows && (
               <ul className={rowCls}>

@@ -5,6 +5,7 @@ import { defineArea } from "../define";
 // convention (see docs/I18N.md) and are called as t("common.unit.day", { count }).
 export const common = defineArea({
   en: {
+    "common.allSpecialties": "All specialties",
     "common.save": "Save",
     "common.saving": "Saving…",
     "common.cancel": "Cancel",
@@ -34,6 +35,7 @@ export const common = defineArea({
     "common.unit.month_other": "{count} months",
   },
   hi: {
+    "common.allSpecialties": "सभी विभाग",
     "common.save": "सहेजें",
     "common.saving": "सहेजा जा रहा है…",
     "common.cancel": "रद्द करें",
@@ -63,6 +65,7 @@ export const common = defineArea({
     "common.unit.month_other": "{count} महीने",
   },
   mr: {
+    "common.allSpecialties": "सर्व विभाग",
     "common.save": "जतन करा",
     "common.saving": "जतन होत आहे…",
     "common.cancel": "रद्द करा",

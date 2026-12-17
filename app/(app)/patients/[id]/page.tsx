@@ -3,13 +3,16 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { Phone, FilePdf, FileText } from "@phosphor-icons/react/dist/ssr";
 import { createClient } from "@/lib/supabase/server";
+import { dentalLabel, specialtyLabel } from "@/lib/dental";
+import { getDisabledTreatments } from "@/lib/dental-settings";
+import { makeTranslator } from "@/lib/i18n/translate";
 import { getT } from "@/lib/i18n/server";
 import { CLINICAL_UNAVAILABLE } from "@/lib/clinicalRead";
 import { contactOutcomeLabel, documentTypeLabel, followUpRiskLabel } from "@/lib/clinicalLabels";
 import { todayInClinicTimezone, toISODate } from "@/lib/today";
 import { formatContactDate, formatDate, formatShortDate } from "@/lib/format";
 import {
-  telLink, patientWhatsAppLink, allLanguageMessages, type MessageTemplates, type ReminderReason,
+  telLink, patientWhatsAppLink, reminderMessage, type MessageTemplates, type SupportedLanguage,
 } from "@/lib/whatsapp";
 import { getCurrentUser, isDemoActive } from "@/lib/auth";
 import { ageOn, contactPhone, DEFAULT_WIRES, estimatedTray, KNOWN_APPLIANCES, type CasePhase } from "@/lib/ortho";
@@ -25,25 +28,34 @@ import { CaseSummary } from "@/components/case/CaseSummary";
 import { CaseEditor } from "@/components/case/CaseEditor";
 import { CaseSchedule } from "@/components/case/CaseSchedule";
 import { VisitHistory } from "@/components/case/VisitHistory";
-import { applianceLabel, phaseLabel } from "@/components/case/labels";
+import { eventName, phaseLabel } from "@/components/case/labels";
 import { Panel, Tag, Empty, buttonPrimary, buttonSecondary, card, pageBody, PageHeader, type Tone } from "@/components/ui";
 import type { ContactOutcome, FollowUpRisk } from "@/lib/supabase/enums";
-import { loadCaseData, type DocRecord } from "./data";
+import { loadCaseData, selectCase, type DocRecord } from "./data";
 
 const RISK_TONE: Record<FollowUpRisk, Tone> = { on_track: "ok", at_risk: "warning", lost: "critical" };
 
-export default async function PatientDetailPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function PatientDetailPage({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ case?: string | string[] }>;
+}) {
+  const [{ id }, { case: caseId }] = await Promise.all([params, searchParams]);
   const cookieStore = await cookies();
   const isDemo = isDemoActive(cookieStore);
   const { t, locale } = await getT();
   const [me, supabase] = await Promise.all([getCurrentUser(), isDemo ? null : createClient()]);
 
-  const data = await loadCaseData(id, supabase);
+  const [data, disabledTreatments] = await Promise.all([loadCaseData(id, supabase), getDisabledTreatments()]);
   if (data === null) notFound();
   // The app error boundary shows the retry state; no clinical figure is rendered without a successful read.
   if (data === "unavailable") throw new Error(CLINICAL_UNAVAILABLE);
-  const { patient, cases, openCase, careEvents, visits, risk } = data;
+  const { patient, cases } = data;
+  // A stale or foreign case link must never silently target a different case.
+  const selected = selectCase(cases, caseId);
+  if (caseId !== undefined && !selected) notFound();
+  const followUp = selected?.followUp;
+  const openCase = selected?.followUp ? selected.record : null;
+  const ortho = (selected?.record.specialty ?? "orthodontics") === "orthodontics";
 
   let documents: DocRecord[] = data.documents ?? [];
   let contacts = data.contacts ?? [];
@@ -86,27 +98,33 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
   const todayIso = toISODate(today);
   const age = ageOn(patient.date_of_birth, today);
   const contact = contactPhone({ phone: patient.phone, guardianPhone: patient.guardian_phone, dateOfBirth: patient.date_of_birth }, today);
-  const caseVisits = openCase ? visits.filter((v) => v.case_id === openCase.id) : [];
-  const latest = caseVisits[0] ?? null;
-  const caseEvents = openCase ? careEvents.filter((e) => e.case_id === openCase.id) : [];
-  const earlier = cases.filter((c) => c.id !== openCase?.id);
+  const latest = selected?.visits[0] ?? null;
+  const caseEvents = ortho ? selected?.careEvents ?? [] : [];
 
   const clinicTemplates = (clinic?.message_templates ?? {}) as MessageTemplates;
   const defaultLang = clinicTemplates.default_lang ?? "en";
   const tel = contact ? telLink(contact) : null;
-  const firstOverdue = caseEvents.find((e) => e.status === "overdue");
-  const reminderReason: ReminderReason = firstOverdue ? "overdue" : "due_soon";
-  const messagesByLang = allLanguageMessages(patient.name, reminderReason, firstOverdue?.name, clinicTemplates, clinicName);
-  const whatsappByLang = {
-    en: contact ? patientWhatsAppLink(contact, messagesByLang.en) : null,
-    hi: contact ? patientWhatsAppLink(contact, messagesByLang.hi) : null,
-    mr: contact ? patientWhatsAppLink(contact, messagesByLang.mr) : null,
+  const nextDate = followUp?.nextVisitDate;
+  const overdue = caseEvents.find((e) => e.status === "overdue");
+  const due = overdue ?? caseEvents.find((e) => e.status === "due");
+  const late = Boolean(overdue || (nextDate && nextDate < todayIso));
+  const message = (lang: SupportedLanguage) => {
+    const translate = makeTranslator(lang);
+    const item = due && (overdue || !late)
+      ? eventName(due.name, translate)
+      : specialtyLabel(openCase?.specialty ?? "orthodontics", translate);
+    return reminderMessage(patient.name, late ? "overdue" : "due_soon", item, clinicTemplates, lang, clinicName);
   };
+  const messagesByLang = { en: message("en"), hi: message("hi"), mr: message("mr") };
+  const link = (lang: SupportedLanguage) => contact && (due || nextDate) ? patientWhatsAppLink(contact, messagesByLang[lang]) : null;
+  const whatsappByLang = { en: link("en"), hi: link("hi"), mr: link("mr") };
 
   const visitForm = openCase ? {
     patientId: id,
     caseId: openCase.id,
     phase: openCase.phase as CasePhase,
+    specialty: openCase.specialty,
+    caseLabel: dentalLabel(openCase, t),
     appliance: openCase.appliance_type,
     recallWeeks: openCase.recall_weeks,
     wires,
@@ -122,7 +140,7 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
       {age !== null && <span className="num">{t("patientDetail.header.ageYears", { age })}</span>}
       {patient.guardian_name && <span>{t("patientDetail.header.guardian", { name: patient.guardian_name })}</span>}
       <span className="num">{contact ?? t("patientDetail.header.noPhone")}</span>
-      {patient.status === "active" && <Tag tone={RISK_TONE[risk.risk]}>{followUpRiskLabel(risk.risk, t)}</Tag>}
+      {patient.status === "active" && followUp && <Tag tone={RISK_TONE[followUp.risk]}>{followUpRiskLabel(followUp.risk, t)}</Tag>}
     </span>
   );
 
@@ -160,7 +178,7 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
                 updatedAt: patient.updated_at,
               }}
             />
-            <Link href={`/patients/${patient.id}/report`} className={buttonSecondary} title={t("patientDetail.header.reportTitle")}>
+            <Link href={`/patients/${patient.id}/report${selected ? `?case=${selected.record.id}` : ""}`} className={buttonSecondary} title={t("patientDetail.header.reportTitle")}>
               <FileText size={16} weight="bold" className="text-[var(--color-primary)]" aria-hidden />
               {t("patientDetail.header.report")}
             </Link>
@@ -169,10 +187,39 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
       />
 
       <div className={`${pageBody} max-md:pb-20`}>
-        {contact && (
+        <div className={`${card} space-y-3 p-4`}>
+          {cases.length ? (
+            <nav aria-label={t("patientDetail.case.list")} className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {cases.map(({ record: c, followUp: status }) => {
+                const current = selected?.record.id === c.id;
+                return (
+                  <Link
+                    key={c.id}
+                    href={`/patients/${patient.id}?case=${c.id}`}
+                    scroll={false}
+                    aria-current={current ? "page" : undefined}
+                    className={`min-w-0 rounded-xl border px-3 py-2 text-[14px] hover:border-[var(--color-primary)] ${
+                      current ? "border-[var(--color-primary)] bg-[var(--color-ds-mist)]" : "border-[var(--color-border)]"
+                    }`}
+                  >
+                    <span className="block font-semibold">{dentalLabel(c, t)}</span>
+                    <span className="num text-[13px] text-[var(--color-charcoal)]">
+                      {phaseLabel(c.phase as CasePhase, t)} · {formatDate(c.start_date ?? c.consultation_date ?? c.created_at.slice(0, 10), locale)}
+                      {status?.nextVisitDate && ` · ${t("patientDetail.visits.next", { date: formatShortDate(status.nextVisitDate, locale) })}`}
+                    </span>
+                  </Link>
+                );
+              })}
+            </nav>
+          ) : <p className="text-[14px]">{t("patientDetail.case.none")}</p>}
+          <CaseEditor key={`open-${selected?.record.id}-${cases.length}`} mode="open" patientId={id} applianceOptions={applianceOptions} disabledTreatments={disabledTreatments} />
+        </div>
+
+        {openCase && visitForm && (
           <PatientDetailInteractive
+            key={openCase.id}
             patientName={patient.name}
-            caseLabel={openCase ? `${phaseLabel(openCase.phase as CasePhase, t)} · ${applianceLabel(openCase.appliance_type, t)}` : null}
+            caseLabel={visitForm.caseLabel}
             visitForm={visitForm}
             wa={whatsappByLang[defaultLang]}
             whatsappByLang={whatsappByLang}
@@ -183,61 +230,31 @@ export default async function PatientDetailPage({ params }: { params: Promise<{ 
         )}
 
         <div className="grid grid-cols-[minmax(0,1fr)] gap-5 xl:grid-cols-[minmax(0,1fr)_26rem] xl:items-start">
-          {openCase ? (
+          {selected && (
             <CaseSummary
+              key={selected.record.id}
               t={t}
               locale={locale}
               today={today}
-              c={openCase}
+              c={selected.record}
               latestVisit={latest}
-              nextVisitDate={risk.next_visit_date}
-              editor={<CaseEditor key={openCase.updated_at} mode="edit" patientId={id} applianceOptions={applianceOptions} value={openCase} />}
+              nextVisitDate={nextDate ?? null}
+              editor={openCase && <CaseEditor key={openCase.updated_at} mode="edit" patientId={id} applianceOptions={applianceOptions} disabledTreatments={disabledTreatments} value={openCase} />}
             />
-          ) : (
-            <Panel title={t("patientDetail.case.title")}>
-              <div className="space-y-4 px-4 pb-5 pt-2 md:px-5">
-                <p className="text-[14px] text-[var(--color-charcoal)]">{t("patientDetail.case.none")}</p>
-                <CaseEditor mode="open" patientId={id} applianceOptions={applianceOptions} />
-              </div>
-            </Panel>
           )}
 
           {visitForm && (
             <div id="record-visit" tabIndex={-1} className="scroll-mt-20 xl:col-start-2 xl:row-span-6 xl:row-start-1">
               <Panel title={t("visits.form.title")}>
                 <div className="px-4 pb-5 pt-2 md:px-5">
-                  <VisitForm key={latest?.id ?? "first"} {...visitForm} />
+                  <VisitForm key={`${visitForm.caseId}-${latest?.id ?? "first"}-${visitForm.phase}-${visitForm.appliance}`} {...visitForm} />
                 </div>
               </Panel>
             </div>
           )}
 
-          {openCase && <CaseSchedule t={t} locale={locale} patientId={id} todayIso={todayIso} events={caseEvents} />}
-          {openCase && <VisitHistory t={t} locale={locale} visits={caseVisits} />}
-
-          {earlier.length > 0 && (
-            <Panel title={t("patientDetail.earlier.title")} count={earlier.length}>
-              <ul>
-                {earlier.map((c) => (
-                  <li key={c.id} className="border-t border-[var(--color-border)]/70 px-4 py-3 text-[14px]">
-                    <p className="flex flex-wrap items-center gap-2 font-semibold">
-                      {applianceLabel(c.appliance_type, t)}
-                      <Tag tone={c.phase === "completed" ? "ok" : "neutral"}>{phaseLabel(c.phase as CasePhase, t)}</Tag>
-                    </p>
-                    <p className="num text-[13px] text-[var(--color-charcoal)]">
-                      {t("patientDetail.earlier.dates", {
-                        from: formatDate(c.start_date ?? c.consultation_date ?? c.created_at.slice(0, 10), locale),
-                        to: formatDate(c.closed_date, locale),
-                      })}
-                    </p>
-                    {c.discontinued_reason && (
-                      <p className="text-[13px]">{t("patientDetail.earlier.reason", { reason: c.discontinued_reason })}</p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </Panel>
-          )}
+          {openCase && ortho && <CaseSchedule t={t} locale={locale} patientId={id} todayIso={todayIso} events={caseEvents} />}
+          {selected && <VisitHistory t={t} locale={locale} visits={selected.visits} />}
 
           <Panel title={t("patientDetail.panel.contacts")} count={contacts.length}>
             {contacts.length === 0 ? (
