@@ -14,6 +14,10 @@ The demo UI tests write only to the local gitignored `.dantseva-demo-store.json 
 
 `golden-path.spec.ts` runs in demo mode with the other specs: Today shows the five sections, a minor is registered with a guardian, an adjustment visit is logged with its next visit, and the case page shows the result. `PATIENT` in `helpers/demo.ts` is a demo-seed id (`demo-p11`). Set `DANTSEVA_DEMO_STORE_PATH` to a throwaway file to start from the seed.
 
+## Live-database smoke
+
+`live-smoke.spec.ts` is the one spec that talks to a real Supabase project. It is skipped unless `LIVE_E2E_EMAIL` and `LIVE_E2E_PASSWORD` are set. Start `npm run dev` without DEMO_MODE, then run `npx playwright test e2e/live-smoke.spec.ts` with those two variables set. It signs in, registers one synthetic patient named `E2E Live <timestamp>` with an endodontic and a prosthodontic case, logs a visit on each and opens the report. Delete that patient afterwards (its cases, visits and care events cascade): `delete from public.patients where name like 'E2E Live %';`
+
 ## Fixture evidence
 
 - `fixtures/lab-report.png` is a typed synthetic lab slip with Hb 10.5 g/dL and BP 120/80 mmHg. Document OCR uses local Tesseract or the configured local OCR service. Check every reported page outcome before accepting extraction.
