@@ -2,7 +2,6 @@
 
 import { useActionState, useState } from "react";
 import Link from "next/link";
-import { Sparkle } from "@phosphor-icons/react";
 import { login, loginDemo, type ActionResult } from "../actions";
 import { DEMO_EMAIL, DEMO_PASSWORD } from "@/lib/demo";
 import { AuthShell } from "@/components/auth/AuthShell";
@@ -84,7 +83,6 @@ export function LoginForm({ demo, googleFailed }: { demo: boolean; googleFailed:
       {demo && (
         <form action={loginDemo} className="mt-3">
           <button type="submit" className={outlineButtonClass}>
-            <Sparkle size={18} weight="fill" className="text-[var(--color-ds-ocean)]" aria-hidden />
             {t("auth.login.demoButton")}
           </button>
         </form>

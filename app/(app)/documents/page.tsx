@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { formatShortDate } from "@/lib/format";
 import { DocumentPreview } from "@/components/DocumentPreview";
 import { documentTypeLabel } from "@/lib/clinicalLabels";
+import { LocalAiStatus } from "@/components/LocalAiStatus";
 import { DocumentUploader } from "@/components/DocumentUploader";
 import { AssignDocumentForm } from "@/components/AssignDocumentForm";
 import { DocumentCleanupPanel } from "@/components/DocumentCleanupPanel";
@@ -89,7 +90,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
     const stalled = doc.ocr_status === "pending" && isStalled(doc.created_at);
     const status = OCR_STATUS[(doc.ocr_status ?? "pending") as keyof typeof OCR_STATUS] ?? OCR_STATUS.pending;
     const pendingReview = doc.ocr_status === "done" && !doc.ocr_reviewed_at;
-    const statusLabel = stalled ? t("documents.ocr.stalled") : pendingReview ? "Extracted — unverified" : t(status.labelKey);
+    const statusLabel = stalled ? t("documents.ocr.stalled") : pendingReview ? "Extracted: unverified" : t(status.labelKey);
     const sourceKey = SOURCE_KEY[doc.source as keyof typeof SOURCE_KEY];
     const canRetry = Boolean(url) && (stalled || doc.ocr_status === "failed" || doc.ocr_status === "skipped" || (doc.ocr_status === "done" && !doc.ocr_reviewed_at));
     return (
@@ -131,6 +132,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
 
   return (
     <>
+      <LocalAiStatus />
       <PageHeader title={t("documents.title")} meta={t("documents.meta")} />
 
       <div className={pageBody}>

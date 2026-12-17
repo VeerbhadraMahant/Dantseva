@@ -75,7 +75,7 @@ export function Panel({
         <h2 className="flex items-center gap-2 text-[15px] font-semibold text-[var(--color-foreground)]">
           {title}
           {count !== undefined && (
-            <span className="num rounded-full bg-[var(--color-ds-mist)] px-2 text-[12px] font-semibold leading-5 text-[var(--color-foreground)]">
+            <span className="num text-[13px] font-medium text-[var(--color-charcoal)]">
               {count}
             </span>
           )}

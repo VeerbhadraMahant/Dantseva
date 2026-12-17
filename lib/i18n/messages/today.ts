@@ -5,7 +5,6 @@ import { defineArea } from "../define";
 // See docs/I18N.md and lib/i18n/GLOSSARY.md.
 export const today = defineArea({
   en: {
-    "today.welcome": "Welcome back, {name}",
     "today.loading": "Loading today",
 
     // Quick actions
@@ -69,7 +68,6 @@ export const today = defineArea({
     "today.action.openRecord": "Open record {name}",
   },
   hi: {
-    "today.welcome": "वापसी पर स्वागत है, {name}",
     "today.loading": "आज का दिन लोड हो रहा है",
 
 
@@ -134,7 +132,6 @@ export const today = defineArea({
     "today.action.openRecord": "{name} का रिकॉर्ड खोलें",
   },
   mr: {
-    "today.welcome": "पुन्हा स्वागत, {name}",
     "today.loading": "आजचा दिवस लोड होत आहे",
 
 
