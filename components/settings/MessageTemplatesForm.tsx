@@ -153,7 +153,7 @@ export function MessageTemplatesForm({ templates, readOnly = false }: { template
           id="defaultLangSelect"
           name="defaultLang"
           defaultValue={templates.default_lang ?? "en"}
-          className="rounded-xl min-h-8 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2 text-[13px] font-medium"
+          className="rounded-xl min-h-11 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2 text-[13px] font-medium"
         >
           {SUPPORTED_LANGUAGES.map((l) => (
             <option key={l.code} value={l.code}>
@@ -173,7 +173,7 @@ export function MessageTemplatesForm({ templates, readOnly = false }: { template
               role="tab"
               aria-selected={activeLang === lang.code}
               onClick={() => setActiveLang(lang.code)}
-              className={`px-4 py-2 text-[13px] font-medium transition-colors border-t border-x -mb-px ${
+              className={`min-h-11 px-4 py-2 text-[13px] font-medium transition-colors border-t border-x -mb-px ${
                 activeLang === lang.code
                   ? "border-[var(--color-border-strong)] border-b-transparent bg-[var(--color-background)] font-semibold text-[var(--color-foreground)]"
                   : "border-transparent text-[var(--color-charcoal)] hover:text-black hover:bg-[var(--color-surface-1)]"

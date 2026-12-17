@@ -382,7 +382,7 @@ export function CallQueue({
               <button
                 type="button"
                 onClick={() => setQuickLogTarget(null)}
-                className="flex h-8 w-8 items-center justify-center text-[var(--color-charcoal)] hover:text-[var(--color-foreground)]"
+                className="flex h-11 w-11 items-center justify-center text-[var(--color-charcoal)] hover:text-[var(--color-foreground)]"
                 aria-label={t("common.close")}
               >
                 <X size={18} />
@@ -627,7 +627,7 @@ const CallCard = memo(function CallCard({
           calledToday ? "bg-[var(--color-surface-1)]" : ""
         } ${isSelected ? "ring-1 ring-[var(--color-primary)] bg-[var(--color-surface-1)]" : ""}`}
       >
-        <label className="-mx-2 inline-flex min-h-11 min-w-10 cursor-pointer items-center justify-center justify-self-start">
+        <label className="relative z-10 -mx-2 inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center justify-self-start">
           <input
             type="checkbox"
             id={`chk-${r.caseId ?? r.id}`}
@@ -645,7 +645,7 @@ const CallCard = memo(function CallCard({
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-baseline gap-x-2">
             <Link href={`/patients/${r.id}${r.caseId ? `?case=${r.caseId}` : ""}`} aria-describedby={`case-${r.caseId ?? r.id}`}
-              className="inline-flex min-h-11 min-w-11 items-center font-semibold hover:underline">
+              className="inline-flex min-h-11 min-w-11 items-center font-semibold hover:underline after:absolute after:inset-0 after:content-['']">
               {r.name}
             </Link>
             <span id={`case-${r.caseId ?? r.id}`} className="num text-[12px] text-[var(--color-charcoal)]">
@@ -692,7 +692,7 @@ const CallCard = memo(function CallCard({
             <button
               type="button"
               onClick={() => onTriggerCall(r)}
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--color-ds-cyan)] px-4 text-[13px] font-semibold text-[var(--color-pc-ink)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] cursor-pointer"
+              className="relative z-10 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[var(--color-ds-cyan)] px-4 text-[13px] font-semibold text-[var(--color-pc-ink)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] cursor-pointer"
             >
               <Phone size={15} weight="fill" aria-hidden /> {t("calls.card.call")}
             </button>
@@ -701,7 +701,7 @@ const CallCard = memo(function CallCard({
             <button
               type="button"
               onClick={() => onTriggerWhatsApp(r, waLink)}
-              className="rounded-xl inline-flex min-h-11 items-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-3 text-[13px] font-medium transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
+              className="relative z-10 rounded-xl inline-flex min-h-11 items-center gap-1.5 border border-[var(--color-border)] bg-[var(--color-background)] px-3 text-[13px] font-medium transition-colors hover:border-[var(--color-primary)] hover:text-[var(--color-primary)] cursor-pointer"
               title={t("calls.card.whatsappTitle", { lang: SUPPORTED_LANGUAGES.find((l) => l.code === selectedLang)?.nativeLabel ?? "" })}
             >
               <WhatsappLogo size={15} aria-hidden />
@@ -712,7 +712,7 @@ const CallCard = memo(function CallCard({
             type="button"
             onClick={() => setShowLog((v) => !v)}
             aria-expanded={showLog}
-            className="inline-flex min-h-11 items-center gap-1 rounded-xl px-2.5 text-[13px] font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary-surface)]"
+            className="relative z-10 inline-flex min-h-11 items-center gap-1 rounded-xl px-2.5 text-[13px] font-medium text-[var(--color-primary)] transition-colors hover:bg-[var(--color-primary-surface)]"
           >
             {t("calls.card.logOutcome")}
             <CaretDown size={13} aria-hidden className={`transition-transform ${showLog ? "rotate-180" : ""}`} />

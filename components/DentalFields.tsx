@@ -31,13 +31,13 @@ function ToothChart({ teeth }: { teeth: number[] }) {
         <div className="flex rounded-full bg-[var(--color-surface-1)] p-1">
           {[false, true].map((value) => (
             <button key={String(value)} type="button" aria-pressed={primary === value} onClick={() => setPrimary(value)}
-              className={`min-h-9 rounded-full px-3 text-xs font-semibold ${primary === value ? "bg-[var(--color-ds-mist)] text-[var(--color-ds-ocean)]" : ""}`}>
+              className={`min-h-11 rounded-full px-3 text-xs font-semibold ${primary === value ? "bg-[var(--color-ds-mist)] text-[var(--color-ds-ocean)]" : ""}`}>
               {t(value ? "dental.primary" : "dental.permanent")}
             </button>
           ))}
         </div>
         <button type="button" disabled={!selected.length} onClick={() => setSelected([])}
-          className="min-h-9 text-xs font-semibold text-[var(--color-primary)] disabled:text-[var(--color-charcoal)] disabled:opacity-60">{t("dental.clear")}</button>
+          className="min-h-11 px-2 text-xs font-semibold text-[var(--color-primary)] disabled:text-[var(--color-charcoal)] disabled:opacity-60">{t("dental.clear")}</button>
       </div>
       <p aria-live="polite" className="mt-2 text-sm text-[var(--color-charcoal)]">
         {selected.length ? t("dental.selected", { teeth: selected.join(", ") }) : t("dental.optional")}

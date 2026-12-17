@@ -104,7 +104,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
               <span className="text-[var(--color-charcoal)]">· {doc.ocr_engine}</span>
             )}
             {doc.patient_id && doc.patients?.name && (
-              <Link href={`/patients/${doc.patient_id}`}>
+              <Link href={`/patients/${doc.patient_id}`} className="inline-flex min-h-11 items-center">
                 <Tag tone="info">{doc.patients.name}</Tag>
               </Link>
             )}
@@ -153,7 +153,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
                 defaultValue={q ?? ""}
                 placeholder={t("documents.search.placeholder")}
                 aria-label={t("documents.search.aria")}
-                className="min-h-9 w-56 border-0 bg-transparent px-2 text-[13px] shadow-none outline-none focus:shadow-none"
+                className="min-h-11 w-56 border-0 bg-transparent px-2 text-[13px] shadow-none outline-none focus:shadow-none"
               />
             </form>
           }

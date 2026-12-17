@@ -58,7 +58,7 @@ export function PatientDetailInteractive({
           <button
             type="button"
             onClick={() => setSplitOpen(true)}
-            className="rounded-xl inline-flex items-center gap-1.5 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 py-1 text-[12px] font-semibold text-[var(--color-foreground)] hover:border-[var(--color-foreground)] cursor-pointer"
+            className="rounded-xl inline-flex min-h-11 items-center gap-1.5 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 text-[12px] font-semibold text-[var(--color-foreground)] hover:border-[var(--color-foreground)] cursor-pointer"
           >
             <span>{t("patientDetail.interactive.openSplit")}</span>
           </button>
