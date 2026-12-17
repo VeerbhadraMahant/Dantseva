@@ -41,7 +41,7 @@ function Row({ row, links }: { row: WorklistRow; links: RowLinks }) {
   const detail = [caseLine(row, t), reasonText(row.reason, t)].filter(Boolean).join(" · ");
 
   return (
-    <li className="border-t border-[var(--color-border)] first:border-t-0">
+    <li className="row-hover border-t border-[var(--color-border)] first:border-t-0">
       <div className="relative flex flex-wrap items-center gap-x-3 gap-y-2 py-2 pl-1">
         <div className="min-w-0 basis-full flex-1 sm:basis-56">
           <Link href={`/patients/${row.id}?case=${row.caseId}`} aria-describedby={`case-${row.caseId}`}

@@ -67,7 +67,7 @@ export function PatientDetailInteractive({
         {/* Multi-lingual WhatsApp Reminder Trigger */}
         {currentWaLink && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1 text-[11px] font-medium text-[var(--color-charcoal)]">
+            <span className="flex items-center gap-1 text-xs font-medium text-[var(--color-charcoal)]">
               <Translate size={13} className="text-[var(--color-primary)]" />
               <span>{t("patientDetail.interactive.waLanguage")}</span>
             </span>
@@ -77,7 +77,7 @@ export function PatientDetailInteractive({
                   key={l.code}
                   type="button"
                   onClick={() => setSelectedLang(l.code)}
-                  className={`px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  className={`px-2 py-0.5 text-xs font-medium transition-colors ${
                     selectedLang === l.code
                       ? "bg-[var(--color-ds-mist)] text-[var(--color-foreground)] font-semibold"
                       : "text-[var(--color-foreground)] hover:bg-[var(--color-surface-2)]"

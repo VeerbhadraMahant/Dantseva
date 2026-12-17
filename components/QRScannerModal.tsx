@@ -169,7 +169,7 @@ export function QRScannerModal({ onClose }: { onClose: () => void }) {
             </div>
             <div>
               <h2 className="text-[14px] font-bold text-[var(--color-foreground)]">{t("patients.qr.title")}</h2>
-              <p className="text-[11px] text-[var(--color-charcoal)]">{t("patients.qr.subtitle")}</p>
+              <p className="text-xs text-[var(--color-charcoal)]">{t("patients.qr.subtitle")}</p>
             </div>
           </div>
           <button
@@ -235,7 +235,7 @@ export function QRScannerModal({ onClose }: { onClose: () => void }) {
                   <span>{t("patients.qr.upload")}</span>
                 </button>
 
-                <span className="text-[11px] text-[var(--color-charcoal)]">{t("patients.qr.orEnterId")}</span>
+                <span className="text-xs text-[var(--color-charcoal)]">{t("patients.qr.orEnterId")}</span>
               </div>
 
               {/* Manual Input Fallback */}

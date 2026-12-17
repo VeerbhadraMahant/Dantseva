@@ -282,6 +282,12 @@ h1 {
   }
 }
 
+/* Stretched-link rows: tint on hover, deeper tint while pressed. Unlayered, so it beats bg utilities. */
+@media (hover: hover) and (pointer: fine) {
+  .row-hover:hover { background-color: var(--color-surface-1); }
+}
+.row-hover:active { background-color: var(--color-surface-2); }
+
 /* Skip layout/paint of off-screen list rows (perf). Not for table rows or overflowing popovers. */
 .row-cv {
   content-visibility: auto;

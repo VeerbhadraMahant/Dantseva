@@ -393,7 +393,7 @@ export function CallQueue({
             {quickLogTarget.channel === "whatsapp" && quickLogTarget.messagesByLang && (
               <div className="rounded-xl my-3 p-2.5 bg-[var(--color-surface-1)] border border-[var(--color-border)] text-[12px]">
                 <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[11px] font-medium text-[var(--color-charcoal)]">
+                  <span className="text-xs font-medium text-[var(--color-charcoal)]">
                     {t("calls.quick.preview")}
                   </span>
                   <div className="inline-flex gap-1">
@@ -402,7 +402,7 @@ export function CallQueue({
                         key={l.code}
                         type="button"
                         onClick={() => setSelectedLang(l.code)}
-                        className={`px-1.5 py-0.5 text-[10px] font-medium border ${
+                        className={`px-1.5 py-0.5 text-xs font-medium border ${
                           selectedLang === l.code
                             ? "bg-[var(--color-ds-mist)] text-[var(--color-foreground)] border-[var(--color-ds-mist)] font-semibold"
                             : "bg-white text-[var(--color-charcoal)] border-[var(--color-border)] hover:border-black"
@@ -437,7 +437,7 @@ export function CallQueue({
                     className="rounded-xl flex items-center justify-between gap-2 p-2.5 text-left border border-[var(--color-on-track)] bg-[var(--color-on-track-surface)] text-[var(--color-on-track)] hover:opacity-90 font-medium text-[13px]"
                   >
                     <span>{t("calls.quick.willVisit")}</span>
-                    <span className="text-[11px] opacity-75">{t("calls.quick.willVisitHint")}</span>
+                    <span className="text-xs opacity-75">{t("calls.quick.willVisitHint")}</span>
                   </button>
 
                   <button
@@ -447,7 +447,7 @@ export function CallQueue({
                     className="rounded-xl flex items-center justify-between gap-2 p-2.5 text-left border border-[var(--color-border-strong)] bg-[var(--color-surface-1)] hover:bg-[var(--color-surface-2)] text-[var(--color-foreground)] font-medium text-[13px]"
                   >
                     <span>{t("calls.quick.reached")}</span>
-                    <span className="text-[11px] text-[var(--color-charcoal)]">{t("calls.quick.reachedHint")}</span>
+                    <span className="text-xs text-[var(--color-charcoal)]">{t("calls.quick.reachedHint")}</span>
                   </button>
 
                   <button
@@ -457,7 +457,7 @@ export function CallQueue({
                     className="rounded-xl flex items-center justify-between gap-2 p-2.5 text-left border border-[var(--color-due)] bg-[var(--color-due-surface)] text-[var(--color-due)] hover:opacity-90 font-medium text-[13px]"
                   >
                     <span>{t("calls.quick.noAnswer")}</span>
-                    <span className="text-[11px] opacity-75">{t("calls.quick.noAnswerHint")}</span>
+                    <span className="text-xs opacity-75">{t("calls.quick.noAnswerHint")}</span>
                   </button>
 
                   <button
@@ -467,7 +467,7 @@ export function CallQueue({
                     className="rounded-xl flex items-center justify-between gap-2 p-2.5 text-left border border-[var(--color-overdue)] bg-[var(--color-overdue-surface)] text-[var(--color-overdue)] hover:opacity-90 font-medium text-[13px]"
                   >
                     <span>{t("calls.quick.wrongNumber")}</span>
-                    <span className="text-[11px] opacity-75">{t("calls.quick.wrongNumberHint")}</span>
+                    <span className="text-xs opacity-75">{t("calls.quick.wrongNumberHint")}</span>
                   </button>
 
                   <button
@@ -477,7 +477,7 @@ export function CallQueue({
                     className="rounded-xl sm:col-span-2 flex items-center justify-between gap-2 p-2 text-left border border-[var(--color-border)] text-[var(--color-charcoal)] hover:bg-[var(--color-surface-1)] text-[12px]"
                   >
                     <span>{t("calls.quick.refused")}</span>
-                    <span className="text-[11px]">{t("calls.quick.refusedHint")}</span>
+                    <span className="text-xs">{t("calls.quick.refusedHint")}</span>
                   </button>
                 </div>
               </div>
@@ -564,7 +564,7 @@ export function CallQueue({
             <p className="text-xs text-[var(--color-charcoal)] leading-relaxed">
               {t("calls.batch.confirmBody", { outcome: getBatchOutcomeLabel(batchOutcome), count: selectedIds.length })}
             </p>
-            <p className="text-[11px] text-[var(--color-charcoal)]">
+            <p className="text-xs text-[var(--color-charcoal)]">
               {t("calls.batch.confirmNote")}
             </p>
 
@@ -623,7 +623,7 @@ const CallCard = memo(function CallCard({
   return (
     <li className="row-cv relative border-b border-[var(--color-border)] overflow-hidden last:border-0">
       <div
-        className={`relative z-1 bg-[var(--color-background)] grid gap-3 px-4 py-4 grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[1.5rem_2rem_minmax(0,1.3fr)_minmax(0,1fr)_auto] lg:items-center ${
+        className={`row-hover relative z-1 bg-[var(--color-background)] grid gap-3 px-4 py-4 grid-cols-[auto_minmax(0,1fr)] lg:grid-cols-[1.5rem_2rem_minmax(0,1.3fr)_minmax(0,1fr)_auto] lg:items-center ${
           calledToday ? "bg-[var(--color-surface-1)]" : ""
         } ${isSelected ? "ring-1 ring-[var(--color-primary)] bg-[var(--color-surface-1)]" : ""}`}
       >

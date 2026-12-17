@@ -199,7 +199,7 @@ export function SplitScreenVisitWorkspace({
                     </button>
                   </div>
                 </div>
-                <pre className="flex-1 overflow-auto whitespace-pre-wrap rounded-xl bg-[var(--color-surface-1)] p-2 font-mono text-[11px] leading-relaxed text-[var(--color-charcoal)]">
+                <pre className="flex-1 overflow-auto whitespace-pre-wrap rounded-xl bg-[var(--color-surface-1)] p-2 font-mono text-xs leading-relaxed text-[var(--color-charcoal)]">
                   {currentDoc.ocr_text}
                 </pre>
               </div>

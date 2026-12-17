@@ -89,7 +89,7 @@ export function MessageTemplatesForm({ templates, readOnly = false }: { template
             <span className="font-semibold text-[var(--color-foreground)]">
               {t("settings.templates.certTitle")}
             </span>
-            <span className="rounded-xl flex items-center gap-1 bg-white px-2 py-0.5 text-[10px] font-bold text-[#128C7E] border border-[#128C7E]/30">
+            <span className="rounded-xl flex items-center gap-1 bg-white px-2 py-0.5 text-xs font-bold text-[#128C7E] border border-[#128C7E]/30">
               <CheckCircle size={12} weight="fill" />
               {t("settings.templates.certBadge")}
             </span>
@@ -108,17 +108,17 @@ export function MessageTemplatesForm({ templates, readOnly = false }: { template
                 }
               });
             }}
-            className="flex items-center gap-1 text-[11px] font-semibold text-[#128C7E] hover:underline cursor-pointer"
+            className="flex items-center gap-1 text-xs font-semibold text-[#128C7E] hover:underline cursor-pointer"
           >
             <ArrowCounterClockwise size={13} className={isResetting ? "animate-spin" : ""} />
             <span>{t("settings.templates.reset")}</span>
           </button>
         </div>
-        <p className="mt-1 text-[11px] text-[var(--color-charcoal)] leading-relaxed">
+        <p className="mt-1 text-xs text-[var(--color-charcoal)] leading-relaxed">
           {t("settings.templates.certBody")}
         </p>
         {resetNotice && (
-          <p className="mt-1 text-[11px] font-medium text-[#166534]">{resetNotice}</p>
+          <p className="mt-1 text-xs font-medium text-[#166534]">{resetNotice}</p>
         )}
       </div>
 
@@ -144,7 +144,7 @@ export function MessageTemplatesForm({ templates, readOnly = false }: { template
           <label htmlFor="defaultLangSelect" className="text-[12px] font-semibold text-[var(--color-foreground)] block">
             {t("settings.templates.defaultLang")}
           </label>
-          <p className="text-[11px] text-[var(--color-charcoal)]">
+          <p className="text-xs text-[var(--color-charcoal)]">
             {t("settings.templates.defaultLangHint")}
           </p>
         </div>
@@ -201,7 +201,7 @@ export function MessageTemplatesForm({ templates, readOnly = false }: { template
                 <label htmlFor={`template-${lang}-${field.name}`} className={labelClass}>
                   {t(field.labelKey)}
                 </label>
-                <span className="text-[11px] text-[var(--color-charcoal)]">
+                <span className="text-xs text-[var(--color-charcoal)]">
                   {t(field.descKey)}
                 </span>
               </div>
@@ -214,7 +214,7 @@ export function MessageTemplatesForm({ templates, readOnly = false }: { template
                 placeholder={defaultVal}
                 className={textareaClass}
               />
-              <p className="mt-1 text-[11px] text-[var(--color-charcoal)] italic">
+              <p className="mt-1 text-xs text-[var(--color-charcoal)] italic">
                 {t("settings.templates.default", { text: defaultVal })}
               </p>
             </div>

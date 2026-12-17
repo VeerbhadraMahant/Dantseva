@@ -134,7 +134,7 @@ function MenuBody({
         >
           <MagnifyingGlass size={16} aria-hidden />
           <span className="flex-1">{t("shell.nav.findPatient")}</span>
-          <kbd className="rounded-md bg-[var(--color-background)] px-1.5 py-0.5 text-[11px] font-medium">{keys.search}</kbd>
+          <kbd className="rounded-md bg-[var(--color-background)] px-1.5 py-0.5 text-xs font-medium">{keys.search}</kbd>
         </button>
         )}
 
@@ -292,7 +292,7 @@ export function AppTopBar({
           >
             <MagnifyingGlass size={16} aria-hidden />
             <span className="flex-1">{t("shell.nav.findPatient")}</span>
-            <kbd className="rounded-md bg-[var(--color-surface-2)] px-1.5 py-0.5 text-[11px] font-medium">{keys.search}</kbd>
+            <kbd className="rounded-md bg-[var(--color-surface-2)] px-1.5 py-0.5 text-xs font-medium">{keys.search}</kbd>
           </button>
           <button
             type="button"
@@ -392,7 +392,7 @@ export function AppBottomNav() {
             href={href}
             prefetch={true}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center text-[11px] leading-tight ${
+            className={`flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center text-xs leading-tight ${
               active ? "font-semibold text-[var(--color-foreground)]" : "text-[var(--color-charcoal)]"
             }`}
           >

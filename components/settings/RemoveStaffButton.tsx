@@ -20,7 +20,7 @@ export function RemoveStaffButton({ profileId }: { profileId: string }) {
           router.refresh();
         })
       }
-      className="flex min-h-10 items-center px-2 text-sm text-[var(--color-overdue)] hover:underline disabled:opacity-50"
+      className="flex min-h-10 items-center px-2 text-sm text-[var(--color-overdue)] hover:underline disabled:opacity-60"
     >
       {pending ? t("settings.staff.removing") : t("settings.staff.remove")}
     </button>

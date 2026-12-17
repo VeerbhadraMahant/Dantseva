@@ -92,9 +92,9 @@ export function Empty({ children }: { children: React.ReactNode }) {
 }
 
 export const buttonPrimary =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--color-ds-cyan)] px-5 text-[14px] font-semibold text-[var(--color-pc-ink)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full bg-[var(--color-ds-cyan)] px-5 text-[14px] font-semibold text-[var(--color-pc-ink)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] disabled:cursor-not-allowed disabled:opacity-60";
 export const buttonSecondary =
-  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-5 text-[14px] font-medium text-[var(--color-foreground)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--color-border-strong)] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-5 text-[14px] font-medium text-[var(--color-foreground)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--color-border-strong)] disabled:cursor-not-allowed disabled:opacity-60";
 
 export const th =
   "sticky top-0 z-[1] border-y border-[var(--color-border)] bg-[var(--color-surface-1)] px-4 py-2.5 text-left text-[12px] font-medium text-[var(--color-charcoal)]";
@@ -109,7 +109,7 @@ export function chipClass(active: boolean): string {
 }
 
 export function chipCountClass(active: boolean): string {
-  return `num rounded-full px-1.5 text-[11px] font-semibold leading-[18px] ${
+  return `num rounded-full px-1.5 text-xs font-semibold leading-[18px] ${
     active ? "bg-white text-[var(--color-foreground)]" : "bg-[var(--color-ds-mist)] text-[var(--color-foreground)]"
   }`;
 }

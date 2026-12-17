@@ -85,7 +85,7 @@ const PatientRow = memo(function PatientRow({ r }: { r: PatientListRow }) {
   // should land on that case, even when another one has a higher follow-up risk.
   const href = r.cases.length === 1 ? `/patients/${r.id}?case=${r.cases[0].id}` : `/patients/${r.id}`;
   return (
-    <tr className="relative hover:bg-[var(--color-surface-1)]">
+    <tr className="row-hover relative">
       <td className={td}>
         <div className="flex items-center gap-3">
           <span
