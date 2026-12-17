@@ -27,8 +27,6 @@ export function patientFieldErrors(values: Record<string, string | null | undefi
 
 export const isUuid = (v: unknown): v is string => z.uuid().safeParse(v).success;
 
-/** Marker the offline queue treats as transient whatever the display language. */
-export const RETRYABLE_MARKER = "[retry]";
 const NETWORK_FAILURE_RE = /fetch failed|failed to fetch|econnrefused|econnreset|enotfound|etimedout|timed? ?out|\b50[234]\b/i;
 
 /** Network-type failures (no response, gateway errors, timeouts) as opposed to a rejected request. */
