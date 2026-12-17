@@ -287,7 +287,7 @@ h1 {
   .row-hover:hover { background-color: var(--color-surface-1); }
 }
 .row-hover { transition: background-color 120ms var(--ease-out); }
-.row-hover:active { background-color: var(--color-surface-2); }
+.row-hover:has(a[data-row-link]:active) { background-color: var(--color-surface-2); }
 
 /* Skip layout/paint of off-screen list rows (perf). Not for table rows or overflowing popovers. */
 .row-cv {

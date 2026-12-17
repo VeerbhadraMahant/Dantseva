@@ -104,9 +104,9 @@ function MenuBody({
   return (
     <>
         <div className={`flex items-center gap-3 pb-4 pt-5 ${collapsed ? "justify-center" : "justify-between px-5"}`}>
-          <Link href="/today" aria-label="Dantseva home" onClick={onNavigate} className="flex min-w-0 items-center gap-3 rounded-xl min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]">
+          <Link href="/today" onClick={onNavigate} className="flex min-w-0 items-center gap-3 rounded-xl min-h-11 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]">
             <BrandMark />
-            <div className={`min-w-0 ${collapsed ? "hidden" : ""}`}>
+            <div className={`min-w-0 ${collapsed ? "sr-only" : ""}`}>
               <p className="text-[16px] font-semibold tracking-tight text-[var(--color-foreground)]">Dantseva</p>
               <p className="truncate text-[12px] text-[var(--color-charcoal)]">{clinicName}</p>
             </div>
@@ -254,8 +254,13 @@ export function AppTopBar({
     const behind = document.querySelectorAll("main, nav.fixed");
     behind.forEach((el) => el.setAttribute("inert", ""));
     window.addEventListener("keydown", onKey);
+    // Desktop has no menu panel; close so inert/scroll-lock don't outlive it.
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onWide = () => mq.matches && setOpen(false);
+    mq.addEventListener("change", onWide);
     return () => {
       window.removeEventListener("keydown", onKey);
+      mq.removeEventListener("change", onWide);
       document.body.style.overflow = prevOverflow;
       behind.forEach((el) => el.removeAttribute("inert"));
     };
@@ -277,7 +282,7 @@ export function AppTopBar({
           >
             <List size={22} weight="bold" aria-hidden />
           </button>
-          <Link href="/today" aria-label="Dantseva home" className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]">
+          <Link href="/today" className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]">
             <BrandMark />
             <span className="truncate text-[17px] font-semibold tracking-tight text-[var(--color-foreground)]">Dantseva</span>
             <span className="hidden truncate text-[13px] text-[var(--color-charcoal)] sm:inline">· {clinicName}</span>
@@ -308,7 +313,7 @@ export function AppTopBar({
               aria-label={t("settings.profile.title")}
               title={t("settings.profile.title")}
               aria-current={isActive(pathname, "/settings") ? "page" : undefined}
-              className="flex size-11 items-center justify-center rounded-full bg-[var(--color-ds-mist)] text-[12px] font-semibold text-[var(--color-foreground)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] aria-[current=page]:ring-2 aria-[current=page]:ring-[var(--color-primary)] md:size-11"
+              className="flex size-11 items-center justify-center rounded-full bg-[var(--color-ds-mist)] text-[12px] font-semibold text-[var(--color-foreground)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] aria-[current=page]:ring-2 aria-[current=page]:ring-[var(--color-primary)]"
             >
               {initials(userName)}
             </Link>

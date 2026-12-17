@@ -101,7 +101,7 @@ const PatientRow = memo(function PatientRow({ r }: { r: PatientListRow }) {
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <Link href={href} prefetch={true} className={`inline-flex min-h-11 min-w-11 items-center font-semibold hover:underline after:absolute after:inset-0 after:content-['']`}>
+              <Link data-row-link href={href} prefetch={true} className={`inline-flex min-h-11 min-w-11 items-center font-semibold hover:underline after:absolute after:inset-0 after:content-['']`}>
                 {r.name}
               </Link>
               {r.isNew && (
@@ -215,7 +215,7 @@ export function PatientTable({ rows, initialFilter }: { rows: PatientListRow[]; 
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("patients.table.searchPlaceholder")}
               aria-label={t("patients.table.searchLabel")}
-              className="min-h-10 min-w-0 flex-1 border-0 bg-transparent text-[14px] shadow-none outline-none"
+              className="min-h-11 min-w-0 flex-1 border-0 bg-transparent text-[14px] shadow-none outline-none"
             />
           </label>
           <select

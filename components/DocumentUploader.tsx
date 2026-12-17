@@ -183,7 +183,7 @@ export function DocumentUploader({
       <div className="mb-3 flex flex-wrap items-center gap-4">
         {!fixedDocType && (
           <div className="flex items-center gap-2">
-            <label className="text-sm font-medium" htmlFor={`${fileInputId}-source`}>
+            <label className="inline-flex min-h-11 items-center text-sm font-medium" htmlFor={`${fileInputId}-source`}>
               {t("documents.uploader.source")}
             </label>
             <select
@@ -200,7 +200,7 @@ export function DocumentUploader({
         )}
         {showDateInput && (
           <div className="flex items-center gap-2">
-            <label className="text-sm font-medium" htmlFor={`${fileInputId}-date`}>
+            <label className="inline-flex min-h-11 items-center text-sm font-medium" htmlFor={`${fileInputId}-date`}>
               {t("documents.uploader.date")}
             </label>
             <input

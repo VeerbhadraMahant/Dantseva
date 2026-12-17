@@ -402,7 +402,7 @@ export function CallQueue({
                         key={l.code}
                         type="button"
                         onClick={() => setSelectedLang(l.code)}
-                        className={`px-1.5 py-0.5 text-xs font-medium border ${
+                        className={`min-h-11 px-3 text-xs font-medium border ${
                           selectedLang === l.code
                             ? "bg-[var(--color-ds-mist)] text-[var(--color-foreground)] border-[var(--color-ds-mist)] font-semibold"
                             : "bg-white text-[var(--color-charcoal)] border-[var(--color-border)] hover:border-black"
@@ -644,12 +644,13 @@ const CallCard = memo(function CallCard({
 
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-baseline gap-x-2">
-            <Link href={`/patients/${r.id}${r.caseId ? `?case=${r.caseId}` : ""}`} aria-describedby={`case-${r.caseId ?? r.id}`}
+            <Link data-row-link href={`/patients/${r.id}${r.caseId ? `?case=${r.caseId}` : ""}`} aria-describedby={`case-${r.caseId ?? r.id}`}
               className="inline-flex min-h-11 min-w-11 items-center font-semibold hover:underline after:absolute after:inset-0 after:content-['']">
               {r.name}
             </Link>
             <span id={`case-${r.caseId ?? r.id}`} className="num text-[12px] text-[var(--color-charcoal)]">
-              {[r.caseLine, r.phone ?? t("calls.card.noPhone")].filter(Boolean).join(" · ")}
+              {r.caseLine ? `${r.caseLine} · ` : ""}
+              <span className="relative z-10">{r.phone ?? t("calls.card.noPhone")}</span>
             </span>
           </div>
           <div className="flex flex-wrap gap-1">
