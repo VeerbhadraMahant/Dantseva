@@ -7,7 +7,7 @@ import { showToast } from "@/components/Toaster";
 import { useT } from "@/lib/i18n/provider";
 
 const selectClass =
-  "min-h-10 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 text-[13px]";
+  "min-h-11 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 text-[13px]";
 
 function ContactFields({ logged, defaultChannel }: { logged: boolean; defaultChannel: "call" | "whatsapp" }) {
   const { pending } = useFormStatus();

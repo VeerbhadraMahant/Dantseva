@@ -8,7 +8,7 @@ import { eventName } from "@/components/case/labels";
 
 const initialState: ActionResult = { error: null };
 const inputClass =
-  "min-h-10 rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2 py-1.5 text-sm focus:border-[var(--color-primary)]";
+  "min-h-11 rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2 py-1.5 text-sm focus:border-[var(--color-primary)]";
 
 function SaveButton({ pending }: { pending: boolean }) {
   const t = useT();
@@ -16,7 +16,7 @@ function SaveButton({ pending }: { pending: boolean }) {
     <button
       type="submit"
       disabled={pending}
-      className="min-h-10 rounded-full bg-[var(--color-ds-cyan)] px-3 py-1.5 text-sm font-medium text-[var(--color-pc-ink)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] disabled:cursor-not-allowed disabled:opacity-50"
+      className="min-h-11 rounded-full bg-[var(--color-ds-cyan)] px-3 py-1.5 text-sm font-medium text-[var(--color-pc-ink)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] disabled:cursor-not-allowed disabled:opacity-50"
     >
       {pending ? "…" : t("documents.assign.submit")}
     </button>
@@ -90,7 +90,7 @@ export function AssignDocumentForm({ documentId }: { documentId: string }) {
                 <button
                   type="button"
                   onClick={() => selectPatient(p)}
-                  className="block min-h-10 w-full px-3 py-2 text-left text-sm hover:bg-[var(--color-surface-1)]"
+                  className="block min-h-11 w-full px-3 py-2 text-left text-sm hover:bg-[var(--color-surface-1)]"
                 >
                   {p.name} {p.phone ? `· ${p.phone}` : ""}
                 </button>

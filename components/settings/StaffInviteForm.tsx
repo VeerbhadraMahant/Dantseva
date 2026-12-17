@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n/provider";
 
 const initialState: ActionResult = { error: null };
 const inputClass =
-  "min-h-10 w-full rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 py-2 text-sm focus:border-[var(--color-primary)]";
+  "min-h-11 w-full rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 py-2 text-sm focus:border-[var(--color-primary)]";
 const labelClass = "mb-1 block text-xs font-medium text-[var(--color-charcoal)]";
 
 export function StaffInviteForm() {

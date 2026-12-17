@@ -107,7 +107,7 @@ export function SplitScreenVisitWorkspace({
                     setSelectedDocId(e.target.value);
                     setZoom(1);
                   }}
-                  className="min-h-9 max-w-xs flex-1 rounded-full border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 text-[13px] font-medium"
+                  className="min-h-11 max-w-xs flex-1 rounded-full border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 text-[13px] font-medium"
                 >
                   {documents.map((d) => (
                     <option key={d.id} value={d.id}>
@@ -189,7 +189,7 @@ export function SplitScreenVisitWorkspace({
                       onClick={handleCopyOcrToNotes}
                       disabled={!currentDoc.ocr_reviewed_at}
                       title={currentDoc.ocr_reviewed_at ? undefined : t("visits.split.ocrNeedsReview")}
-                      className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[var(--color-ds-cyan)] px-3 text-[12px] font-semibold text-[var(--color-pc-ink)] disabled:cursor-not-allowed disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)]"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-full bg-[var(--color-ds-cyan)] px-3 text-[12px] font-semibold text-[var(--color-pc-ink)] disabled:cursor-not-allowed disabled:opacity-50 [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)]"
                     >
                       {copiedOcr ? <Check size={12} /> : <ClipboardText size={12} />}
                       {copiedOcr ? t("visits.split.ocrCopied") : t("visits.split.ocrInsert")}
@@ -214,7 +214,7 @@ export function SplitScreenVisitWorkspace({
               <button
                 type="button"
                 onClick={() => appendNote(t("visits.split.tagText", { docType: docLabel(currentDoc.doc_type), date: formatShortDate(currentDoc.doc_date ?? currentDoc.created_at, locale) }))}
-                className="min-h-9 rounded-full px-3 text-[13px] font-medium text-[var(--color-primary)] hover:underline"
+                className="min-h-11 rounded-full px-3 text-[13px] font-medium text-[var(--color-primary)] hover:underline"
               >
                 {t("visits.split.tagDoc")}
               </button>

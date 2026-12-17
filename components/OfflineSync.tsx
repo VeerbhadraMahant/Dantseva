@@ -189,7 +189,7 @@ export function OfflineSync({ userId }: { userId: string }) {
                 <div className="mt-1.5 flex gap-2">
                   <button
                     type="button"
-                    className="min-h-9 rounded-full bg-[var(--color-ds-cyan)] px-3 font-semibold text-[var(--color-pc-ink)]"
+                    className="min-h-11 rounded-full bg-[var(--color-ds-cyan)] px-3 font-semibold text-[var(--color-pc-ink)]"
                     onClick={async () => {
                       await getOfflineQueue().retry(e.id);
                       void flushRef.current();
@@ -199,7 +199,7 @@ export function OfflineSync({ userId }: { userId: string }) {
                   </button>
                   <button
                     type="button"
-                    className="min-h-9 rounded-lg border border-[var(--color-border-strong)] px-3 font-semibold text-[var(--color-foreground)]"
+                    className="min-h-11 rounded-lg border border-[var(--color-border-strong)] px-3 font-semibold text-[var(--color-foreground)]"
                     onClick={() => void getOfflineQueue().remove(e.id)}
                   >
                     {t("common.discard")}

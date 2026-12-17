@@ -293,7 +293,7 @@ export function CallQueue({
         {/* Batch Selection Header Toolbar */}
         {visible.length > 0 && (
           <div className="flex items-center justify-between px-4 py-2.5 bg-[var(--color-surface-1)] border-b border-[var(--color-border)] text-[13px] text-[var(--color-charcoal)]">
-            <label className="flex min-h-10 items-center gap-2 cursor-pointer font-medium text-[var(--color-foreground)] select-none">
+            <label className="flex min-h-11 items-center gap-2 cursor-pointer font-medium text-[var(--color-foreground)] select-none">
               <input
                 type="checkbox"
                 checked={allSelected}
@@ -516,7 +516,7 @@ export function CallQueue({
                   id="batch-outcome"
                   value={batchOutcome}
                   onChange={(e) => setBatchOutcome(e.target.value as ContactOutcome)}
-                  className="rounded-xl min-h-9 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 py-1 text-xs font-medium focus:ring-1 focus:ring-[var(--color-primary)]"
+                  className="rounded-xl min-h-11 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 py-1 text-xs font-medium focus:ring-1 focus:ring-[var(--color-primary)]"
                 >
                   <option value="no_answer">{t("calls.batch.opt.noAnswer")}</option>
                   <option value="reached">{t("calls.batch.opt.reached")}</option>
@@ -533,7 +533,7 @@ export function CallQueue({
                 onChange={(e) => setBatchNotes(e.target.value)}
                 placeholder={t("calls.batch.notes")}
                 aria-label={t("calls.batch.notes")}
-                className="rounded-xl min-h-9 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 text-xs max-w-xs focus:ring-1 focus:ring-[var(--color-primary)]"
+                className="rounded-xl min-h-11 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 text-xs max-w-xs focus:ring-1 focus:ring-[var(--color-primary)]"
               />
 
               <button

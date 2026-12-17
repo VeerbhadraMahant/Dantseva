@@ -190,7 +190,7 @@ export function DocumentUploader({
               id={`${fileInputId}-source`}
               value={source}
               onChange={(e) => setSource(e.target.value as DocSource)}
-              className="min-h-10 rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+              className="min-h-11 rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
             >
               <option value="camera">{t("documents.uploader.sourceCamera")}</option>
               <option value="whatsapp">{t("documents.uploader.sourceWhatsapp")}</option>
@@ -208,7 +208,7 @@ export function DocumentUploader({
               type="date"
               value={docDate}
               onChange={(e) => setDocDate(e.target.value)}
-              className="min-h-10 rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
+              className="min-h-11 rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2 py-1.5 text-sm"
             />
           </div>
         )}
@@ -229,7 +229,7 @@ export function DocumentUploader({
       <label
         htmlFor={fileInputId}
         aria-disabled={busy || (!isDemo && !authorized)}
-        className={`flex min-h-10 w-full flex-wrap items-center justify-center gap-2 rounded-full bg-[var(--color-ds-cyan)] px-[var(--space-21)] py-[var(--space-14)] font-medium text-[var(--color-pc-ink)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] ${busy || (!isDemo && !authorized) ? "pointer-events-none opacity-60" : "cursor-pointer"}`}
+        className={`flex min-h-11 w-full flex-wrap items-center justify-center gap-2 rounded-full bg-[var(--color-ds-cyan)] px-[var(--space-21)] py-[var(--space-14)] font-medium text-[var(--color-pc-ink)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-ds-cyan-hover)] ${busy || (!isDemo && !authorized) ? "pointer-events-none opacity-60" : "cursor-pointer"}`}
       >
         <Camera size={20} weight="regular" aria-hidden /> {t("documents.uploader.button")}
       </label>

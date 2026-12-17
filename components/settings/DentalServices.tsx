@@ -36,11 +36,11 @@ export function DentalServices({ disabled }: { disabled: string[] }) {
               </summary>
               <div className="mb-2 pl-4">
                 {options.length > 1 && <button type="button" onClick={() => toggle(options, !all)}
-                  className="min-h-9 text-sm font-semibold text-[var(--color-primary)]">
+                  className="min-h-11 text-sm font-semibold text-[var(--color-primary)]">
                   {t(all ? "dental.none" : "dental.all")}
                 </button>}
                 {options.map((id) => (
-                  <label key={id} className="flex min-h-10 cursor-pointer items-center gap-3 text-sm">
+                  <label key={id} className="flex min-h-11 cursor-pointer items-center gap-3 text-sm">
                     <input type="checkbox" name="enabled" value={id} checked={enabled.has(id)}
                       onChange={(e) => toggle([id], e.target.checked)} className="size-4 accent-[var(--color-primary)]" />
                     {treatmentLabel(id, t)}

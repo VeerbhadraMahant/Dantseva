@@ -246,7 +246,7 @@ export function QRScannerModal({ onClose }: { onClose: () => void }) {
                   aria-label={t("patients.qr.idPlaceholder")}
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
-                  className="min-h-9 flex-1 rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                  className="min-h-11 flex-1 rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
                 />
                 <button type="submit" className={buttonPrimary} disabled={isProcessing}>
                   <span>{t("patients.qr.go")}</span>

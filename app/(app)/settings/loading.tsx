@@ -6,7 +6,7 @@ import { card, pageBody } from "@/components/ui";
 export default function SettingsLoading() {
   const t = useT();
   return (
-    <div aria-busy="true" aria-label={t("shell.loading.settings")} className={`${pageBody} pt-6 md:pt-9`}>
+    <div role="status" aria-busy="true" aria-label={t("shell.loading.settings")} className={`${pageBody} pt-6 md:pt-9`}>
       <div className="pc-skeleton h-8 w-40" />
       <div className={`space-y-4 p-5 ${card}`}>
         <div className="flex items-center gap-3">
