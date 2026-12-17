@@ -36,6 +36,8 @@ The schema is in `supabase/migrations/` (apply with `npx supabase db push` on a 
 
 Before deploying this version, apply `20261214000000_multispecialty.sql` after the baseline. It preserves existing cases as orthodontic care, removes the single-open-case limit and adds per-case follow-up tracking.
 
+Deploying to Vercel: see [DEPLOY.md](DEPLOY.md).
+
 ## Scripts
 
 | Command | What it does |
