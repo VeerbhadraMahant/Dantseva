@@ -83,7 +83,7 @@ function Segmented({ legend, name, value, onChange, options }: {
             type="button"
             aria-pressed={value === o.value}
             onClick={() => onChange(value === o.value ? "" : o.value)}
-            className={`min-h-9 flex-1 rounded-full px-3 text-[13px] transition-colors ${
+            className={`min-h-11 flex-1 rounded-full px-3 text-[13px] transition-colors ${
               value === o.value ? "bg-[var(--color-ds-mist)] font-semibold" : "font-medium [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-1)]"
             }`}
           >

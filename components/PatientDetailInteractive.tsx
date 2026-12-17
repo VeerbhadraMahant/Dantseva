@@ -58,7 +58,7 @@ export function PatientDetailInteractive({
           <button
             type="button"
             onClick={() => setSplitOpen(true)}
-            className="rounded-xl inline-flex items-center gap-1.5 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 py-1 text-[12px] font-semibold text-[var(--color-foreground)] hover:border-[var(--color-foreground)] cursor-pointer"
+            className="rounded-xl inline-flex min-h-11 items-center gap-1.5 border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 text-[12px] font-semibold text-[var(--color-foreground)] hover:border-[var(--color-foreground)] cursor-pointer"
           >
             <span>{t("patientDetail.interactive.openSplit")}</span>
           </button>
@@ -67,7 +67,7 @@ export function PatientDetailInteractive({
         {/* Multi-lingual WhatsApp Reminder Trigger */}
         {currentWaLink && (
           <div className="flex flex-wrap items-center gap-2">
-            <span className="flex items-center gap-1 text-[11px] font-medium text-[var(--color-charcoal)]">
+            <span className="flex items-center gap-1 text-xs font-medium text-[var(--color-charcoal)]">
               <Translate size={13} className="text-[var(--color-primary)]" />
               <span>{t("patientDetail.interactive.waLanguage")}</span>
             </span>
@@ -77,7 +77,7 @@ export function PatientDetailInteractive({
                   key={l.code}
                   type="button"
                   onClick={() => setSelectedLang(l.code)}
-                  className={`px-2 py-0.5 text-[11px] font-medium transition-colors ${
+                  className={`min-h-11 px-3 text-xs font-medium transition-colors ${
                     selectedLang === l.code
                       ? "bg-[var(--color-ds-mist)] text-[var(--color-foreground)] font-semibold"
                       : "text-[var(--color-foreground)] hover:bg-[var(--color-surface-2)]"

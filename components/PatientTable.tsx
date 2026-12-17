@@ -1,8 +1,7 @@
 "use client";
 
-import { memo, useCallback, useDeferredValue, useMemo, useState } from "react";
+import { memo, useDeferredValue, useMemo, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { MagnifyingGlass, CaretUp, CaretDown } from "@phosphor-icons/react";
 import { Tag, th, td, card, chipClass, chipCountClass, type Tone } from "@/components/ui";
 import { isAtRisk, isLost } from "@/lib/followUp";
@@ -80,28 +79,13 @@ function compare(a: PatientListRow, b: PatientListRow, key: SortKey): number {
   }
 }
 
-const PatientRow = memo(function PatientRow({
-  r,
-  onOpen,
-  onHover,
-}: {
-  r: PatientListRow;
-  onOpen: (href: string) => void;
-  onHover: (href: string) => void;
-}) {
+const PatientRow = memo(function PatientRow({ r }: { r: PatientListRow }) {
   const t = useT();
   // A specialty filter can leave just one treatment. Opening the patient's name
   // should land on that case, even when another one has a higher follow-up risk.
   const href = r.cases.length === 1 ? `/patients/${r.id}?case=${r.cases[0].id}` : `/patients/${r.id}`;
   return (
-    <tr
-      onClick={(e) => {
-        if ((e.target as HTMLElement).closest("a")) return;
-        onOpen(href);
-      }}
-      onMouseEnter={() => onHover(href)}
-      className="cursor-pointer hover:bg-[var(--color-surface-1)]"
-    >
+    <tr className="row-hover relative">
       <td className={td}>
         <div className="flex items-center gap-3">
           <span
@@ -117,7 +101,7 @@ const PatientRow = memo(function PatientRow({
           </span>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <Link href={href} prefetch={true} className="inline-flex min-h-6 min-w-11 items-center font-semibold hover:underline">
+              <Link data-row-link href={href} prefetch={true} className={`inline-flex min-h-11 min-w-11 items-center font-semibold hover:underline after:absolute after:inset-0 after:content-['']`}>
                 {r.name}
               </Link>
               {r.isNew && (
@@ -135,7 +119,7 @@ const PatientRow = memo(function PatientRow({
       <td colSpan={3} className="divide-y divide-[var(--color-border)] border-b border-[var(--color-border)]/70">
         {r.cases.map((c) => (
           <Link key={c.id} href={`/patients/${r.id}?case=${c.id}`}
-            className="group grid min-h-11 items-center gap-y-1 py-3 lg:grid-cols-[1fr_8rem_9rem]">
+            className="group relative z-10 grid min-h-11 items-center gap-y-1 py-3 lg:grid-cols-[1fr_8rem_9rem]">
             <span className="flex flex-col items-start gap-1 px-4">
               <span className="text-[13px] font-medium group-hover:underline">{c.label}</span>
               <span className="text-[12px] text-[var(--color-charcoal)]">
@@ -159,16 +143,12 @@ const PatientRow = memo(function PatientRow({
 
 export function PatientTable({ rows, initialFilter }: { rows: PatientListRow[]; initialFilter: PatientFilter }) {
   const t = useT();
-  const router = useRouter();
   const [query, setQuery] = useState("");
   const [specialty, setSpecialty] = useState("");
   const [filter, setFilter] = useState<PatientFilter>(initialFilter);
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "recent", dir: -1 });
 
   const [limitState, setLimitState] = useState({ key: "", limit: PAGE_SIZE });
-
-  const openPatient = useCallback((href: string) => router.push(href), [router]);
-  const prefetchPatient = useCallback((href: string) => router.prefetch(href), [router]);
 
   // Input/chips/sort stay instant; the heavy filtered list follows deferred values.
   const deferredQuery = useDeferredValue(query);
@@ -214,7 +194,7 @@ export function PatientTable({ rows, initialFilter }: { rows: PatientListRow[]; 
     <th className={`${th} ${className}`} aria-sort={sort.key === key ? (sort.dir === 1 ? "ascending" : "descending") : "none"}>
       <button
         type="button"
-        className="inline-flex items-center gap-1 rounded-md hover:text-[var(--color-foreground)]"
+        className="inline-flex min-h-11 items-center gap-1 rounded-md hover:text-[var(--color-foreground)]"
         onClick={() => setSort((s) => ({ key, dir: s.key === key ? (s.dir === 1 ? -1 : 1) : 1 }))}
       >
         {label}
@@ -235,7 +215,7 @@ export function PatientTable({ rows, initialFilter }: { rows: PatientListRow[]; 
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("patients.table.searchPlaceholder")}
               aria-label={t("patients.table.searchLabel")}
-              className="min-h-10 min-w-0 flex-1 border-0 bg-transparent text-[14px] shadow-none outline-none"
+              className="min-h-11 min-w-0 flex-1 border-0 bg-transparent text-[14px] shadow-none outline-none"
             />
           </label>
           <select
@@ -278,7 +258,7 @@ export function PatientTable({ rows, initialFilter }: { rows: PatientListRow[]; 
           </thead>
           <tbody>
             {shown.map((r) => (
-              <PatientRow key={r.id} r={r} onOpen={openPatient} onHover={prefetchPatient} />
+              <PatientRow key={r.id} r={r} />
             ))}
           </tbody>
         </table>

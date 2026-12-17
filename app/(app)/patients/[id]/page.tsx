@@ -147,7 +147,7 @@ export default async function PatientDetailPage({ params, searchParams }: {
   return (
     <>
       <nav aria-label={t("patientDetail.breadcrumb.aria")} className="mx-auto w-full max-w-6xl px-4 pt-6 text-[13px] text-[var(--color-charcoal)] md:px-8">
-        <Link href="/patients" className="font-medium text-[var(--color-primary)] hover:underline">
+        <Link href="/patients" className="inline-flex min-h-11 items-center font-medium text-[var(--color-primary)] hover:underline">
           {t("patientDetail.breadcrumb.patients")}
         </Link>
         {patient.clinic_patient_no ? <span className="num"> / #{patient.clinic_patient_no}</span> : null}
@@ -280,7 +280,7 @@ export default async function PatientDetailPage({ params, searchParams }: {
             title={t("patientDetail.panel.documents")}
             count={documents.length}
             action={
-              <Link href="/documents" className="text-[13px] font-medium text-[var(--color-primary)] hover:underline">
+              <Link href="/documents" className="inline-flex min-h-11 items-center text-[13px] font-medium text-[var(--color-primary)] hover:underline">
                 {t("patientDetail.documents.upload")}
               </Link>
             }

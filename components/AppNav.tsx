@@ -101,16 +101,16 @@ function MenuBody({
   return (
     <>
         <div className={`flex items-center gap-3 pb-4 pt-5 ${collapsed ? "justify-center" : "justify-between px-5"}`}>
-          <div className="min-w-0">
+          <Link href="/today" onClick={onNavigate} className="block min-h-11 min-w-0 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]">
             <Wordmark collapsed={collapsed} />
             <p className={`mt-1 truncate text-[12px] text-[var(--color-charcoal)] ${collapsed ? "hidden" : ""}`}>{clinicName}</p>
-          </div>
+          </Link>
           {onClose && (
             <button
               type="button"
               onClick={onClose}
               aria-label={t("shell.nav.closeMenu")}
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-[var(--color-charcoal)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-2)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-foreground)]"
+              className="flex h-11 w-11 items-center justify-center rounded-xl text-[var(--color-charcoal)] [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-2)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-foreground)]"
             >
               <X size={20} aria-hidden />
             </button>
@@ -124,11 +124,11 @@ function MenuBody({
             onNavigate?.();
             openCommandPalette();
           }}
-          className="mx-4 flex min-h-10 items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-1)] px-3 text-left text-[13px] text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--color-border-strong)]"
+          className="mx-4 flex min-h-11 items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-surface-1)] px-3 text-left text-[13px] text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--color-border-strong)]"
         >
           <MagnifyingGlass size={16} aria-hidden />
           <span className="flex-1">{t("shell.nav.findPatient")}</span>
-          <kbd className="rounded-md bg-[var(--color-background)] px-1.5 py-0.5 text-[11px] font-medium">{keys.search}</kbd>
+          <kbd className="rounded-md bg-[var(--color-background)] px-1.5 py-0.5 text-xs font-medium">{keys.search}</kbd>
         </button>
         )}
 
@@ -170,7 +170,7 @@ function MenuBody({
             aria-expanded={!collapsed}
             aria-label={collapsed ? t("shell.nav.expand") : t("shell.nav.collapse")}
             title={t(collapsed ? "shell.nav.expandTitle" : "shell.nav.collapseTitle", { shortcut: keys.toggle })}
-            className={`mx-3 mt-2 flex min-h-10 items-center rounded-xl text-[13px] text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-2)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
+            className={`mx-3 mt-2 flex min-h-11 items-center rounded-xl text-[13px] text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[var(--color-surface-2)] [@media(hover:hover)_and_(pointer:fine)]:hover:text-[var(--color-foreground)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] ${
               collapsed ? "justify-center" : "gap-3 px-3"
             }`}
           >
@@ -235,7 +235,7 @@ export function AppTopBar({
     menuButtonRef.current?.focus();
   }, []);
 
-  // Esc closes; page scroll is locked while the menu is open.
+  // Esc closes; page scroll is locked and the page behind is inert while the menu is open.
   useEffect(() => {
     if (!open) return;
     firstLinkRef.current?.focus();
@@ -244,10 +244,19 @@ export function AppTopBar({
     };
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // Page behind the menu must not take focus or be read by assistive tech.
+    const behind = document.querySelectorAll("main, nav.fixed");
+    behind.forEach((el) => el.setAttribute("inert", ""));
     window.addEventListener("keydown", onKey);
+    // Desktop has no menu panel; close so inert/scroll-lock don't outlive it.
+    const mq = window.matchMedia("(min-width: 768px)");
+    const onWide = () => mq.matches && setOpen(false);
+    mq.addEventListener("change", onWide);
     return () => {
       window.removeEventListener("keydown", onKey);
+      mq.removeEventListener("change", onWide);
       document.body.style.overflow = prevOverflow;
+      behind.forEach((el) => el.removeAttribute("inert"));
     };
   }, [open, close]);
 
@@ -267,21 +276,21 @@ export function AppTopBar({
           >
             <List size={22} weight="bold" aria-hidden />
           </button>
-          <div className="flex min-w-0 items-center gap-2.5">
+          <Link href="/today" className="flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]">
             <Wordmark />
             <span className="hidden truncate text-[13px] text-[var(--color-charcoal)] sm:inline">· {clinicName}</span>
-          </div>
+          </Link>
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={openCommandPalette}
-            className="hidden min-h-10 w-72 items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-3 text-left text-[13px] text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--color-border-strong)] md:flex"
+            className="hidden min-h-11 w-72 items-center gap-2 rounded-full border border-[var(--color-border)] bg-[var(--color-background)] px-3 text-left text-[13px] text-[var(--color-charcoal)] transition-colors [@media(hover:hover)_and_(pointer:fine)]:hover:border-[var(--color-border-strong)] md:flex"
           >
             <MagnifyingGlass size={16} aria-hidden />
             <span className="flex-1">{t("shell.nav.findPatient")}</span>
-            <kbd className="rounded-md bg-[var(--color-surface-2)] px-1.5 py-0.5 text-[11px] font-medium">{keys.search}</kbd>
+            <kbd className="rounded-md bg-[var(--color-surface-2)] px-1.5 py-0.5 text-xs font-medium">{keys.search}</kbd>
           </button>
           <button
             type="button"
@@ -297,7 +306,7 @@ export function AppTopBar({
               aria-label={t("settings.profile.title")}
               title={t("settings.profile.title")}
               aria-current={isActive(pathname, "/settings") ? "page" : undefined}
-              className="flex size-11 items-center justify-center rounded-full bg-[var(--color-ds-mist)] text-[12px] font-semibold text-[var(--color-foreground)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] aria-[current=page]:ring-2 aria-[current=page]:ring-[var(--color-primary)] md:size-9"
+              className="flex size-11 items-center justify-center rounded-full bg-[var(--color-ds-mist)] text-[12px] font-semibold text-[var(--color-foreground)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)] aria-[current=page]:ring-2 aria-[current=page]:ring-[var(--color-primary)]"
             >
               {initials(userName)}
             </Link>
@@ -381,7 +390,7 @@ export function AppBottomNav() {
             href={href}
             prefetch={true}
             aria-current={active ? "page" : undefined}
-            className={`flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center text-[11px] leading-tight ${
+            className={`flex min-h-16 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center text-xs leading-tight ${
               active ? "font-semibold text-[var(--color-foreground)]" : "text-[var(--color-charcoal)]"
             }`}
           >

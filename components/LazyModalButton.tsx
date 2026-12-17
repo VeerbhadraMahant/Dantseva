@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentType, type ReactNode } from "react";
+import { Suspense, useState, type ComponentType, type ReactNode } from "react";
 
 // Button that preloads a dynamically imported modal on hover/focus and mounts it on click.
 // The caller owns the module-level next/dynamic() so the bundler can still split it.
@@ -37,7 +37,11 @@ export function LazyModalButton<P>({
         <span>{label}</span>
       </button>
 
-      {isOpen && <Modal {...modalProps} onClose={() => setIsOpen(false)} />}
+      {isOpen && (
+        <Suspense fallback={null}>
+          <Modal {...modalProps} onClose={() => setIsOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

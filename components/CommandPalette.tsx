@@ -158,7 +158,7 @@ export function CommandPalette({ isDemo = false }: { isDemo?: boolean }) {
             aria-label={t("common.search")}
             className="min-h-14 flex-1 rounded-none border-0 bg-transparent text-[16px] shadow-none outline-none focus:shadow-none"
           />
-          <kbd className="rounded-md num border border-[var(--color-border)] px-1 text-[10px] text-[var(--color-charcoal)]">Esc</kbd>
+          <kbd className="rounded-md num border border-[var(--color-border)] px-1 text-xs text-[var(--color-charcoal)]">Esc</kbd>
         </div>
         <ul className="max-h-[50vh] overflow-y-auto p-2" role="listbox">
           {patients === null && <li className="px-3 py-2 text-[13px] text-[var(--color-charcoal)]">{t("shell.palette.loading")}</li>}

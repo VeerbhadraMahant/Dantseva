@@ -169,7 +169,7 @@ export function QRScannerModal({ onClose }: { onClose: () => void }) {
             </div>
             <div>
               <h2 className="text-[14px] font-semibold text-[var(--color-foreground)]">{t("patients.qr.title")}</h2>
-              <p className="text-[11px] text-[var(--color-charcoal)]">{t("patients.qr.subtitle")}</p>
+              <p className="text-xs text-[var(--color-charcoal)]">{t("patients.qr.subtitle")}</p>
             </div>
           </div>
           <button
@@ -235,7 +235,7 @@ export function QRScannerModal({ onClose }: { onClose: () => void }) {
                   <span>{t("patients.qr.upload")}</span>
                 </button>
 
-                <span className="text-[11px] text-[var(--color-charcoal)]">{t("patients.qr.orEnterId")}</span>
+                <span className="text-xs text-[var(--color-charcoal)]">{t("patients.qr.orEnterId")}</span>
               </div>
 
               {/* Manual Input Fallback */}
@@ -246,7 +246,7 @@ export function QRScannerModal({ onClose }: { onClose: () => void }) {
                   aria-label={t("patients.qr.idPlaceholder")}
                   value={manualInput}
                   onChange={(e) => setManualInput(e.target.value)}
-                  className="min-h-9 flex-1 rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+                  className="min-h-11 flex-1 rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-3 text-xs focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
                 />
                 <button type="submit" className={buttonPrimary} disabled={isProcessing}>
                   <span>{t("patients.qr.go")}</span>

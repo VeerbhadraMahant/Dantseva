@@ -7,7 +7,7 @@ import { card } from "@/components/ui";
 export default function PatientLoading() {
   const t = useT();
   return (
-    <div aria-busy="true" aria-label={t("shell.loading.patient")} className="mx-auto w-full max-w-6xl space-y-5 px-4 pb-12 pt-6 md:px-8 md:pt-8">
+    <div role="status" aria-busy="true" aria-label={t("shell.loading.patient")} className="mx-auto w-full max-w-6xl space-y-5 px-4 pb-12 pt-6 md:px-8 md:pt-8">
       <div className="pc-skeleton h-4 w-32" />
 
       <div className={`overflow-hidden ${card}`}>

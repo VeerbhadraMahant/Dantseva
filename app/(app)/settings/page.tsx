@@ -201,7 +201,7 @@ export default async function SettingsPage() {
             )}
           </dl>
           <details className="mt-4 border-t border-[var(--color-border)] pt-4">
-            <summary className="inline-flex min-h-10 cursor-pointer items-center rounded-lg px-3 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-primary-surface)]">
+            <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-3 text-sm font-semibold text-[var(--color-primary)] hover:bg-[var(--color-primary-surface)]">
               {t("settings.profile.edit")}
             </summary>
             <DoctorProfessionalDetailsForm fullName={me.fullName} degree={degree} yearsOfExperience={yearsOfExperience} />

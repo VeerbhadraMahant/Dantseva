@@ -12,7 +12,7 @@ export default async function ScanPage() {
         title={t("patients.scan.title")}
         meta={t("patients.scan.meta")}
         actions={
-          <Link href="/patients" className="flex min-h-10 items-center gap-1.5 text-[13px] font-medium text-[var(--color-primary)] hover:underline">
+          <Link href="/patients" className="flex min-h-11 items-center gap-1.5 text-[13px] font-medium text-[var(--color-primary)] hover:underline">
             <ArrowLeft size={14} aria-hidden /> {t("patients.scan.back")}
           </Link>
         }

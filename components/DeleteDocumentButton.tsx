@@ -47,7 +47,7 @@ export function DeleteDocumentButton({
             type="button"
             onClick={handleDelete}
             disabled={pending}
-            className="min-h-8 rounded-[var(--radius-buttons)] bg-[var(--color-overdue)] px-2.5 text-[12px] font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="min-h-11 rounded-[var(--radius-buttons)] bg-[var(--color-overdue)] px-2.5 text-[12px] font-semibold text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {pending ? t("documents.delete.deleting") : t("common.delete")}
           </button>
@@ -58,7 +58,7 @@ export function DeleteDocumentButton({
               setError(null);
             }}
             disabled={pending}
-            className="min-h-8 rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 text-[12px] font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-1)] disabled:opacity-60"
+            className="min-h-11 rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-2.5 text-[12px] font-medium text-[var(--color-foreground)] hover:bg-[var(--color-surface-1)] disabled:opacity-60"
           >
             {t("common.cancel")}
           </button>
@@ -72,7 +72,7 @@ export function DeleteDocumentButton({
           }}
           aria-label={t("documents.delete.aria")}
           className={`inline-flex items-center gap-1 self-start rounded-[var(--radius-buttons)] border border-[var(--color-border)] text-[var(--color-overdue)] transition-colors hover:border-[var(--color-overdue)] hover:bg-[var(--color-overdue-surface)] ${
-            compact ? "min-h-8 px-2 text-[12px] font-medium" : "min-h-9 px-2.5 text-[13px] font-medium"
+            compact ? "min-h-11 px-2 text-[12px] font-medium" : "min-h-11 px-2.5 text-[13px] font-medium"
           }`}
         >
           <Trash size={compact ? 13 : 14} aria-hidden />

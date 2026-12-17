@@ -74,7 +74,7 @@ export default async function OpdRegisterPage({ searchParams }: { searchParams: 
                 defaultValue={q ?? ""}
                 placeholder={t("opd.search.placeholder")}
                 aria-label={t("opd.search.aria")}
-                className="min-h-9 w-52 border-0 bg-transparent px-2 text-[13px] shadow-none outline-none focus:shadow-none"
+                className="min-h-11 w-52 border-0 bg-transparent px-2 text-[13px] shadow-none outline-none focus:shadow-none"
               />
             </form>
           }

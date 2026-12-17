@@ -27,7 +27,7 @@ export function OcrRetryButton({ documentId, url, path, isDemo }: { documentId: 
         type="button"
         onClick={run}
         disabled={busy}
-        className="min-h-9 self-start rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] px-3 text-[13px] font-medium hover:bg-[var(--color-surface-1)] disabled:opacity-60"
+        className="min-h-11 self-start rounded-[var(--radius-buttons)] border border-[var(--color-border-strong)] px-3 text-[13px] font-medium hover:bg-[var(--color-surface-1)] disabled:opacity-60"
       >
         {busy ? t("documents.uploader.reading") : t("documents.ocr.retry")}
       </button>
