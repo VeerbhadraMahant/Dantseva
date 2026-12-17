@@ -10,7 +10,7 @@ test("the landing hero is immediately readable and leads to sign in", async ({ p
   await expect(page).toHaveURL(/\/login$/);
   await page.getByRole("button", { name: "Demo sign in" }).click();
   await expect(page).toHaveURL(/\/today$/);
-  await expect(page.getByRole("heading", { name: /Welcome back/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Today", level: 1 })).toBeVisible();
 });
 
 test("login shows and hides the password and offers a demo-safe reset", async ({ page }) => {

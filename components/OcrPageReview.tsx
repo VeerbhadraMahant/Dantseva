@@ -15,9 +15,9 @@ function PageReview({ id, data, reviewed, doctor }: { id: string; data: PageCove
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   return <section className="space-y-2 text-sm">
-    <p role="status" className="font-semibold">{data.processedPages} of {data.totalPages} pages read. {reviewed ? "Doctor reviewed" : "Unverified OCR — compare every page with original."}</p>
+    <p role="status" className="font-semibold">{data.processedPages} of {data.totalPages} pages read. {reviewed ? "Doctor reviewed" : "Unverified OCR. Compare every page with the original."}</p>
     {data.pages.map(p => <details key={p.page} className="border rounded p-2">
-      <summary>Page {p.page} of {data.totalPages} — {p.status === "failed" ? "unreadable" : p.status === "review" ? "manual review needed" : "extracted"}</summary>
+      <summary>Page {p.page} of {data.totalPages}: {p.status === "failed" ? "unreadable" : p.status === "review" ? "manual review needed" : "extracted"}</summary>
       {p.status !== "read" && <p role="alert" className="text-amber-800">Page {p.page} requires manual review or retry.</p>}
       <pre className="whitespace-pre-wrap break-words">{p.text || "No text extracted"}</pre>
       {doctor && !reviewed && <label><input type="checkbox" checked={checked.includes(p.page)} onChange={e => setChecked(prev => e.target.checked ? [...prev, p.page] : prev.filter(n => n !== p.page))} /> I compared this page and its extracted fields with the original.</label>}

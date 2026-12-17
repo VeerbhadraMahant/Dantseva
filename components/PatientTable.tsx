@@ -106,7 +106,7 @@ const PatientRow = memo(function PatientRow({
         <div className="flex items-center gap-3">
           <span
             aria-hidden
-            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--color-ds-mist)] sm:flex text-[12px] font-semibold text-[var(--color-pc-ink)]"
+            className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--color-border)] bg-[var(--color-surface-1)] sm:flex text-[12px] font-semibold text-[var(--color-charcoal)]"
           >
             {r.name
               .split(/\s+/)
@@ -138,7 +138,7 @@ const PatientRow = memo(function PatientRow({
             className="group grid min-h-11 items-center gap-y-1 py-3 lg:grid-cols-[1fr_8rem_9rem]">
             <span className="flex flex-col items-start gap-1 px-4">
               <span className="text-[13px] font-medium group-hover:underline">{c.label}</span>
-              <span className="rounded-full bg-[var(--color-ds-mist)] px-2.5 text-[12px] font-semibold leading-5 text-[var(--color-pc-ink)]">
+              <span className="text-[12px] text-[var(--color-charcoal)]">
                 {t(`patients.phase.${c.phase}` as MessageKey)}
               </span>
             </span>

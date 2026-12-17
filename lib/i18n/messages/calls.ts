@@ -32,8 +32,8 @@ export const calls = defineArea({
 
     "calls.ago.today": "today",
     "calls.ago.yesterday": "yesterday",
-    "calls.ago.days_one": "{count}d ago",
-    "calls.ago.days_other": "{count}d ago",
+    "calls.ago.days_one": "{count} day ago",
+    "calls.ago.days_other": "{count} days ago",
 
     "calls.toolbar.language": "Message language",
 
@@ -55,8 +55,8 @@ export const calls = defineArea({
     "calls.card.visitLate": "{days}d past next visit",
     "calls.card.noVisitBooked": "No visit booked",
     "calls.card.neverContacted": "Never contacted",
-    "calls.card.attempts_one": "{count} attempt in 30d",
-    "calls.card.attempts_other": "{count} attempts in 30d",
+    "calls.card.attempts_one": "{count} attempt in 30 days",
+    "calls.card.attempts_other": "{count} attempts in 30 days",
     "calls.card.call": "Call",
     "calls.card.whatsappTitle": "Send WhatsApp reminder in {lang}",
     "calls.card.logOutcome": "Log outcome",
@@ -76,7 +76,7 @@ export const calls = defineArea({
     "calls.quick.refused": "Refused care / Shifted elsewhere",
     "calls.quick.refusedHint": "Closed",
     "calls.quick.logged": "Logged: {outcome}",
-    "calls.quick.savedOffline": "Saved offline — will sync when you're back online",
+    "calls.quick.savedOffline": "Saved offline. It syncs when you are back online",
     "calls.quick.error": "Error: {error}",
 
     "calls.batch.regionAria": "Batch contact actions",
@@ -187,7 +187,7 @@ export const calls = defineArea({
     "calls.quick.refused": "इलाज से मना किया / कहीं और चली गईं",
     "calls.quick.refusedHint": "बंद",
     "calls.quick.logged": "दर्ज किया गया: {outcome}",
-    "calls.quick.savedOffline": "ऑफ़लाइन सहेजा गया — ऑनलाइन होते ही सिंक हो जाएगा",
+    "calls.quick.savedOffline": "ऑफ़लाइन सहेजा गया। ऑनलाइन होते ही सिंक हो जाएगा",
     "calls.quick.error": "त्रुटि: {error}",
 
     "calls.batch.regionAria": "सामूहिक संपर्क कार्रवाइयाँ",
@@ -298,7 +298,7 @@ export const calls = defineArea({
     "calls.quick.refused": "उपचारास नकार / इतरत्र स्थलांतरित",
     "calls.quick.refusedHint": "बंद",
     "calls.quick.logged": "नोंदवले: {outcome}",
-    "calls.quick.savedOffline": "ऑफलाइन जतन केले — ऑनलाइन येताच सिंक होईल",
+    "calls.quick.savedOffline": "ऑफलाइन जतन केले. ऑनलाइन येताच सिंक होईल",
     "calls.quick.error": "त्रुटी: {error}",
 
     "calls.batch.regionAria": "सामूहिक संपर्क कृती",

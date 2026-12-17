@@ -70,7 +70,7 @@ export function AuthShell({ children, aside }: { children: React.ReactNode; asid
       </div>
 
       <aside
-        className="on-ocean au-rise relative hidden min-w-0 flex-col justify-start rounded-[var(--radius-sections)] bg-ds-ocean p-10 pt-[clamp(5.5rem,13vh,8rem)] text-white lg:flex lg:basis-[45%]"
+        className="on-ocean au-rise relative hidden min-w-0 flex-col justify-center rounded-[var(--radius-sections)] bg-ds-ocean p-10 text-white lg:flex lg:basis-[45%]"
         style={{ "--d": "60ms" } as React.CSSProperties}
       >
         <div className="absolute right-4 top-4">
