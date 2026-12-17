@@ -12,6 +12,7 @@ import { documents } from "./documents";
 import { opd } from "./opd";
 import { settings } from "./settings";
 import { clinical } from "./clinical";
+import { dental } from "./dental";
 import type { Locale } from "../config";
 
 import * as commonMod from "./common";
@@ -31,6 +32,7 @@ import * as clinicalMod from "./clinical";
 
 /** Every area, by name. To add an area, add its file and one line here. */
 export const AREAS = {
+  dental,
   common,
   shell,
   auth,
@@ -49,6 +51,7 @@ export const AREAS = {
 
 /** Each area file's optional `untranslated` allow-list (parity test unions these). */
 export const AREA_UNTRANSLATED: Record<keyof typeof AREAS, readonly string[]> = {
+  dental: [],
   common: commonMod.untranslated,
   shell: shellMod.untranslated,
   auth: authMod.untranslated,

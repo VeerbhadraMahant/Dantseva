@@ -1,5 +1,9 @@
 import { describe, it, expect, vi, beforeAll, afterAll } from "vitest";
 
+vi.hoisted(() => {
+  process.env.DANTSEVA_DEMO_STORE_PATH = `${process.env.TEMP ?? "/tmp"}/dantseva-registration-test-store.json`;
+});
+
 vi.mock("server-only", () => ({}));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 vi.mock("next/navigation", () => ({
@@ -44,6 +48,12 @@ async function register(fields: Record<string, string>) {
 }
 
 describe("createPatient (demo)", () => {
+  it("registers a dental treatment without braces and preserves mixed dentition", async () => {
+    const fd = form({ name: "Dental Test", specialty: "pedodontics", treatment: "space_maintainer", teeth: "75" });
+    fd.append("teeth", "36");
+    await expect(createPatient({ error: null }, fd)).rejects.toThrow("NEXT_REDIRECT:");
+    expect(getDemoStore().cases.at(-1)).toMatchObject({ specialty: "pedodontics", treatment: "space_maintainer", teeth: [36, 75] });
+  });
   it("rejects a minor without a guardian, naming both fields", async () => {
     const before = getDemoStore().patients.length;
     const { result } = await register({ name: "Minor Test", dateOfBirth: iso(-365 * 10), applianceType: "metal_braces" });

@@ -20,7 +20,7 @@ export interface PatientDocument {
 
 interface SplitScreenVisitWorkspaceProps {
   patientName: string;
-  /** Phase and appliance of the case being recorded, shown beside the name. */
+  /** Specialty, treatment and teeth of the selected case, shown beside the name. */
   caseLabel: string | null;
   documents: PatientDocument[];
   initialDocId?: string | null;
@@ -220,7 +220,7 @@ export function SplitScreenVisitWorkspace({
               </button>
             )}
           </div>
-          <VisitForm {...visitForm} appendNotes={append} onSaved={onClose} />
+          <VisitForm key={visitForm.caseId} {...visitForm} appendNotes={append} onSaved={onClose} />
         </div>
       </div>
     </div>

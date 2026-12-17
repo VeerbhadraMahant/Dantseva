@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Dantseva",
     short_name: "Dantseva",
-    description: "Treatment plans and recall visits for orthodontic practices.",
+    description: "Track treatments, appointments and follow-ups across specialties in your dental clinic.",
     start_url: "/today",
     display: "standalone",
     background_color: "#e4f2f7",

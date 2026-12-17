@@ -44,8 +44,8 @@ test("inbox upload is read (never stuck on pending), shows values, and can be as
   await expect(card).toContainText("Extracted — unverified");
 
   await card.getByText(/Page 1 of 1 —/).click();
-  const values = card.locator("details").filter({ hasText: "Extracted values - please verify" }).last();
-  await values.locator("summary").click();
+  const values = card.locator("details[open] pre");
+  await expect(values).toBeVisible();
   await expect(values).toContainText("10.5");
   await expect(values).toContainText("120/80");
 

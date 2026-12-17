@@ -5,9 +5,9 @@ import { defineArea } from "../define";
 export const calls = defineArea({
   en: {
     "calls.title": "Call queue",
-    "calls.meta.needFollowUp_one": "{count} needs follow-up",
-    "calls.meta.needFollowUp_other": "{count} need follow-up",
-    "calls.meta.notContacted": "{count} not yet contacted today",
+    "calls.meta.needFollowUp_one": "{count} case needs follow-up",
+    "calls.meta.needFollowUp_other": "{count} cases need follow-up",
+    "calls.meta.notContacted": "Patients still to contact today ({count})",
 
     "calls.filter.aria": "Filter queue",
     "calls.filter.all": "All",
@@ -116,9 +116,9 @@ export const calls = defineArea({
   },
   hi: {
     "calls.title": "कॉल सूची",
-    "calls.meta.needFollowUp_one": "{count} को फ़ॉलो-अप चाहिए",
-    "calls.meta.needFollowUp_other": "{count} को फ़ॉलो-अप चाहिए",
-    "calls.meta.notContacted": "आज {count} से संपर्क नहीं हुआ",
+    "calls.meta.needFollowUp_one": "{count} केस का फ़ॉलो-अप बाकी है",
+    "calls.meta.needFollowUp_other": "{count} केस का फ़ॉलो-अप बाकी है",
+    "calls.meta.notContacted": "आज संपर्क के लिए बाकी मरीज़ ({count})",
 
     "calls.filter.aria": "सूची फ़िल्टर करें",
     "calls.filter.all": "सभी",
@@ -227,9 +227,9 @@ export const calls = defineArea({
   },
   mr: {
     "calls.title": "कॉल यादी",
-    "calls.meta.needFollowUp_one": "{count} रुग्णांना पाठपुरावा हवा",
-    "calls.meta.needFollowUp_other": "{count} रुग्णांना पाठपुरावा हवा",
-    "calls.meta.notContacted": "आज {count} रुग्णांशी संपर्क झालेला नाही",
+    "calls.meta.needFollowUp_one": "{count} केसचा पाठपुरावा बाकी आहे",
+    "calls.meta.needFollowUp_other": "{count} केसेसचा पाठपुरावा बाकी आहे",
+    "calls.meta.notContacted": "आज संपर्क करायचे उर्वरित रुग्ण ({count})",
 
     "calls.filter.aria": "यादी गाळा",
     "calls.filter.all": "सर्व",

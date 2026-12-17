@@ -2,6 +2,7 @@ import { daysOverdue, type PatientRow } from "@/lib/snapshot";
 import { alignersRunningOut, ageOn, NEXT_VISIT_PHASES, waitingToStart } from "@/lib/ortho";
 import { daysBetween, parseLocalDate } from "@/lib/format";
 import { toISODate } from "@/lib/today";
+import { caseDetails } from "@/components/today/labels";
 import type { RowReason, RowStatus, SectionId, TodaySections, WorklistRow } from "@/components/today/types";
 
 const byName = (a: WorklistRow, b: WorklistRow) => a.name.localeCompare(b.name);
@@ -26,17 +27,14 @@ function toRow(row: PatientRow, today: Date, reason: RowReason, section: Section
     age: ageOn(row.dateOfBirth, today),
     phone: row.contactPhone,
     status,
-    phase: c.phase,
-    appliance: c.applianceType,
-    wire: v?.upperWire ?? v?.lowerWire ?? null,
-    tray: c.applianceType === "clear_aligners" && v?.alignerTray != null ? { reached: v.alignerTray, total: c.alignerTotalTrays } : null,
+    ...caseDetails(c, v),
     reason,
   };
 }
 
 /**
- * The Today worklist in five sections. A patient appears once, in the first section that claims
- * them: due today, overdue (at risk or lost, including an active case with no visit booked),
+ * The Today worklist in five sections. A case appears once, in the first section that claims
+ * it: due today, overdue (at risk or lost, including an active case with no visit booked),
  * retention checks due, aligners running out, waiting to start.
  */
 export function buildToday(rows: PatientRow[], today: Date, clinic: { waitingStartDays: number }): TodaySections {
@@ -48,8 +46,9 @@ export function buildToday(rows: PatientRow[], today: Date, clinic: { waitingSta
     const c = row.openCase;
     if (!c || row.status !== "active") continue;
     const v = row.latestVisit;
-    const retention = row.openEvents.find((e) => e.kind === "visit" && e.status === "due");
-    const running = c.applianceType === "clear_aligners" && c.phase === "active" && alignersRunningOut({
+    const ortho = (c.specialty ?? "orthodontics") === "orthodontics";
+    const dueVisit = row.openEvents.find((e) => e.kind === "visit" && e.status === "due");
+    const running = ortho && c.applianceType === "clear_aligners" && c.phase === "active" && alignersRunningOut({
       trayReached: v?.alignerTray ?? null,
       trayChangeDays: c.trayChangeDays,
       lastVisitDate: v?.visitDate ?? null,
@@ -57,11 +56,12 @@ export function buildToday(rows: PatientRow[], today: Date, clinic: { waitingSta
       nextVisitDate: row.nextVisitDate,
     });
 
-    if (row.nextVisitDate === todayIso) out.dueToday.push(toRow(row, today, { code: "dueToday" }, "dueToday"));
-    else if (row.risk !== "on_track") {
+    if (row.nextVisitDate === todayIso || (!ortho && dueVisit)) {
+      out.dueToday.push(toRow(row, today, { code: "dueToday" }, "dueToday"));
+    } else if (row.risk !== "on_track") {
       out.overdue.push(toRow(row, today, overdueReason(row, today), "overdue"));
-      overdueKeys.set(row.id, [row.risk === "at_risk" ? 0 : 1, row.nextVisitDate ?? "9999-12-31"]);
-    } else if (retention) out.retentionDue.push(toRow(row, today, { code: "retention", name: retention.name }, "retentionDue"));
+      overdueKeys.set(c.id, [row.risk === "at_risk" ? 0 : 1, row.nextVisitDate ?? "9999-12-31"]);
+    } else if (dueVisit) out.retentionDue.push(toRow(row, today, { code: "retention", name: dueVisit.name }, "retentionDue"));
     else if (running) out.alignersOut.push(toRow(row, today, { code: "lastTray" }, "alignersOut"));
     else if (waitingToStart(c, today, clinic.waitingStartDays)) {
       const weeks = Math.floor(daysBetween(parseLocalDate(c.consultationDate ?? c.createdAt), today) / 7);
@@ -71,8 +71,8 @@ export function buildToday(rows: PatientRow[], today: Date, clinic: { waitingSta
 
   // At risk before lost, then the oldest next visit first; no booked visit sorts last in its tier.
   out.overdue.sort((a, b) => {
-    const [ta, da] = overdueKeys.get(a.id)!;
-    const [tb, db] = overdueKeys.get(b.id)!;
+    const [ta, da] = overdueKeys.get(a.caseId)!;
+    const [tb, db] = overdueKeys.get(b.caseId)!;
     return ta - tb || da.localeCompare(db) || byName(a, b);
   });
   for (const id of ["dueToday", "retentionDue", "alignersOut", "waiting"] as const) out[id].sort(byName);

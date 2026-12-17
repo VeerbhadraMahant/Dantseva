@@ -44,11 +44,12 @@ function Row({ row, links }: { row: WorklistRow; links: RowLinks }) {
     <li className="border-t border-[var(--color-border)] first:border-t-0">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2 pl-1">
         <div className="min-w-0 basis-full flex-1 sm:basis-56">
-          <Link href={`/patients/${row.id}`} className="inline-flex min-h-11 items-center text-[15px] font-semibold hover:underline">
+          <Link href={`/patients/${row.id}?case=${row.caseId}`} aria-describedby={`case-${row.caseId}`}
+            className="inline-flex min-h-11 items-center text-[15px] font-semibold hover:underline">
             {row.name}
             {row.age !== null && <span className="ml-1.5 font-medium text-pc-muted">{t("today.row.age", { age: row.age })}</span>}
           </Link>
-          <p className="-mt-2.5 text-[13px] font-medium text-pc-muted">{detail}</p>
+          <p id={`case-${row.caseId}`} className="-mt-2.5 text-[13px] font-medium text-pc-muted">{detail}</p>
         </div>
         <Badge tone={badge.tone}>{t(badge.label)}</Badge>
         <div className="flex items-center gap-2">
@@ -110,7 +111,7 @@ export function TodayWorklist({ sections, links }: { sections: TodaySections; li
             ) : (
               <ul className="border-t border-[var(--color-border)]">
                 {rows.map((row) => (
-                  <Row key={row.id} row={row} links={links[row.id] ?? { tel: null, whatsapp: null }} />
+                  <Row key={row.caseId} row={row} links={links[row.caseId] ?? { tel: null, whatsapp: null }} />
                 ))}
               </ul>
             )}

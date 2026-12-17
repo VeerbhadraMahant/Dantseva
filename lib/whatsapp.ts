@@ -62,33 +62,33 @@ export type MessageTemplates = ReasonTemplates & {
 export const DEFAULT_TEMPLATES: Record<SupportedLanguage, Record<ReminderReason, string>> = {
   en: {
     overdue:
-      "Hello, this is {clinic}. {name}'s {item} appointment for braces or aligners is overdue. Please visit us at the earliest, or call us to book a new time.",
+      "Hello, this is {clinic}. {name}'s {item} appointment is overdue. Please visit us at the earliest, or call us to book a new time.",
     due_soon:
       "Hello, a reminder from {clinic}: {name}'s {item} appointment is coming up. Please visit the clinic or call us to confirm a time.",
     at_risk:
-      "Hello, we missed {name} at the last appointment at {clinic}. To keep braces or aligner treatment on track, please call us to book a new appointment.",
+      "Hello, we missed {name} at the last appointment at {clinic}. Please call us to book a new appointment.",
     lost:
-      "Hello, it has been a while since we saw {name} at {clinic}. Treatment and retainer checks depend on regular visits. Please call us to book an appointment.",
+      "Hello, it has been a while since we saw {name} at {clinic}. Please call us to book an appointment.",
   },
   hi: {
     overdue:
-      "नमस्ते, {clinic} से संदेश: {name} जी, ब्रेसेस या अलाइनर की आपकी {item} अपॉइंटमेंट की तारीख निकल चुकी है। कृपया जल्द से जल्द क्लिनिक आएं या नया समय तय करने के लिए संपर्क करें।",
+      "नमस्ते, {clinic} से संदेश: {name} जी, आपकी {item} अपॉइंटमेंट की तारीख निकल चुकी है। कृपया जल्द से जल्द क्लिनिक आएं या नया समय तय करने के लिए संपर्क करें।",
     due_soon:
       "नमस्ते, {clinic} की ओर से याद दिलाना: {name} जी, आपकी {item} अपॉइंटमेंट का समय नज़दीक है। कृपया क्लिनिक आएं या समय तय करने के लिए कॉल करें।",
     at_risk:
-      "नमस्ते, {clinic} से संदेश: {name} जी, आप अपनी पिछली अपॉइंटमेंट पर नहीं आ सके। ब्रेसेस या अलाइनर का इलाज समय पर चलता रहे, इसके लिए कृपया कॉल करके नई अपॉइंटमेंट लें।",
+      "नमस्ते, {clinic} से संदेश: {name} जी, आप अपनी पिछली अपॉइंटमेंट पर नहीं आ सके। कृपया कॉल करके नई अपॉइंटमेंट लें।",
     lost:
-      "नमस्ते, {clinic} से संदेश: {name} जी, काफ़ी समय से आपका क्लिनिक आना नहीं हुआ है। इलाज और रिटेनर की जाँच के लिए नियमित विज़िट ज़रूरी है। कृपया कॉल करके अपॉइंटमेंट लें।",
+      "नमस्ते, {clinic} से संदेश: {name} जी, काफ़ी समय से आपका क्लिनिक आना नहीं हुआ है। कृपया कॉल करके अपॉइंटमेंट लें।",
   },
   mr: {
     overdue:
-      "नमस्कार, {clinic} कडून संदेश: {name}, ब्रेसेस किंवा अलाइनरची आपली {item} अपॉइंटमेंट उलटून गेली आहे. कृपया लवकरात लवकर क्लिनिकला भेट द्या किंवा नवीन वेळ ठरवण्यासाठी संपर्क करा.",
+      "नमस्कार, {clinic} कडून संदेश: {name}, आपली {item} अपॉइंटमेंट उलटून गेली आहे. कृपया लवकरात लवकर क्लिनिकला भेट द्या किंवा नवीन वेळ ठरवण्यासाठी संपर्क करा.",
     due_soon:
       "नमस्कार, {clinic} कडून आठवण: {name}, आपली {item} अपॉइंटमेंट जवळ आली आहे. कृपया क्लिनिकला भेट द्या किंवा वेळ ठरवण्यासाठी कॉल करा.",
     at_risk:
-      "नमस्कार, {clinic} कडून संदेश: {name}, आपण मागच्या अपॉइंटमेंटला येऊ शकला नाहीत. ब्रेसेस किंवा अलाइनरचे उपचार वेळेवर सुरू राहावेत यासाठी कृपया कॉल करून नवीन अपॉइंटमेंट घ्या.",
+      "नमस्कार, {clinic} कडून संदेश: {name}, आपण मागच्या अपॉइंटमेंटला येऊ शकला नाहीत. कृपया कॉल करून नवीन अपॉइंटमेंट घ्या.",
     lost:
-      "नमस्कार, {clinic} कडून संदेश: {name}, बऱ्याच दिवसांत आपण क्लिनिकमध्ये आलेला नाहीत. उपचार आणि रिटेनर तपासणीसाठी नियमित भेटी आवश्यक आहेत. कृपया कॉल करून अपॉइंटमेंट घ्या.",
+      "नमस्कार, {clinic} कडून संदेश: {name}, बऱ्याच दिवसांत आपण क्लिनिकमध्ये आलेला नाहीत. कृपया कॉल करून अपॉइंटमेंट घ्या.",
   },
 };
 

@@ -1,4 +1,6 @@
 import { getT } from "@/lib/i18n/server";
+import { makeTranslator } from "@/lib/i18n/translate";
+import { reminderItem } from "@/components/today/labels";
 import { intlLocale } from "@/lib/i18n/intl";
 import { getCurrentUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +16,9 @@ import { buildToday } from "./view-model";
 const REASON: Record<SectionId, ReminderReason> = { dueToday: "due_soon", overdue: "at_risk", retentionDue: "due_soon", alignersOut: "due_soon", waiting: "due_soon" };
 
 export default async function TodayPage() {
-  const [me, { rows, today: todayIso, clinic }, { t, locale }] = await Promise.all([getCurrentUser(), getClinicSnapshot(), getT()]);
+  const [me, snapshot, { t, locale }] = await Promise.all([getCurrentUser(), getClinicSnapshot(), getT()]);
+  const { today: todayIso, clinic } = snapshot;
+  const rows = snapshot.caseRows ?? snapshot.rows;
   const today = parseLocalDate(todayIso);
   const sections = buildToday(rows, today, clinic);
 
@@ -25,13 +29,14 @@ export default async function TodayPage() {
     : { data: null };
   const templates = (clinicRow?.message_templates ?? {}) as MessageTemplates;
   const lang = templates.default_lang ?? "en";
+  const messageT = makeTranslator(lang);
 
   const links: Record<string, RowLinks> = {};
   for (const id of SECTION_IDS) {
     for (const row of sections[id] as WorklistRow[]) {
       const reason: ReminderReason = row.status === "lost" ? "lost" : REASON[id];
-      const item = row.reason.code === "retention" ? row.reason.name : undefined;
-      links[row.id] = {
+      const item = reminderItem(row, row.reason.code === "retention" ? row.reason.name : undefined, messageT);
+      links[row.caseId] = {
         tel: row.phone ? telLink(row.phone) : null,
         whatsapp: row.phone ? patientWhatsAppLink(row.phone, reminderMessage(row.name, reason, item, templates, lang, clinic.name)) : null,
       };

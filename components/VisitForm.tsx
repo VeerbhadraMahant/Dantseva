@@ -6,6 +6,7 @@ import { saveVisitAction } from "@/components/offlineActions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { chipClass, inputClass, labelClass } from "@/components/ui";
 import { ratingLabel, visitTypeLabel } from "@/components/case/labels";
+import type { MessageKey } from "@/lib/i18n/messages";
 import { useT } from "@/lib/i18n/provider";
 import { nextVisitRequired, phaseAfterVisit, type CasePhase, type VisitType } from "@/lib/ortho";
 import { toISODate, todayInClinicTimezone } from "@/lib/today";
@@ -13,6 +14,19 @@ import { parseLocalDate } from "@/lib/format";
 
 const initialState: ActionResult = { error: null };
 const VISIT_TYPES: VisitType[] = ["consultation", "records", "start", "adjustment", "aligner_check", "emergency", "debond", "retainer_check"];
+const DENTAL_VISIT_TYPES: VisitType[] = ["consultation", "start", "procedure", "review", "emergency"];
+const DETAIL_HINTS: Record<string, MessageKey> = {
+  endodontics: "visits.form.endoHint",
+  prosthodontics: "visits.form.prosthoHint",
+  periodontics: "visits.form.perioHint",
+  oral_surgery: "visits.form.surgeryHint",
+  implantology: "visits.form.implantHint",
+  pedodontics: "visits.form.pediatricHint",
+  conservative: "visits.form.restorationHint",
+  cosmetic: "visits.form.restorationHint",
+  oral_medicine: "visits.form.diagnosisHint",
+  preventive: "visits.form.preventiveHint",
+};
 const RATINGS = ["good", "fair", "poor"] as const;
 const textareaClass =
   "min-h-20 w-full rounded-[20px] border border-[var(--color-border-strong)] bg-[var(--color-background)] px-4 py-2.5 text-[15px]";
@@ -22,8 +36,9 @@ const addDays = (iso: string, days: number) => {
   return toISODate(new Date(d.getFullYear(), d.getMonth(), d.getDate() + days));
 };
 
-function defaultType(phase: CasePhase, appliance: string): VisitType {
+function defaultType(phase: CasePhase, appliance: string, ortho: boolean): VisitType {
   if (phase === "consultation") return "consultation";
+  if (!ortho) return phase === "active" ? "procedure" : "start";
   if (phase === "records") return "records";
   if (phase === "awaiting_start") return "start";
   if (phase === "retention") return "retainer_check";
@@ -33,6 +48,8 @@ function defaultType(phase: CasePhase, appliance: string): VisitType {
 export interface VisitFormProps {
   patientId: string;
   caseId: string;
+  specialty?: string;
+  caseLabel?: string;
   phase: CasePhase;
   appliance: string;
   recallWeeks: number;
@@ -80,19 +97,20 @@ function Segmented({ legend, name, value, onChange, options }: {
 }
 
 export function VisitForm({
-  patientId, caseId, phase, appliance, recallWeeks, wires = [], lastUpperWire = null, lastLowerWire = null,
+  patientId, caseId, specialty = "orthodontics", caseLabel, phase, appliance, recallWeeks, wires = [], lastUpperWire = null, lastLowerWire = null,
   trayHint = null, appendNotes = null, onSaved,
 }: VisitFormProps) {
   const t = useT();
   const uid = useId();
   const [state, formAction, isPending] = useActionState(saveVisitAction(patientId, caseId), initialState);
   const [, startSubmit] = useTransition();
-  const isAligner = appliance === "clear_aligners";
+  const ortho = specialty === "orthodontics";
+  const isAligner = ortho && appliance === "clear_aligners";
   // Archwires and brackets only matter while fixed appliances are being adjusted.
-  const fixedWork = !isAligner && phase !== "retention";
+  const fixedWork = ortho && !isAligner && phase !== "retention";
 
   const initial = () => ({
-    type: defaultType(phase, appliance),
+    type: defaultType(phase, appliance, ortho),
     date: toISODate(todayInClinicTimezone()),
     upper: lastUpperWire ?? "",
     lower: lastLowerWire ?? "",
@@ -149,10 +167,11 @@ export function VisitForm({
 
   return (
     <form onSubmit={onSubmit} className="grid grid-cols-2 gap-x-3 gap-y-4" noValidate>
+      {caseLabel && <p className="col-span-2 text-[14px] font-semibold text-[var(--color-primary)]">{caseLabel}</p>}
       <fieldset className="col-span-2 min-w-0">
         <legend className={labelClass}>{t("visits.form.type")}</legend>
         <div className="flex flex-wrap gap-2">
-          {VISIT_TYPES.map((type) => (
+          {(ortho ? VISIT_TYPES : DENTAL_VISIT_TYPES).map((type) => (
             <label
               key={type}
               className={`${chipClass(v.type === type)} cursor-pointer has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-[var(--color-primary)]`}
@@ -213,7 +232,7 @@ export function VisitForm({
       </div>
       </>)}
 
-      {phase !== "retention" && (<div>
+      {ortho && phase !== "retention" && (<div>
         <label htmlFor={id("elastics")} className={labelClass}>{t("visits.form.elastics")}</label>
         <input id={id("elastics")} name="elastics" value={v.elastics} onChange={(e) => set("elastics", e.target.value)}
           placeholder={t("visits.form.elasticsPlaceholder")} className={inputClass} />
@@ -237,17 +256,19 @@ export function VisitForm({
         </>
       )}
 
-      <div className="col-span-2 sm:col-span-1">
-        <Segmented legend={t("visits.form.hygiene")} name="oralHygiene" value={v.hygiene} onChange={(x) => set("hygiene", x)} options={ratingOptions} />
-      </div>
-      <div className="col-span-2 sm:col-span-1">
-        <Segmented legend={t("visits.form.compliance")} name="compliance" value={v.compliance} onChange={(x) => set("compliance", x)} options={ratingOptions} />
-      </div>
+      {ortho && (<>
+        <div className="col-span-2 sm:col-span-1">
+          <Segmented legend={t("visits.form.hygiene")} name="oralHygiene" value={v.hygiene} onChange={(x) => set("hygiene", x)} options={ratingOptions} />
+        </div>
+        <div className="col-span-2 sm:col-span-1">
+          <Segmented legend={t("visits.form.compliance")} name="compliance" value={v.compliance} onChange={(x) => set("compliance", x)} options={ratingOptions} />
+        </div>
+      </>)}
 
       <div className="col-span-2">
-        <label htmlFor={id("notes")} className={labelClass}>{t("visits.form.notes")}</label>
-        <textarea id={id("notes")} name="notes" rows={3} value={v.notes} onChange={(e) => set("notes", e.target.value)}
-          placeholder={t("visits.form.notesPlaceholder")} className={textareaClass} />
+        <label htmlFor={id("notes")} className={labelClass}>{t(ortho ? "visits.form.notes" : "visits.form.procedureNotes")}</label>
+        <textarea id={id("notes")} name="notes" rows={ortho ? 3 : 5} maxLength={4000} value={v.notes} onChange={(e) => set("notes", e.target.value)}
+          placeholder={t(DETAIL_HINTS[specialty] ?? "visits.form.notesPlaceholder")} className={textareaClass} />
       </div>
 
       {(localError ?? state.error) && (

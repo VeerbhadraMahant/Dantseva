@@ -16,7 +16,8 @@ import { PageHeader, Panel, Tag, buttonSecondary, card, pageBody } from "@/compo
 import type { MessageTemplates } from "@/lib/whatsapp";
 import { getT } from "@/lib/i18n/server";
 import { intlLocale } from "@/lib/i18n/intl";
-import { DEMO_SCHEDULE_ITEMS, getDemoDoctorProfile } from "@/lib/demo-data";
+import { DEMO_SCHEDULE_ITEMS, getDemoDoctorProfile, getDemoDisabledTreatments } from "@/lib/demo-data";
+import { DentalServices } from "@/components/settings/DentalServices";
 import { DEFAULT_WIRES, KNOWN_APPLIANCES } from "@/lib/ortho";
 import type { ScheduleAnchor } from "@/lib/schedule";
 
@@ -72,6 +73,9 @@ export default async function SettingsPage() {
     </div>
   ) : (
       <div className="space-y-5">
+        <Panel title={t("dental.services")}>
+          <DentalServices disabled={me.isDemo ? getDemoDisabledTreatments() : clinic?.disabled_treatments ?? []} />
+        </Panel>
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-2">
           <Panel title={t("settings.panel.clinic")}>
             <fieldset disabled={me.isDemo} className="p-4 pt-1">

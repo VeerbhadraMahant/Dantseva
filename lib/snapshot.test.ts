@@ -4,8 +4,12 @@ vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 vi.mock("@/lib/demo-data", () => ({ getDemoSnapshot: vi.fn() }));
+vi.mock("@/lib/auth", () => ({ isDemoActive: () => false }));
 
-import { daysOverdue, followUpPriority, type PatientRow } from "./snapshot";
+import { createClient } from "@/lib/supabase/server";
+import { daysOverdue, followUpPriority, getClinicSnapshot, type PatientRow } from "./snapshot";
+import { compareTreatmentRisk } from "./snapshotRows";
+import { CLINICAL_UNAVAILABLE } from "./clinicalRead";
 
 const today = new Date(2026, 11, 9);
 
@@ -48,5 +52,41 @@ describe("followUpPriority", () => {
     const unbooked = row({ risk: "at_risk", nextVisitDate: null });
     const order = [unbooked, newer, older].sort((a, b) => followUpPriority(a) - followUpPriority(b));
     expect(order).toEqual([older, newer, unbooked]);
+  });
+});
+
+describe("concurrent treatment snapshots", () => {
+  it("breaks risk ties by appointment, unbooked last, then case ID", () => {
+    const treatment = (id: string, nextVisitDate: string | null) => ({ openCase: { id }, nextVisitDate, risk: "on_track" as const });
+    const rows = [treatment("a", null), treatment("b", "2026-12-15"), treatment("c", "2026-12-12"), treatment("d", "2026-12-12")];
+    expect(rows.sort(compareTreatmentRisk).map((r) => r.openCase.id)).toEqual(["c", "d", "b", "a"]);
+  });
+
+  it("joins events, visits and risk by case, retains unassigned patients and refuses incomplete data", async () => {
+    const cases = ["a", "b"].map((id) => ({ id, patient_id: "p", created_at: "2026-12-01T00:00:00Z" }));
+    const visits = cases.map(({ id }) => ({ id: "v" + id, patient_id: "p", case_id: id, next_visit_date: id === "a" ? "2026-12-12" : "2026-10-01" }));
+    const risks = visits.map((v) => ({ ...v, row_id: "c-" + v.case_id, risk: v.case_id === "a" ? "on_track" : "lost" }));
+    const tables: Record<string, unknown[]> = {
+      patients: [{ id: "p", name: "Patient" }, { id: "q", name: "Unassigned" }],
+      cases,
+      latest_visits: visits,
+      case_followup_risk: [...risks, { row_id: "p-q", patient_id: "q", case_id: null, next_visit_date: null, risk: "on_track" }],
+      care_event_status: [{ id: "e", patient_id: "p", case_id: "a", status: "due" }],
+      patient_contact_summary: [],
+    };
+    const from = (table: string) => ({
+      select() { return this; }, not() { return this; }, in() { return this; }, or() { return this; }, order() { return this; },
+      limit() { return Promise.resolve({ data: tables[table], error: null }); },
+      single() { return Promise.resolve({ data: { name: "Clinic" }, error: null }); },
+    });
+    vi.mocked(createClient).mockResolvedValue({ from } as unknown as Awaited<ReturnType<typeof createClient>>);
+    const { rows, caseRows } = await getClinicSnapshot();
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toMatchObject({ id: "p", openCase: { id: "b" }, latestVisit: { id: "vb" }, risk: "lost", openEvents: [] });
+    expect(rows[1]).toMatchObject({ id: "q", openCase: null, risk: "on_track" });
+    expect(caseRows).toHaveLength(3);
+    expect(caseRows?.find((r) => r.openCase?.id === "a")).toMatchObject({ latestVisit: { id: "va" }, openEvents: [{ id: "e" }] });
+    tables.case_followup_risk.shift();
+    await expect(getClinicSnapshot()).rejects.toThrow(CLINICAL_UNAVAILABLE);
   });
 });
